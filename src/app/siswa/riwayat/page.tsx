@@ -1,4 +1,6 @@
 import { AttendanceBadge } from "@/components/attendance/status-badge";
+import { CalendarEventList } from "@/components/attendance/calendar-event-list";
+import { Badge } from "@/components/ui/badge";
 import { LEAVE_TYPE_LABEL, LeaveStatusBadge, formatLeaveRange } from "@/components/attendance/leave-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/dal";
@@ -7,6 +9,7 @@ import { config } from "@/lib/config";
 import { selectClassName } from "@/lib/styles";
 import { formatDate, formatTime, zonedToUtc } from "@/lib/time";
 import { schoolNow } from "@/lib/attendance/server";
+import { addDays, getCalendarEvents } from "@/lib/attendance/report";
 
 /** Daftar 6 bulan terakhir dalam format "YYYY-MM". */
 function recentMonths(today: string) {
@@ -32,11 +35,12 @@ export default async function StudentHistoryPage({ searchParams }: PageProps<"/s
   const from = zonedToUtc(`${month}-01`, "00:00", tz);
   const to = zonedToUtc(nextMonth, "00:00", tz);
 
-  const [attendances, leaves] = await Promise.all([
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { className: true } });
+  const [attendances, leaves, calendar] = await Promise.all([
     prisma.attendance.findMany({
       where: { student: { userId: user.id }, checkInAt: { gte: from, lt: to } },
       orderBy: { checkInAt: "desc" },
-      include: { session: { include: { schedule: true } } },
+      include: { session: { include: { schedule: true, event: true } } },
     }),
     prisma.leaveRequest.findMany({
       where: {
@@ -46,10 +50,13 @@ export default async function StudentHistoryPage({ searchParams }: PageProps<"/s
       },
       orderBy: { dateFrom: "desc" },
     }),
+    getCalendarEvents(`${month}-01`, addDays(nextMonth, -1), student.className),
   ]);
 
-  const hadir = attendances.filter((a) => a.status === "HADIR").length;
-  const terlambat = attendances.length - hadir;
+  // Ringkasan hanya dari pelajaran (KBM); kehadiran kegiatan sekolah dicatat terpisah.
+  const lessons = attendances.filter((a) => a.session.scheduleId);
+  const hadir = lessons.filter((a) => a.status === "HADIR").length;
+  const terlambat = lessons.length - hadir;
 
   return (
     <div className="flex flex-col gap-5">
@@ -68,7 +75,13 @@ export default async function StudentHistoryPage({ searchParams }: PageProps<"/s
       </form>
 
       <p className="text-sm" data-testid="history-summary">
-        {monthLabel(month)}: <strong>{hadir}</strong> hadir, <strong>{terlambat}</strong> terlambat, <strong>{leaves.filter((l) => l.status === "APPROVED").length}</strong> izin/sakit disetujui.
+        {monthLabel(month)}: <strong>{hadir}</strong> hadir, <strong>{terlambat}</strong> terlambat, <strong>{leaves.filter((l) => l.status === "APPROVED" && l.type !== "DISPENSASI").length}</strong> izin/sakit disetujui
+        {leaves.some((l) => l.type === "DISPENSASI") && (
+          <>
+            , <strong>{leaves.filter((l) => l.type === "DISPENSASI").length}</strong> dispensasi
+          </>
+        )}
+        .
       </p>
 
       <section className="flex flex-col gap-2">
@@ -77,21 +90,26 @@ export default async function StudentHistoryPage({ searchParams }: PageProps<"/s
           {attendances.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 surface p-3 text-sm">
               <div>
-                <p className="font-medium">{a.session.schedule.subject}</p>
+                <p className="font-medium">{a.session.schedule?.subject ?? `Kegiatan: ${a.session.event?.name}`}</p>
                 <p className="text-muted-foreground">
                   {formatDate(a.checkInAt!, tz, { weekday: "short", month: "short" })} · Masuk {formatTime(a.checkInAt!, tz)}
                   {a.checkOutAt ? ` · Selesai ${formatTime(a.checkOutAt, tz)}` : ""}
                 </p>
               </div>
-              <AttendanceBadge status={a.status} />
+              <div className="flex flex-wrap gap-1">
+                <AttendanceBadge status={a.status} />
+                {a.method === "MANUAL" && <Badge variant="outline">Manual</Badge>}
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
+      <CalendarEventList events={calendar} />
+
       {leaves.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">Izin / sakit</h2>
+          <h2 className="font-semibold">Izin / sakit / dispensasi</h2>
           <ul className="flex flex-col gap-2">
             {leaves.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 surface p-3 text-sm">

@@ -7,7 +7,7 @@ export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
   return <Badge variant="warning">Menunggu</Badge>;
 }
 
-export const LEAVE_TYPE_LABEL = { IZIN: "Izin", SAKIT: "Sakit" } as const;
+export const LEAVE_TYPE_LABEL = { IZIN: "Izin", SAKIT: "Sakit", DISPENSASI: "Dispensasi" } as const;
 
 /** Rentang tanggal @db.Date (UTC tengah malam) sebagai teks, misalnya "3 Nov 2026" atau "3-5 Nov 2026". */
 export function formatLeaveRange(from: Date, to: Date) {

@@ -6,6 +6,7 @@ export const ROLE_HOME: Record<Role, string> = {
   TEACHER: "/guru",
   STUDENT: "/siswa",
   PARENT: "/orang-tua",
+  COUNSELOR: "/bk",
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -13,6 +14,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   TEACHER: "Guru",
   STUDENT: "Siswa",
   PARENT: "Orang Tua",
+  COUNSELOR: "Guru BK",
 };
 
 /** Peran yang boleh membuka sebuah path, atau `null` jika path tidak dilindungi. */

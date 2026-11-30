@@ -1,11 +1,12 @@
 import { Badge } from "@/components/ui/badge";
-import type { ReportStatus } from "@/lib/attendance/report";
+import type { ReportStatus } from "@/lib/attendance/report-rules";
 
 export const REPORT_LABEL: Record<ReportStatus, string> = {
   HADIR: "Hadir",
   TERLAMBAT: "Terlambat",
   IZIN: "Izin",
   SAKIT: "Sakit",
+  DISPENSASI: "Dispensasi",
   ALPA: "Alpa",
   BELUM: "Sedang berlangsung",
 };
@@ -15,6 +16,7 @@ const REPORT_VARIANT = {
   TERLAMBAT: "warning",
   IZIN: "info",
   SAKIT: "info",
+  DISPENSASI: "info",
   ALPA: "destructive",
   BELUM: "outline",
 } as const satisfies Record<ReportStatus, string>;

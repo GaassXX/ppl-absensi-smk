@@ -16,7 +16,8 @@ import { config } from "@/lib/config";
 import { formatTime } from "@/lib/time";
 import { checkLocation } from "@/lib/attendance/geo";
 import { attendancePhase, attendanceStatus } from "@/lib/attendance/rules";
-import { getActiveLocation, isSessionOpen, lessonTimes } from "@/lib/attendance/server";
+import { getSessionLocation, isSessionOpen, lessonTimes } from "@/lib/attendance/server";
+import { classLabel, includesClass, sessionClasses, sessionTitle } from "@/lib/attendance/source";
 
 const inputSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/),
@@ -76,14 +77,15 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
   // 1. Token QR dan sesi
   const session = await prisma.attendanceSession.findUnique({
     where: { qrToken: input.token },
-    include: { schedule: true },
+    include: { schedule: true, event: true },
   });
   if (!session) return reject("INVALID_QR", "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.", "scan");
   const sessionInfo = { sessionId: session.id };
+  const classes = sessionClasses(session);
 
-  // 2. Kelas siswa harus sama dengan kelas pada jadwal
-  if (session.schedule.className !== student.className) {
-    return reject("WRONG_CLASS", `QR Code ini untuk kelas ${session.schedule.className}, sedangkan Anda terdaftar di ${student.className}.`, "none", sessionInfo);
+  // 2. Kelas siswa harus termasuk peserta sesi (kelas pada jadwal, atau kelas yang ikut kegiatan)
+  if (!includesClass(classes, student.className)) {
+    return reject("WRONG_CLASS", `QR Code ini untuk kelas ${classLabel(classes)}, sedangkan Anda terdaftar di ${student.className}.`, "none", sessionInfo);
   }
 
   // 3. Sesi masih berlaku (dicek terhadap waktu server)
@@ -93,7 +95,7 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
 
   // 4. Tahap absen: masuk hanya sampai jam selesai; selesai hanya setelah 2/3 pelajaran
   const tz = config.timezone;
-  const subject = `${session.schedule.subject} (${session.schedule.className})`;
+  const subject = `${sessionTitle(session)} (${classLabel(classes)})`;
   const times = lessonTimes(session);
   const checkoutOpensAt = formatTime(times.opensAt, tz);
   const existing = await prisma.attendance.findUnique({
@@ -113,13 +115,13 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
       : reject("CHECK_IN_CLOSED", "Jam pelajaran sudah selesai, absen masuk ditutup. Hubungi guru Anda.", "none", sessionInfo);
   }
 
-  // 5. Lokasi: akurasi lalu radius (geofencing)
-  const school = await getActiveLocation();
+  // 5. Lokasi: akurasi lalu radius (geofencing). Kegiatan di luar sekolah memakai lokasinya sendiri.
+  const school = await getSessionLocation(session);
   if (!school) return fail("NO_LOCATION", "Lokasi sekolah belum diatur. Hubungi Admin TU.", "none");
 
   const location = checkLocation(
     { latitude: input.latitude, longitude: input.longitude, accuracyM: input.accuracy },
-    { latitude: Number(school.latitude), longitude: Number(school.longitude), radiusM: school.radiusM },
+    school,
     config.maxGpsAccuracyM,
   );
   if (!location.ok) {
@@ -131,9 +133,12 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
         { ...sessionInfo, accuracyM: Math.round(location.accuracyM) },
       );
     }
+    const ownLocation = !!session.event?.radiusM && session.event.latitude != null;
     return reject(
       "OUTSIDE",
-      `Anda berada di luar area sekolah (sekitar ${Math.round(location.distanceM)} m dari titik sekolah, batas ${location.radiusM} m). Absensi hanya bisa dilakukan di sekolah.`,
+      ownLocation
+        ? `Anda berada di luar area kegiatan (sekitar ${Math.round(location.distanceM)} m dari titik ${school.name}, batas ${location.radiusM} m). Absensi hanya bisa dilakukan di lokasi kegiatan.`
+        : `Anda berada di luar area sekolah (sekitar ${Math.round(location.distanceM)} m dari titik sekolah, batas ${location.radiusM} m). Absensi hanya bisa dilakukan di sekolah.`,
       "location",
       { ...sessionInfo, distanceM: Math.round(location.distanceM), accuracyM: Math.round(input.accuracy) },
     );

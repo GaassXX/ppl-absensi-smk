@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { fieldError, invalidForm, type FormState } from "@/lib/forms";
+import { getHomeroomTeacher } from "@/lib/homeroom";
 import { dateOnly, schoolNow } from "@/lib/attendance/server";
 import { LEAVE_MAX_BACKDATE_DAYS, LEAVE_MAX_DAYS, leaveSchema } from "@/lib/validation/leave";
 
@@ -12,12 +13,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function requireStudent() {
   const user = await requireRole("STUDENT");
-  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
-  return { user, studentId: student.id };
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true, className: true } });
+  return { user, studentId: student.id, className: student.className };
 }
 
 export async function createLeaveRequest(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, studentId } = await requireStudent();
+  const { user, studentId, className } = await requireStudent();
 
   const parsed = leaveSchema.safeParse({
     type: formData.get("type"),
@@ -46,7 +47,13 @@ export async function createLeaveRequest(_prev: FormState, formData: FormData): 
     where: { studentId, status: { in: ["PENDING", "APPROVED"] }, dateFrom: { lte: to }, dateTo: { gte: from } },
   });
   if (overlap) {
-    return fieldError("dateFrom", "Sudah ada pengajuan lain yang menunggu atau disetujui pada tanggal tersebut.", formData);
+    return fieldError(
+      "dateFrom",
+      overlap.type === "DISPENSASI"
+        ? "Anda sudah mendapat dispensasi pada tanggal tersebut."
+        : "Sudah ada pengajuan lain yang menunggu atau disetujui pada tanggal tersebut.",
+      formData,
+    );
   }
 
   const leave = await prisma.leaveRequest.create({
@@ -56,7 +63,11 @@ export async function createLeaveRequest(_prev: FormState, formData: FormData): 
 
   revalidatePath("/siswa", "layout");
   revalidatePath("/admin/izin");
-  return { success: true, message: "Pengajuan terkirim dan menunggu konfirmasi Admin TU.", values: {} };
+  revalidatePath("/guru", "layout");
+  // MD-05: wali kelas yang mengonfirmasi; jika kelas belum punya wali kelas, Admin TU.
+  const homeroom = await getHomeroomTeacher(className);
+  const reviewer = homeroom?.user.isActive ? `wali kelas (${homeroom.name})` : "Admin TU";
+  return { success: true, message: `Pengajuan terkirim dan menunggu konfirmasi ${reviewer}.`, values: {} };
 }
 
 export async function cancelLeaveRequest(leaveId: number): Promise<FormState> {
@@ -69,5 +80,6 @@ export async function cancelLeaveRequest(leaveId: number): Promise<FormState> {
   await logAudit({ userId: user.id, action: "LEAVE_CANCEL", entity: "leave_requests", entityId: leaveId });
   revalidatePath("/siswa", "layout");
   revalidatePath("/admin/izin");
+  revalidatePath("/guru", "layout");
   return { success: true, message: "Pengajuan dibatalkan." };
 }

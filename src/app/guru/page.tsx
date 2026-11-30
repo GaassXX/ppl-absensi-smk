@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode } from "lucide-react";
+import { CalendarX2, FileText, PartyPopper, QrCode } from "lucide-react";
 import { ConfirmActionButton } from "@/components/form/confirm-button";
 import { AutoRefresh } from "@/components/attendance/auto-refresh";
 import { LiveBadge } from "@/components/attendance/status-badge";
@@ -7,21 +7,37 @@ import { ProgressBar } from "@/components/attendance/today-overview";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { requireTeacher } from "@/lib/homeroom";
 import { config } from "@/lib/config";
 import { DAY_LABELS, dateToTime } from "@/lib/schedule-time";
 import { formatDate, hhmmToMinutes } from "@/lib/time";
-import { sessionWindow } from "@/lib/attendance/rules";
+import { holidayFor, sessionWindow } from "@/lib/attendance/rules";
 import { isSessionOpen, schoolNow, todayRange } from "@/lib/attendance/server";
 import { getTodayOverview } from "@/lib/attendance/dashboard";
-import { openSession } from "./actions";
+import { getEventsOn } from "@/lib/attendance/calendar";
+import { classLabel } from "@/lib/attendance/source";
+import { openEventSession, openSession } from "./actions";
 
 export default async function TeacherHomePage() {
-  const user = await requireRole("TEACHER");
-  const teacher = await prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+  const { user, teacherId, homeroomClasses } = await requireTeacher();
+  const teacher = { id: teacherId };
   const now = schoolNow();
   const { start, end } = todayRange();
+
+  const [events, pendingLeaves] = await Promise.all([
+    getEventsOn(now.date),
+    homeroomClasses.length
+      ? prisma.leaveRequest.count({ where: { status: "PENDING", student: { className: { in: homeroomClasses } } } })
+      : Promise.resolve(0),
+  ]);
+  const myEvents = events.filter((e) => e.type === "KEGIATAN" && e.teacherId === teacherId && e.startTime && e.endTime);
+  const myEventSessions = myEvents.length
+    ? await prisma.attendanceSession.findMany({
+        where: { eventId: { in: myEvents.map((e) => e.id) }, openedAt: { gte: start, lt: end } },
+        orderBy: { openedAt: "desc" },
+      })
+    : [];
 
   const schedules = await prisma.schedule.findMany({
     where: { teacherId: teacher.id },
@@ -50,6 +66,92 @@ export default async function TeacherHomePage() {
         </div>
       </section>
 
+      {pendingLeaves > 0 && (
+        <Link href="/guru/izin" className="surface flex items-center gap-3 border-warning/40 bg-warning/5 p-4 text-sm hover:bg-warning/10">
+          <FileText className="size-5 shrink-0 text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning" aria-hidden />
+          <span>
+            <strong>{pendingLeaves}</strong> pengajuan izin/sakit dari kelas wali Anda menunggu konfirmasi.
+          </span>
+        </Link>
+      )}
+
+      {events.length > 0 && (
+        <section className="flex flex-col gap-2" aria-label="Kalender sekolah hari ini" data-testid="today-events">
+          {events.map((e) => {
+            const Icon = e.type === "LIBUR" ? CalendarX2 : PartyPopper;
+            return (
+              <p key={e.id} className="surface flex items-center gap-3 p-3 text-sm">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+                <span>
+                  <strong>
+                    {e.type === "LIBUR" ? "Libur" : "Kegiatan"}: {e.name}
+                  </strong>{" "}
+                  · {classLabel(e.classNames.length ? e.classNames : null)}
+                  {e.type === "LIBUR" && " · sesi pelajaran tidak bisa dibuka"}
+                </span>
+              </p>
+            );
+          })}
+        </section>
+      )}
+
+      {myEvents.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-semibold">Kegiatan yang Anda tanggung jawabi</h2>
+          {myEvents.map((e) => {
+            const startTime = dateToTime(e.startTime!);
+            const endTime = dateToTime(e.endTime!);
+            const session = myEventSessions.find((s) => s.eventId === e.id);
+            const open = session && isSessionOpen(session, now.now);
+            const window = sessionWindow(
+              { day: now.weekday, startMinutes: hhmmToMinutes(startTime), endMinutes: hhmmToMinutes(endTime) },
+              now,
+              config.openSessionEarlyMinutes,
+            );
+            return (
+              <Card key={e.id} className={open ? "ring-2 ring-primary/40" : undefined}>
+                <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
+                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                    <span className="font-semibold">{startTime}</span>
+                    <span className="text-muted-foreground">{endTime}</span>
+                  </div>
+                  <CardTitle className="flex flex-wrap items-center gap-2">
+                    {e.name}
+                    {open && <LiveBadge label="Sesi aktif" />}
+                    {session && !open && <Badge variant="secondary">Sesi selesai</Badge>}
+                  </CardTitle>
+                  <CardDescription>
+                    Peserta: {classLabel(e.classNames.length ? e.classNames : null)}
+                    {e.latitude != null && " · lokasi kegiatan sendiri"}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  {open ? (
+                    <Link href={`/guru/sesi/${session.id}`} className={buttonVariants()}>
+                      <QrCode aria-hidden />
+                      Tampilkan QR dan daftar hadir
+                    </Link>
+                  ) : window.ok ? (
+                    <ConfirmActionButton action={openEventSession.bind(null, e.id)} label={session ? "Buka sesi lagi" : "Buka sesi kegiatan"} variant="default" />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {window.reason === "TOO_EARLY"
+                        ? `Sesi bisa dibuka mulai pukul ${String(Math.floor(window.opensAtMinutes! / 60)).padStart(2, "0")}:${String(window.opensAtMinutes! % 60).padStart(2, "0")}.`
+                        : "Jam kegiatan sudah selesai."}
+                    </p>
+                  )}
+                  {session && !open && (
+                    <Link href={`/guru/sesi/${session.id}`} className={buttonVariants({ variant: "outline" })}>
+                      Lihat daftar hadir
+                    </Link>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </section>
+      )}
+
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Jadwal hari ini</h2>
         {today.length === 0 && (
@@ -65,6 +167,7 @@ export default async function TeacherHomePage() {
             now,
             config.openSessionEarlyMinutes,
           );
+          const holiday = holidayFor(events, s.className);
           return (
             <Card key={s.id} className={open ? "ring-2 ring-primary/40" : undefined}>
               <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
@@ -108,6 +211,8 @@ export default async function TeacherHomePage() {
                     <QrCode aria-hidden />
                     Tampilkan QR dan daftar hadir
                   </Link>
+                ) : holiday ? (
+                  <p className="text-sm text-muted-foreground">Libur: {holiday.name}. Sesi pelajaran tidak dibuka.</p>
                 ) : window.ok ? (
                   <ConfirmActionButton action={openSession.bind(null, s.id)} label={session ? "Buka sesi lagi" : "Buka sesi absensi"} variant="default" />
                 ) : (

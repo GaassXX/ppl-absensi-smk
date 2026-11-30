@@ -76,6 +76,23 @@ async function main() {
     }
   }
 
+  // Wali kelas (MD-03): guru1 untuk XI RPL 1, guru2 untuk XI RPL 2
+  for (const [className, username] of [
+    ["XI RPL 1", "guru1"],
+    ["XI RPL 2", "guru2"],
+  ]) {
+    const teacher = await prisma.teacher.findFirstOrThrow({ where: { user: { username } }, select: { id: true } });
+    await prisma.homeroom.upsert({ where: { className }, update: {}, create: { className, teacherId: teacher.id } });
+  }
+
+  // Guru BK (MD-08)
+  const bkUser = await upsertUser("bk1", Role.COUNSELOR, passwordHash);
+  await prisma.counselor.upsert({
+    where: { userId: bkUser.id },
+    update: {},
+    create: { userId: bkUser.id, nip: "198803032012032003", name: "Rina Marlina" },
+  });
+
   // Orang tua
   const parentIds: number[] = [];
   for (const p of [
@@ -128,7 +145,7 @@ async function main() {
   }
 
   console.log(`Seed selesai. Semua akun memakai password: ${DEV_PASSWORD}`);
-  console.log("Akun: admin, guru1, guru2, ortu1, ortu2, siswa 2024001-2024006 (username = NIS)");
+  console.log("Akun: admin, guru1, guru2 (wali kelas), bk1 (Guru BK), ortu1, ortu2, siswa 2024001-2024006 (username = NIS)");
 }
 
 main()

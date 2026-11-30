@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/generated/prisma/enums";
-import { NAV_ITEMS } from "./nav-config";
+import { visibleNavItems, type NavFeature } from "./nav-config";
 
 type Variant = "sidebar" | "top" | "bottom";
 
@@ -14,9 +14,9 @@ function isActive(pathname: string, href: string, rootHref: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function NavLinks({ role, variant }: { role: Role; variant: Variant }) {
+export function NavLinks({ role, variant, features }: { role: Role; variant: Variant; features?: NavFeature[] }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS[role];
+  const items = visibleNavItems(role, features);
   const rootHref = items[0]?.href ?? "/";
 
   return (

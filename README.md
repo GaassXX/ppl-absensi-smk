@@ -15,8 +15,10 @@ Mesin fingerprint di sekolah sering gagal membaca sidik jari dan pemantauan keha
 
 | Peran | Kegunaan |
 |---|---|
-| Admin (TU) | Mengelola data siswa, akun, jadwal, lokasi sekolah, dan melihat laporan |
-| Guru | Membuka sesi absensi (membuat QR Code) dan memantau kehadiran siswa |
+| Admin (TU) | Mengelola data siswa, akun, jadwal, wali kelas, kalender sekolah, lokasi sekolah, pengaturan, dan melihat laporan. Cadangan konfirmasi izin |
+| Guru | Membuka sesi absensi (membuat QR Code), memantau kehadiran, absen manual jika QR bermasalah, dan membuat dispensasi |
+| Wali kelas (guru) | Guru yang ditetapkan Admin sebagai wali kelas: memantau rekap kelasnya dan mengonfirmasi izin/sakit siswanya |
+| Guru BK | Melihat kehadiran semua kelas (tanpa mengubah data), daftar siswa perlu perhatian, dan catatan tindak lanjut |
 | Siswa | Check-in dan check-out dengan scan QR + GPS, mengajukan izin atau sakit, melihat riwayat |
 | Orang Tua | Memantau riwayat kehadiran anak |
 
@@ -34,6 +36,14 @@ Status pengerjaan mengikuti rencana sprint di bawah. Centang diperbarui seiring 
 - [x] Dashboard kehadiran real-time dan rekap laporan
 - [x] Absen selesai pelajaran (validasi lokasi menjelang akhir pelajaran, pengganti deteksi keluar area berkala)
 - [x] Pencatatan aktivitas pengguna (audit log)
+
+Tambahan dari masukan dosen penguji (lihat [`docs/masukan-dosen.md`](docs/masukan-dosen.md)):
+
+- [x] Absen manual oleh guru saat QR Code, HP, kamera, atau GPS siswa bermasalah (dengan alasan, tanda "Manual", dan audit log)
+- [x] Wali kelas: rekap kehadiran kelas dan konfirmasi izin/sakit siswanya (Admin TU tetap bisa sebagai cadangan)
+- [x] Guru BK: daftar siswa perlu perhatian (sering alpa/terlambat) dan catatan tindak lanjut
+- [x] Dispensasi untuk siswa yang mengikuti kegiatan sekolah (lomba, OSIS, paskibra, PKL)
+- [x] Kalender sekolah (hari libur dan kegiatan) dan sesi absensi kegiatan dengan lokasi opsional
 
 ## Tech Stack
 
@@ -110,7 +120,8 @@ Akun hasil seed (password semua akun: `password123`, **hanya untuk development**
 | Peran | Username |
 |---|---|
 | Admin/TU | `admin` |
-| Guru | `guru1`, `guru2` |
+| Guru | `guru1` (wali kelas XI RPL 1), `guru2` (wali kelas XI RPL 2) |
+| Guru BK | `bk1` |
 | Orang Tua | `ortu1`, `ortu2` |
 | Siswa | `2024001` sampai `2024006` (NIS) |
 
@@ -150,7 +161,7 @@ Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi
 | `npm run build` | Build untuk production |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | Mengecek kode dengan ESLint |
-| `npm test` | Menjalankan unit test (Haversine, status Terlambat, jendela absen selesai, zona waktu) |
+| `npm test` | Menjalankan unit test (Haversine, status Terlambat, jendela absen selesai, zona waktu, rekap/alpa, kalender) |
 | `npm run db:backup` | Membuat backup database ke folder `backups/` (lihat bagian Backup) |
 | `npm run test:e2e` | Menjalankan pengujian end-to-end (lihat bagian Pengujian) |
 | `npx prisma migrate dev` | Membuat dan menjalankan migrasi database |
@@ -168,11 +179,11 @@ Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi
 npm test
 ```
 
-Menguji fungsi murni tanpa database: rumus Haversine dan validasi lokasi, penentuan Hadir/Terlambat, jendela waktu membuka sesi, dan konversi zona waktu. Memakai test runner bawaan Node.js (`node:test`). File tes berada di samping kodenya dengan akhiran `.test.ts`.
+Menguji fungsi murni tanpa database: rumus Haversine dan validasi lokasi, penentuan Hadir/Terlambat, jendela waktu membuka sesi, konversi zona waktu, perhitungan rekap (alpa, dispensasi, absen manual, siswa perlu perhatian), dan validasi kalender sekolah. Memakai test runner bawaan Node.js (`node:test`). File tes berada di samping kodenya dengan akhiran `.test.ts`.
 
 ### Pengujian end-to-end (E2E) otomatis
 
-Pengujian E2E memakai [Playwright](https://playwright.dev/). Playwright membuka browser sungguhan, login, mengisi form, dan mengklik tombol seperti pengguna, lalu memeriksa hasilnya. Skenarionya sama dengan checklist manual di `docs/testing-sprint-1.md` sampai `docs/testing-sprint-3.md` (nomor uji seperti `L-01` dan `D-03` tercantum di nama tes).
+Pengujian E2E memakai [Playwright](https://playwright.dev/). Playwright membuka browser sungguhan, login, mengisi form, dan mengklik tombol seperti pengguna, lalu memeriksa hasilnya. Skenarionya sama dengan checklist manual di folder `docs/testing/` (nomor uji seperti `L-01` dan `D-03` tercantum di nama tes).
 
 Persiapan satu kali (mengunduh browser Chromium, sekitar 120 MB):
 
@@ -200,13 +211,14 @@ Jalankan `npm run test:e2e` sebelum membuat Pull Request. Saat menambah fitur ba
 
 ### Panduan pengujian lengkap
 
-Untuk pengujian lengkap, termasuk langkah uji manual per skenario, data uji, hasil yang diharapkan, dan status lulus, buka panduan di folder [`docs/`](docs/):
+Untuk pengujian lengkap, termasuk langkah uji manual per skenario, data uji, hasil yang diharapkan, dan status lulus, buka panduan di folder [`docs/testing/`](docs/testing/):
 
 | Dokumen | Cakupan |
 |---|---|
-| [`docs/testing-sprint-1.md`](docs/testing-sprint-1.md) | Akun, login, hak akses, dan data master |
-| [`docs/testing-sprint-2.md`](docs/testing-sprint-2.md) | Absensi QR Code dan GPS, status Hadir/Terlambat, check-out, izin/sakit, dan riwayat |
-| [`docs/testing-sprint-3.md`](docs/testing-sprint-3.md) | Dashboard real-time, rekap dan ekspor Excel, halaman orang tua, absen selesai pelajaran, PWA, dan backup |
+| [`docs/testing/testing-sprint-1.md`](docs/testing/testing-sprint-1.md) | Akun, login, hak akses, dan data master |
+| [`docs/testing/testing-sprint-2.md`](docs/testing/testing-sprint-2.md) | Absensi QR Code dan GPS, status Hadir/Terlambat, check-out, izin/sakit, dan riwayat |
+| [`docs/testing/testing-sprint-3.md`](docs/testing/testing-sprint-3.md) | Dashboard real-time, rekap dan ekspor Excel, halaman orang tua, absen selesai pelajaran, PWA, dan backup |
+| [`docs/testing/testing-masukan-dosen.md`](docs/testing/testing-masukan-dosen.md) | Absen manual, wali kelas, konfirmasi izin oleh wali kelas, dispensasi, kalender sekolah, sesi kegiatan, dan Guru BK |
 
 Sebaiknya uji manual dilakukan oleh anggota selain pembuat fitur. Uji manual juga penting untuk menilai tampilan dan kenyamanan pemakaian di HP sungguhan, karena hal itu tidak bisa dinilai oleh tes otomatis.
 
@@ -263,6 +275,10 @@ absensi-smk/
 - Siswa dianggap **Terlambat** jika check-in melewati 5 menit dari waktu mulai sesi.
 - Siswa melakukan **absen selesai** dengan scan QR yang sama setelah 2/3 jam pelajaran berlalu (sampai 10 menit setelah pelajaran berakhir). Siswa yang hadir tetapi tidak absen selesai tetap dihitung hadir, dengan tanda "Tidak absen selesai" di laporan.
 - Semua validasi (token QR, jadwal, lokasi, duplikasi) dilakukan di sisi server.
+- **Alpa** dihitung saat menyusun laporan: siswa tidak absen pada sesi pelajaran yang sudah berakhir dan tidak punya izin/sakit/dispensasi yang disetujui. Hari tanpa sesi (libur, tanpa KBM) tidak menghasilkan alpa.
+- **Absen manual** hanya oleh guru pemilik sesi atau Admin TU, pada hari yang sama dengan sesi, wajib dengan alasan. Ditandai "Manual" di daftar hadir, laporan, dan Excel, serta dicatat di audit log.
+- **Izin/sakit** dikonfirmasi wali kelas siswa; Admin TU tetap bisa sebagai cadangan. **Dispensasi** dibuat guru atau Admin TU, langsung berlaku, dan dihitung hadir dalam persentase kehadiran.
+- Pada **hari libur** di kalender sekolah, sesi pelajaran untuk kelas yang terdampak tidak bisa dibuka. **Sesi kegiatan** dibuka guru penanggung jawab dan dicatat terpisah dari rekap pelajaran.
 
 ## Metode dan Rencana Pengembangan
 
@@ -289,6 +305,8 @@ Metode pengembangan: **Agile Scrum** (3 sprint, tiap sprint 2 pertemuan).
 **Prisma tidak membaca `DATABASE_URL`.** Pastikan `prisma.config.ts` memiliki `import "dotenv/config";` di baris paling atas dan file `.env` berada di root project.
 
 **Kamera atau lokasi tidak muncul di HP.** Akses harus lewat HTTPS atau `localhost`, dan izin kamera/lokasi di browser harus diizinkan.
+
+**Error setelah menarik perubahan masukan dosen** (misalnya kolom `method` atau tabel `homerooms` tidak ada). Jalankan `npx prisma migrate dev` lalu `npx prisma db seed` untuk menerapkan migrasi `masukan_dosen` dan menambah akun `bk1` serta wali kelas contoh.
 
 **Error setelah mengubah `schema.prisma`.** Buat migrasi dengan `npx prisma migrate dev --name <nama-perubahan>`, lalu jalankan `npx prisma generate`.
 

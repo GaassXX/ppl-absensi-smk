@@ -1,6 +1,15 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { attendancePhase, attendanceStatus, buildAttendanceUrl, checkoutWindow, extractToken, sessionWindow } from "./rules";
+import {
+  attendancePhase,
+  attendanceStatus,
+  buildAttendanceUrl,
+  canRecordManual,
+  checkoutWindow,
+  extractToken,
+  holidayFor,
+  sessionWindow,
+} from "./rules";
 
 describe("attendanceStatus (FR-08, batas 5 menit)", () => {
   const opened = new Date("2026-11-02T00:00:00Z");
@@ -98,5 +107,24 @@ describe("attendancePhase", () => {
   });
   test("lewat waktu tambahan: ditutup", () => {
     assert.equal(attendancePhase(at("01:41"), lesson, window, true), "CLOSED");
+  });
+});
+
+describe("canRecordManual (MD-01, hanya hari yang sama)", () => {
+  test("hari yang sama boleh", () => assert.equal(canRecordManual("2026-11-30", "2026-11-30"), true));
+  test("hari berikutnya ditolak", () => assert.equal(canRecordManual("2026-11-29", "2026-11-30"), false));
+});
+
+describe("holidayFor (MD-07)", () => {
+  const events = [
+    { id: 1, type: "KEGIATAN", classNames: [] as string[] },
+    { id: 2, type: "LIBUR", classNames: ["XII RPL 1"] },
+  ];
+  test("kegiatan bukan libur", () => assert.equal(holidayFor(events, "XI RPL 1"), undefined));
+  test("libur hanya untuk kelas yang terdampak", () => {
+    assert.equal(holidayFor(events, "XII RPL 1")?.id, 2);
+  });
+  test("libur untuk semua kelas", () => {
+    assert.equal(holidayFor([{ id: 3, type: "LIBUR", classNames: [] }], "X TKJ 1")?.id, 3);
   });
 });

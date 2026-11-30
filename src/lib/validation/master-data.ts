@@ -140,3 +140,8 @@ export const locationSchema = z.object({
     .max(2000, "Radius maksimal 2000 meter."),
   isActive: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
+
+// ---------- Guru BK (MD-08) ----------
+
+export const counselorCreateSchema = teacherCreateSchema;
+export const counselorUpdateSchema = teacherUpdateSchema;

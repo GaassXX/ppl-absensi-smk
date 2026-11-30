@@ -27,7 +27,20 @@ export async function GET(request: NextRequest) {
   sheet.addRow([`Jumlah sesi: ${report.sessionCount}`]);
   sheet.addRow([]);
 
-  const header = sheet.addRow(["No", "NIS", "Nama", "Hadir", "Terlambat", "Izin", "Sakit", "Alpa", "Tidak absen selesai", "Kehadiran (%)"]);
+  const header = sheet.addRow([
+    "No",
+    "NIS",
+    "Nama",
+    "Hadir",
+    "Terlambat",
+    "Izin",
+    "Sakit",
+    "Dispensasi",
+    "Alpa",
+    "Tidak absen selesai",
+    "Absen manual",
+    "Kehadiran (%)",
+  ]);
   header.font = { bold: true };
   header.eachCell((cell) => {
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
@@ -36,16 +49,18 @@ export async function GET(request: NextRequest) {
 
   report.rows.forEach((r, i) => {
     const c = r.counts;
-    sheet.addRow([i + 1, r.nis, r.name, c.HADIR, c.TERLAMBAT, c.IZIN, c.SAKIT, c.ALPA, c.tidakSelesai, c.percent ?? "-"]);
+    sheet.addRow([i + 1, r.nis, r.name, c.HADIR, c.TERLAMBAT, c.IZIN, c.SAKIT, c.DISPENSASI, c.ALPA, c.tidakSelesai, c.manual, c.percent ?? "-"]);
   });
   const t = report.totals;
-  sheet.addRow(["", "", "Total", t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.ALPA, t.tidakSelesai, t.percent ?? "-"]).font = { bold: true };
+  sheet.addRow(["", "", "Total", t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.ALPA, t.tidakSelesai, t.manual, t.percent ?? "-"]).font = { bold: true };
 
   sheet.columns.forEach((col, i) => {
-    col.width = [5, 14, 32, 8, 11, 8, 8, 8, 18, 14][i];
+    col.width = [5, 14, 32, 8, 11, 8, 8, 11, 8, 18, 13, 14][i];
   });
   sheet.addRow([]);
-  sheet.addRow(["Keterangan: Alpa = tidak absen dan tidak ada izin/sakit yang disetujui. Tidak absen selesai = hadir tetapi tidak absen selesai. Persentase = (Hadir + Terlambat) / jumlah sesi."]);
+  sheet.addRow([
+    "Keterangan: Alpa = tidak absen dan tidak ada izin/sakit/dispensasi yang disetujui. Tidak absen selesai = hadir lewat QR tetapi tidak absen selesai. Absen manual = kehadiran yang ditandai guru (sudah termasuk di Hadir/Terlambat). Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Sesi kegiatan sekolah tidak termasuk.",
+  ]);
 
   const buffer = await workbook.xlsx.writeBuffer();
   await logAudit({ userId: admin.id, action: "REPORT_EXPORT", detail: { className, from, to } });
