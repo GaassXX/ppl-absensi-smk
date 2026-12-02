@@ -7,6 +7,7 @@ export const REPORT_LABEL: Record<ReportStatus, string> = {
   IZIN: "Izin",
   SAKIT: "Sakit",
   DISPENSASI: "Dispensasi",
+  MENUNGGU: "Izin menunggu",
   ALPA: "Alpa",
   BELUM: "Sedang berlangsung",
 };
@@ -17,6 +18,7 @@ const REPORT_VARIANT = {
   IZIN: "info",
   SAKIT: "info",
   DISPENSASI: "info",
+  MENUNGGU: "outline",
   ALPA: "destructive",
   BELUM: "outline",
 } as const satisfies Record<ReportStatus, string>;

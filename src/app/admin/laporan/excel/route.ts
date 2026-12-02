@@ -36,10 +36,13 @@ export async function GET(request: NextRequest) {
     "Izin",
     "Sakit",
     "Dispensasi",
+    "Izin menunggu",
     "Alpa",
     "Tidak absen selesai",
     "Absen manual",
     "Kehadiran (%)",
+    "Hari izin",
+    "Hari sakit",
   ]);
   header.font = { bold: true };
   header.eachCell((cell) => {
@@ -49,17 +52,52 @@ export async function GET(request: NextRequest) {
 
   report.rows.forEach((r, i) => {
     const c = r.counts;
-    sheet.addRow([i + 1, r.nis, r.name, c.HADIR, c.TERLAMBAT, c.IZIN, c.SAKIT, c.DISPENSASI, c.ALPA, c.tidakSelesai, c.manual, c.percent ?? "-"]);
+    sheet.addRow([
+      i + 1,
+      r.nis,
+      r.name,
+      c.HADIR,
+      c.TERLAMBAT,
+      c.IZIN,
+      c.SAKIT,
+      c.DISPENSASI,
+      c.MENUNGGU,
+      c.ALPA,
+      c.tidakSelesai,
+      c.manual,
+      c.percent ?? "-",
+      c.hariIzin,
+      c.hariSakit,
+    ]);
   });
   const t = report.totals;
-  sheet.addRow(["", "", "Total", t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.ALPA, t.tidakSelesai, t.manual, t.percent ?? "-"]).font = { bold: true };
+  sheet.addRow([
+    "",
+    "",
+    "Total",
+    t.HADIR,
+    t.TERLAMBAT,
+    t.IZIN,
+    t.SAKIT,
+    t.DISPENSASI,
+    t.MENUNGGU,
+    t.ALPA,
+    t.tidakSelesai,
+    t.manual,
+    t.percent ?? "-",
+    t.hariIzin,
+    t.hariSakit,
+  ]).font = { bold: true };
 
   sheet.columns.forEach((col, i) => {
-    col.width = [5, 14, 32, 8, 11, 8, 8, 11, 8, 18, 13, 14][i];
+    col.width = [5, 14, 32, 8, 11, 8, 8, 11, 14, 8, 18, 13, 14, 10, 10][i];
   });
   sheet.addRow([]);
   sheet.addRow([
-    "Keterangan: Alpa = tidak absen dan tidak ada izin/sakit/dispensasi yang disetujui. Tidak absen selesai = hadir lewat QR tetapi tidak absen selesai. Absen manual = kehadiran yang ditandai guru (sudah termasuk di Hadir/Terlambat). Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Sesi kegiatan sekolah tidak termasuk.",
+    "Keterangan: Hadir sampai Kehadiran dihitung per pelajaran (sesi absensi). Izin menunggu = tidak absen dan izinnya belum dikonfirmasi wali kelas (menjadi Alpa jika ditolak). Alpa = tidak absen dan tidak ada izin/sakit/dispensasi. Tidak absen selesai = hadir lewat QR tetapi tidak absen selesai. Absen manual = kehadiran yang ditandai guru (sudah termasuk di Hadir/Terlambat). Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Sesi kegiatan sekolah tidak termasuk.",
+  ]);
+  sheet.addRow([
+    "Hari izin dan Hari sakit dihitung per hari untuk rapor: hari sekolah kelas itu (ada jadwal pelajaran, bukan hari libur) yang tertutup izin/sakit yang disetujui, sampai hari ini, tanpa hari siswa tetap hadir di salah satu pelajaran.",
   ]);
 
   const buffer = await workbook.xlsx.writeBuffer();

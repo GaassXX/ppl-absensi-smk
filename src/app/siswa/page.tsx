@@ -10,8 +10,10 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { dateToTime } from "@/lib/schedule-time";
 import { formatDate, formatTime } from "@/lib/time";
-import { isSessionOpen, lessonTimes, schoolNow, todayRange } from "@/lib/attendance/server";
+import { dateOnly, isSessionOpen, lessonTimes, schoolNow, todayRange } from "@/lib/attendance/server";
 import { onTimeDeadline } from "@/lib/attendance/rules";
+import { leaveFor, rosterStatus } from "@/lib/attendance/report-rules";
+import { LEAVE_TYPE_LABEL } from "@/components/attendance/leave-badge";
 import { getEventsOn } from "@/lib/attendance/calendar";
 import { includesClass, sessionClasses, sessionHours } from "@/lib/attendance/source";
 
@@ -22,14 +24,20 @@ export default async function StudentHomePage() {
   const { start, end } = todayRange();
   const tz = config.timezone;
 
-  const [events, eventSessions] = await Promise.all([
+  const [events, eventSessions, leaves] = await Promise.all([
     getEventsOn(now.date, student.className),
     prisma.attendanceSession.findMany({
       where: { eventId: { not: null }, openedAt: { gte: start, lt: end } },
       orderBy: { openedAt: "asc" },
       include: { schedule: true, event: true, teacher: { select: { name: true } }, attendances: { where: { studentId: student.id } } },
     }),
+    prisma.leaveRequest.findMany({
+      where: { studentId: student.id, status: { in: ["APPROVED", "PENDING"] }, dateFrom: { lte: dateOnly(now.date) }, dateTo: { gte: dateOnly(now.date) } },
+      select: { studentId: true, type: true, status: true, dateFrom: true, dateTo: true },
+    }),
   ]);
+  // PU-08: izin/sakit/dispensasi hari ini, dengan urutan yang sama seperti daftar hadir guru.
+  const leave = leaveFor(leaves, student.id, now.date);
   const myEventSessions = eventSessions.filter((s) => includesClass(sessionClasses(s), student.className));
   const holiday = events.find((e) => e.type === "LIBUR");
 
@@ -85,6 +93,21 @@ export default async function StudentHomePage() {
         </section>
       )}
 
+      {leave && (
+        <p className="surface border-info/40 bg-info/5 p-3 text-sm" data-testid="today-leave">
+          {leave.status === "APPROVED" ? (
+            <>
+              Hari ini Anda tercatat <strong>{LEAVE_TYPE_LABEL[leave.type]}</strong>. Pelajaran yang tidak Anda hadiri tidak dihitung alpa.
+            </>
+          ) : (
+            <>
+              Pengajuan <strong>{LEAVE_TYPE_LABEL[leave.type].toLowerCase()}</strong> untuk hari ini masih menunggu konfirmasi wali kelas. Jika
+              ditolak, pelajaran yang tidak Anda hadiri dihitung alpa.
+            </>
+          )}
+        </p>
+      )}
+
       {myEventSessions.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-semibold">Kegiatan hari ini</h2>
@@ -92,8 +115,9 @@ export default async function StudentHomePage() {
             const attendance = s.attendances[0];
             const open = isSessionOpen(s, now.now);
             const hours = sessionHours(s);
+            const status = rosterStatus(attendance, leave);
             return (
-              <Card key={s.id} size="sm" className={open && !attendance ? "ring-2 ring-primary/40" : undefined}>
+              <Card key={s.id} size="sm" className={open && status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
                 <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
                   <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
                     <span className="font-semibold">{hours.start}</span>
@@ -101,8 +125,8 @@ export default async function StudentHomePage() {
                   </div>
                   <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                     {s.event?.name}
-                    {attendance ? (
-                      <AttendanceBadge status={attendance.status} />
+                    {status !== "BELUM" ? (
+                      <AttendanceBadge status={status} />
                     ) : open ? (
                       <LiveBadge label="Sesi dibuka, silakan absen" />
                     ) : (
@@ -111,7 +135,7 @@ export default async function StudentHomePage() {
                   </CardTitle>
                   <CardDescription>Penanggung jawab: {s.teacher.name}</CardDescription>
                 </CardHeader>
-                <OnTimeNote openedAt={s.openedAt} attendance={attendance} open={open} />
+                {(attendance || !leave) && <OnTimeNote openedAt={s.openedAt} attendance={attendance} open={open} />}
               </Card>
             );
           })}
@@ -128,8 +152,9 @@ export default async function StudentHomePage() {
           const session = s.sessions[0];
           const attendance = session?.attendances[0];
           const open = session ? isSessionOpen(session, now.now) : false;
+          const status = rosterStatus(attendance, leave);
           return (
-            <Card key={s.id} size="sm" className={open && !attendance ? "ring-2 ring-primary/40" : undefined}>
+            <Card key={s.id} size="sm" className={open && status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
               <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
                 <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
                   <span className="font-semibold">{dateToTime(s.startTime)}</span>
@@ -137,8 +162,8 @@ export default async function StudentHomePage() {
                 </div>
                 <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                   {s.subject}
-                  {attendance ? (
-                    <AttendanceBadge status={attendance.status} />
+                  {status !== "BELUM" ? (
+                    <AttendanceBadge status={status} />
                   ) : open ? (
                     <LiveBadge label="Sesi dibuka, silakan absen" />
                   ) : session ? (
@@ -161,7 +186,7 @@ export default async function StudentHomePage() {
                   </p>
                 </CardContent>
               )}
-              {session && <OnTimeNote openedAt={session.openedAt} attendance={attendance} open={open} />}
+              {session && (attendance || !leave) && <OnTimeNote openedAt={session.openedAt} attendance={attendance} open={open} />}
             </Card>
           );
         })}

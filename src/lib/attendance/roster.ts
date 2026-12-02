@@ -5,10 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { zonedParts } from "@/lib/time";
 import { dateOnly, isSessionOpen } from "./server";
-import { isCheckoutMissing } from "./report-rules";
+import { isCheckoutMissing, rosterStatus, type RosterStatus } from "./report-rules";
 import { sessionClasses, studentClassFilter, type SessionSource } from "./source";
 
-export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU_IZIN" | "BELUM";
+export type { RosterStatus } from "./report-rules";
 
 export type RosterRow = {
   studentId: number;
@@ -54,16 +54,8 @@ export async function getSessionRoster(
 
   const rows: RosterRow[] = students.map((s) => {
     const attendance = s.attendances[0];
-    const approved = s.leaveRequests.find((l) => l.status === "APPROVED");
-    const pending = s.leaveRequests.find((l) => l.status === "PENDING");
-    // Catatan hadir lebih kuat daripada izin: jika siswa tetap datang, dia tercatat hadir.
-    const status: RosterStatus = attendance
-      ? attendance.status
-      : approved
-        ? approved.type
-        : pending
-          ? "MENUNGGU_IZIN"
-          : "BELUM";
+    const leave = s.leaveRequests.find((l) => l.status === "APPROVED") ?? s.leaveRequests.find((l) => l.status === "PENDING");
+    const status = rosterStatus(attendance, leave);
     return {
       studentId: s.id,
       nis: s.nis,
@@ -88,7 +80,9 @@ export async function getSessionRoster(
       terlambat: count("TERLAMBAT"),
       izin: count("IZIN") + count("SAKIT"),
       dispensasi: count("DISPENSASI"),
-      belum: count("BELUM") + count("MENUNGGU_IZIN"),
+      // PU-10: izin yang masih menunggu dihitung terpisah, bukan "Belum absen"/"Tidak hadir".
+      menunggu: count("MENUNGGU_IZIN"),
+      belum: count("BELUM"),
       manual: rows.filter((r) => r.manual).length,
       sudahSelesai: rows.filter((r) => r.checkOutAt).length,
       // Absen manual tidak memiliki absen selesai, jadi tidak ikut dihitung di sini.

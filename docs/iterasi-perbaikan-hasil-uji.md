@@ -1,6 +1,6 @@
 # Iterasi Perbaikan Hasil Uji
 
-> **Status: iterasi 1 sedang dikerjakan** di branch `fix/iterasi-1-hasil-uji` (PU-01 sampai PU-06 dalam satu branch). Iterasi 2 sampai 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
+> **Status:** iterasi 1 (PU-01 sampai PU-06) sudah di-merge lewat PR #12, uji ulang dan PU-18 masih berjalan. **Iterasi 2 sedang dikerjakan** di branch `fix/iterasi-2-hasil-uji` (PU-07 sampai PU-11 dalam satu branch, D-04 sudah diputuskan). Iterasi 3 dan 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
 
 Dokumen ini berisi tiket perbaikan dari hasil uji tim. Sumbernya ada lima:
 
@@ -33,11 +33,11 @@ Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 m
 | PU-04 | Tampilkan jam batas tepat waktu, bukan hanya "5 menit" | UX | S | 1 | | | [~] |
 | PU-05 | Pesan jika `?kelas=` bukan kelas wali | UX | C | 1 | | | [~] |
 | PU-06 | Rapikan panduan uji sesuai temuan | Dok | S | 1 | | | [~] |
-| PU-07 | Angka Izin/Sakit di dashboard admin dan beranda guru | Bug | M | 2 | | | [ ] |
-| PU-08 | Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui | Bug | M | 2 | | | [ ] |
-| PU-09 | Riwayat siswa menghitung pengajuan, bukan sesi | Bug | S | 2 | | | [ ] |
-| PU-10 | Izin yang masih menunggu terhitung Alpa di laporan | Bug | S | 2 | D-04 | | [ ] |
-| PU-11 | Izin di hari tanpa sesi tampil 0 | Bug | S | 2 | D-04 | | [ ] |
+| PU-07 | Angka Izin/Sakit di dashboard admin dan beranda guru | Bug | M | 2 | | | [~] |
+| PU-08 | Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui | Bug | M | 2 | | | [~] |
+| PU-09 | Riwayat siswa menghitung pengajuan, bukan sesi | Bug | S | 2 | | | [~] |
+| PU-10 | Izin yang masih menunggu terhitung Alpa di laporan | Bug | S | 2 | D-04 | | [~] |
+| PU-11 | Izin di hari tanpa sesi tampil 0 | Bug | S | 2 | D-04 | | [~] |
 | PU-12 | Ganti password sendiri | Fitur | S | 3 | | | [ ] |
 | PU-13 | Input jam jadwal yang lebih mudah | UX | S | 3 | | | [ ] |
 | PU-14 | Impor siswa lebih mudah (per kelas, template, password awal) | Fitur | S | 3 | D-02, PU-12 | | [ ] |
@@ -165,6 +165,8 @@ Kelima tiket ini berasal dari kotak "Masalah yang sudah diketahui" di bagian 8 p
 
 Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attendance/report-rules.ts`. Perbaiki di tempat itu, lalu pakai ulang di halaman lain, supaya angkanya tidak dihitung dengan cara yang berbeda-beda.
 
+**Dikerjakan (ringkasan):** urutan status satu siswa di satu sesi sekarang hanya ada di `report-rules.ts`: `rosterStatus` (daftar hadir, dashboard, beranda siswa) dan `statusFor` (laporan). Keduanya memakai `leaveFor`, yang mendahulukan izin disetujui, lalu izin menunggu, dan mengabaikan yang ditolak. Tes E2E: `e2e/17-hasil-uji-iterasi-2.spec.ts`. Ekspektasi di `e2e/14-reports-parent.spec.ts` (kolom baru) dan `e2e/11-attendance.spec.ts` (riwayat siswa) ikut diperbarui. Unit test baru ada di `report-rules.test.ts`. Panduan uji diperbarui: aturan penting, 2.1.1, 2.1.7, 2.11.1, 2.11.6, 2.11.7, 3.1.4, 3.1.6, 3.2.10, 4.1.8, 4.1.9, 4.3.1, 5.2, 6.1, 8.2, 8.3, 8.10, 8.11, dan kotak masalah yang sudah diketahui.
+
 #### PU-07 Angka Izin/Sakit di dashboard admin dan beranda guru (Bug, M)
 
 - **Sumber:** panduan uji 8.2. `Hasil Testing Guru.txt` bagian 3.2 Keanehan, 3.4.4, dan 3.4.5.
@@ -175,14 +177,20 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
   - Tambah angka "Izin/Sakit" dan "Izin menunggu" di dashboard admin dan di kartu jadwal guru. Hitung dari ringkasan roster yang sama (`summary.izin`, `MENUNGGU_IZIN`).
   - Siswa yang izin dikeluarkan dari penyebut "x/y hadir", atau ditampilkan terpisah ("20/30 hadir · 2 izin").
   - Di beranda guru yang bukan wali kelas, tambahkan satu kalimat bahwa izin dikonfirmasi wali kelas, beserta nama wali kelasnya.
-- **Uji ulang:** 8.1, 8.2, 3.1.4, 3.4.4.
+- **Uji ulang:** 8.1, 8.2, 3.1.4, 3.4.4, ditambah butir baru 2.1.7 dan 3.1.6.
+- **Dikerjakan:**
+  - `getTodayOverview` (`src/lib/attendance/dashboard.ts`) menghitung `izin` (izin + sakit disetujui), `dispensasi`, dan `menungguIzin` per sesi, hanya untuk siswa peserta sesi yang tidak punya catatan hadir.
+  - Dipilih tampilan terpisah: penyebut "x/y hadir" tetap jumlah siswa kelas, lalu di bawahnya "1 izin/sakit · 1 izin menunggu" (komponen `LeaveNote`). Dengan begitu angkanya sama dengan ringkasan daftar hadir.
+  - Dashboard admin mendapat kartu **Izin/Sakit** dan **Dispensasi**. Izin menunggu tidak dibuat kartu baru, karena kartu "Izin menunggu" di data master sudah ada (dipakai 8.9). Di tabel sesi, izin menunggu tampil per sesi.
+  - Di beranda guru, kartu jadwal kelas yang bukan kelas walinya menampilkan "Izin/sakit kelas X dikonfirmasi oleh wali kelas, Nama" jika ada izin atau izin menunggu.
 
 #### PU-08 Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui (Bug, M)
 
 - **Sumber:** panduan uji 8.7.
 - **Penyebab (sudah dicek):** `src/app/siswa/page.tsx` baris 108 dan 143 selalu memakai `<AttendanceBadge status="BELUM" ended />` untuk pelajaran tanpa catatan absen, tanpa melihat izin.
 - **Usulan:** ambil izin/sakit/dispensasi siswa untuk hari itu, lalu tampilkan badge Izin, Sakit, Dispensasi, atau Izin menunggu. Pakai urutan prioritas yang sama dengan `roster.ts`: catatan hadir lebih kuat daripada izin.
-- **Uji ulang:** 8.7, 4.1.2, 4.3.3.
+- **Uji ulang:** 8.7, 4.1.2, 4.3.3, ditambah butir baru 4.1.8 dan 4.1.9.
+- **Dikerjakan:** beranda siswa mengambil izin hari ini (disetujui atau menunggu) dan memakai `rosterStatus`, sehingga kartu pelajaran dan kegiatan menampilkan Izin, Sakit, Dispensasi, atau Izin menunggu. Ini berlaku juga untuk pelajaran yang sesinya belum dibuka. Di atas kartu ada keterangan izin hari ini. Petunjuk "Absen paling lambat pukul ..." disembunyikan untuk siswa yang sedang izin.
 
 #### PU-09 Riwayat siswa menghitung pengajuan, bukan sesi (Bug, S)
 
@@ -190,20 +198,30 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 - **Penyebab (sudah dicek):** `src/app/siswa/riwayat/page.tsx` baris 78 menghitung jumlah **baris pengajuan** yang disetujui. Laporan admin, Kelas Saya, BK, dan halaman orang tua menghitung jumlah **sesi**. Satu pengajuan sakit 3 hari tercatat "1" di riwayat siswa, tetapi bisa tercatat "12" di laporan.
 - **Usulan:** pakai `getStudentReport` (yang sudah dipakai wali kelas dan orang tua) untuk ringkasan riwayat siswa. Daftar pengajuan tetap ditampilkan terpisah. Satuannya mengikuti keputusan D-04.
 - **Uji ulang:** 8.8, 4.3.1.
+- **Dikerjakan:** `src/app/siswa/riwayat/page.tsx` memakai `getStudentReport` dan komponen `StudentHistory` yang sama dengan halaman orang tua, wali kelas, BK, dan detail laporan admin, dengan periode satu bulan. Daftar pengajuan tetap tampil terpisah di bagian bawah. Ringkasan lama (`history-summary`) dihapus.
 
 #### PU-10 Izin yang masih menunggu terhitung Alpa di laporan (Bug, S)
 
 - **Sumber:** panduan uji bagian 8, kotak masalah yang sudah diketahui.
 - **Yang terjadi:** daftar hadir sudah menampilkan "Izin menunggu", tetapi laporan, Kelas Saya, BK, dan Excel menghitungnya sebagai **Alpa** sampai izin disetujui. Siswa bisa ikut masuk daftar "Perlu Perhatian" BK hanya karena wali kelas belum sempat mengonfirmasi.
 - **Usulan (perlu D-04):** tambah kolom "Menunggu" di laporan dan Excel. Izin yang menunggu tidak dihitung Alpa dan tidak dihitung untuk daftar BK. Jika izin ditolak, sesi itu menjadi Alpa.
-- **Uji ulang:** 8.3 sampai 8.5, 6.1.
+- **Uji ulang:** 8.3 sampai 8.5, 6.1, ditambah butir baru 2.11.6, 3.2.10, dan 8.10.
+- **Dikerjakan:**
+  - Status rekap baru `MENUNGGU` ("Izin menunggu"), dengan kolom **Menunggu** di laporan, Kelas Saya, Rekap Kelas BK, dan Excel (kolom "Izin menunggu"). Di ringkasan per siswa, kotak **Izin menunggu** hanya tampil jika ada, beserta penjelasannya.
+  - `MENUNGGU` tidak dihitung Alpa, jadi tidak ikut ke daftar Perlu Perhatian BK. Angkanya tetap masuk jumlah sesi, sehingga persentase kehadiran tidak berubah saat izin disetujui atau ditolak. Izin yang ditolak diabaikan, sehingga sesinya menjadi Alpa.
+  - Ringkasan daftar hadir sekarang punya "Izin menunggu: n". Siswa itu tidak lagi ikut di "Belum absen"/"Tidak hadir".
 
 #### PU-11 Izin di hari tanpa sesi tampil 0 (Bug, S)
 
 - **Sumber:** panduan uji bagian 8, kotak masalah yang sudah diketahui.
 - **Yang terjadi:** izin hanya terhitung jika pada tanggal itu ada sesi yang dibuka. Siswa yang sakit di hari guru lupa membuka sesi tampil 0 sakit.
 - **Usulan (perlu D-04):** jika tim memilih hitungan per hari (sesuai rapor, PS-01 di `docs/analisis-perbedaan-sistem.md`), tambah kolom "Hari izin/sakit" yang dihitung dari tanggal pengajuan dan kalender sekolah (dikurangi hari libur). Hitungan per sesi tetap dipakai untuk Kehadiran %.
-- **Uji ulang:** 8.3 sampai 8.6, 5.2.
+- **Uji ulang:** 8.3 sampai 8.6, 5.2, ditambah butir baru 2.11.7 dan 8.11.
+- **Dikerjakan (D-04 pilihan c):**
+  - Kolom **Hari izin** dan **Hari sakit** di laporan, Kelas Saya, Rekap Kelas BK, dan Excel. Di ringkasan per siswa (orang tua, riwayat siswa, detail laporan) ada kalimat "Untuk rapor (per hari): sakit n hari, izin n hari". Hitungan per sesi tidak berubah dan tetap dipakai untuk Kehadiran %.
+  - **Hari sekolah** kelas = hari yang ada jadwal pelajaran kelas itu dan bukan hari libur di kalender sekolah, ditambah hari yang memang ada sesi pelajaran kelas itu dibuka. Hitungan dibatasi sampai hari ini, karena izin untuk besok belum terjadi.
+  - Hari ketika siswa tetap hadir di salah satu pelajaran tidak dihitung sebagai hari izin. Ini sama dengan aturan per sesi (catatan hadir lebih kuat daripada izin) dan baris "hadir di minimal satu sesi = 1 hari Hadir" di usulan PS-01. Dispensasi tidak dihitung per hari, karena di rapor terhitung hadir.
+  - Belum dikerjakan (di luar tiket ini): hari hadir dan hari alpa untuk rapor (PS-01), dan jadwal per tanggal. Hari sekolah memakai jadwal kelas saat ini.
 
 ### Iterasi 3: Saran Penguji Ukuran Sedang
 
@@ -270,7 +288,7 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 | D-01 | Siapa yang boleh membuat dispensasi? | (a) Semua guru, seperti sekarang. (b) Hanya wali kelas untuk kelasnya, ditambah Admin TU. (c) Semua guru, tetapi perlu disetujui wali kelas | **(a)**, ditambah daftar dispensasi untuk wali kelas dan nama pembuat yang jelas. Guru pembina lomba/OSIS biasanya bukan wali kelas siswanya | PU-15 |
 | D-02 | Password awal siswa hasil impor | (a) Diisi admin seperti sekarang. (b) Sama dengan NIS, wajib diganti saat login pertama. (c) Dibuat acak, lalu admin mengunduh daftarnya | **(b)**. Paling mudah untuk admin, dan risikonya ditutup dengan wajib ganti. Perlu PU-12 lebih dulu | PU-14 |
 | D-03 | Model data kelas | (a) Versi ringan: tabel `classes` sebagai daftar pilihan, sementara kolom teks tetap. (b) Versi lengkap: refaktor ke relasi `class_id` di semua tabel | **(a)** dulu, karena bisa selesai dalam satu iterasi. (b) dikerjakan bersama tahun ajaran (DB-07) jika jadi | PU-17 |
-| D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi, seperti sekarang. (b) Per hari, seperti di rapor. (c) Keduanya, dengan kolom terpisah | **(c)**. Kehadiran % tetap per sesi, dan rekap untuk rapor per hari (PS-01) | PU-09, PU-10, PU-11 |
+| D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi, seperti sekarang. (b) Per hari, seperti di rapor. (c) Keduanya, dengan kolom terpisah | **Disepakati 3 Desember 2026: (c)**. Kehadiran % tetap per sesi, dan rekap untuk rapor per hari (PS-01) | PU-09, PU-10, PU-11 |
 | D-05 | Tempat menyimpan file lampiran | (a) Folder di server (volume Docker). (b) Object storage (S3/R2) | Bergantung pada hosting di `docs/planning.md` bagian 9. Jika hosting tidak punya disk permanen, pilih (b) | PU-16 |
 
 ## 6. Definition of Done Iterasi

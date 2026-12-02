@@ -240,7 +240,7 @@ test("S-11 riwayat dan beranda siswa menampilkan kehadiran", async ({ browser })
   const page = await studentPage(browser, E2E_STUDENTS[0]);
   await expect(page.locator("[data-slot=card]", { hasText: "Uji Absensi" })).toContainText("Hadir");
   await page.getByRole("link", { name: "Riwayat" }).filter({ visible: true }).click();
-  await expect(page.getByTestId("history-summary")).toContainText("1 hadir");
+  await expect(page.getByTestId("student-summary")).toContainText("Hadir1");
   await expect(page.getByText("Uji Absensi").filter({ visible: true })).toBeVisible();
 });
 

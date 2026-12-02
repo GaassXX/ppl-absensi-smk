@@ -9,18 +9,21 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { zonedParts, zonedToUtc } from "@/lib/time";
-import { isSessionOpen } from "./server";
+import { isSessionOpen, schoolNow } from "./server";
 import {
   addDays,
   addToCounts,
   emptyCounts,
   finalize,
+  holidayDates,
   isCheckoutMissing,
+  leaveDays,
   leaveFor,
   needsAttention,
   statusFor,
   sumCounts,
   type AttentionThresholds,
+  type SchoolDays,
 } from "./report-rules";
 import { eventAffects, sessionClasses, includesClass } from "./source";
 
@@ -32,15 +35,37 @@ function utcRange(from: string, to: string) {
   return { start: zonedToUtc(from, "00:00", config.timezone), end: zonedToUtc(addDays(to, 1), "00:00", config.timezone) };
 }
 
-/** Filter izin/sakit/dispensasi yang disetujui dan beririsan dengan periode. */
-function approvedLeaveWhere(studentIds: number[], from: string, to: string): Prisma.LeaveRequestWhereInput {
+/** Filter izin/sakit/dispensasi yang disetujui atau masih menunggu (PU-10) dan beririsan dengan periode. */
+function leaveWhere(studentIds: number[], from: string, to: string): Prisma.LeaveRequestWhereInput {
   return {
     studentId: { in: studentIds },
-    status: "APPROVED",
+    status: { in: ["APPROVED", "PENDING"] },
     dateFrom: { lte: new Date(`${to}T00:00:00Z`) },
     dateTo: { gte: new Date(`${from}T00:00:00Z`) },
   };
 }
+
+/**
+ * Bahan hari efektif per kelas (PU-11): hari jadwal pelajaran dan hari libur di kalender sekolah.
+ * Tanggal sesi ditambahkan pemanggil.
+ */
+async function schoolDaysByClass(classNames: string[], from: string, to: string) {
+  const [schedules, events] = await Promise.all([
+    prisma.schedule.findMany({ where: { className: { in: classNames } }, select: { className: true, day: true } }),
+    getCalendarEvents(from, to),
+  ]);
+  return (className: string, sessionDates: Set<string>): SchoolDays => ({
+    weekdays: new Set(schedules.filter((s) => s.className === className).map((s) => s.day)),
+    holidays: holidayDates(events.filter((e) => eventAffects(e, className)), from, to),
+    sessionDates,
+  });
+}
+
+/** Hitungan per hari tidak melewati hari ini: izin untuk besok belum terjadi. */
+const untilToday = (to: string) => {
+  const today = schoolNow().date;
+  return to < today ? to : today;
+};
 
 /**
  * Hitungan per siswa untuk sekumpulan kelas (`null` = semua kelas). Setiap siswa hanya dihitung
@@ -75,8 +100,8 @@ async function buildClassRows(classNames: string[] | null, from: string, to: str
       select: { sessionId: true, studentId: true, status: true, checkOutAt: true, method: true },
     }),
     prisma.leaveRequest.findMany({
-      where: approvedLeaveWhere(studentIds, from, to),
-      select: { studentId: true, type: true, dateFrom: true, dateTo: true },
+      where: leaveWhere(studentIds, from, to),
+      select: { studentId: true, type: true, status: true, dateFrom: true, dateTo: true },
     }),
   ]);
   const attendanceByKey = new Map(attendances.map((a) => [`${a.sessionId}:${a.studentId}`, a]));
@@ -88,13 +113,26 @@ async function buildClassRows(classNames: string[] | null, from: string, to: str
     sessionsByClass.set(s.schedule!.className, list);
   }
 
+  const daysFor = await schoolDaysByClass([...new Set(students.map((s) => s.className))], from, to);
+  const schoolDays = new Map<string, SchoolDays>();
+  const daysOf = (className: string) => {
+    if (!schoolDays.has(className)) {
+      schoolDays.set(className, daysFor(className, new Set((sessionsByClass.get(className) ?? []).map((s) => s.date))));
+    }
+    return schoolDays.get(className)!;
+  };
+  const lastDay = untilToday(to);
+
   const rows = students.map((student) => {
     const counts = emptyCounts();
+    const attendedDates = new Set<string>();
     for (const session of sessionsByClass.get(student.className) ?? []) {
       const attendance = attendanceByKey.get(`${session.id}:${student.id}`);
+      if (attendance) attendedDates.add(session.date);
       const status = statusFor(attendance, leaveFor(leaves, student.id, session.date), session.open);
       addToCounts(counts, status, attendance, session.open);
     }
+    Object.assign(counts, leaveDays(leaves, student.id, { from, to: lastDay, schoolDays: daysOf(student.className), attendedDates }));
     return { ...student, counts: finalize(counts) };
   });
 
@@ -151,7 +189,7 @@ export async function getStudentReport(studentId: number, from: string, to: stri
   } satisfies Prisma.AttendanceSessionInclude;
 
   // Sesi kelas siswa saat ini, ditambah sesi lain yang memang ia hadiri (misalnya sebelum pindah kelas).
-  const [sessions, eventSessions, leaves, calendar] = await Promise.all([
+  const [sessions, eventSessions, leaves, calendar, scheduleDays] = await Promise.all([
     prisma.attendanceSession.findMany({
       where: {
         openedAt: { gte: start, lt: end },
@@ -171,13 +209,15 @@ export async function getStudentReport(studentId: number, from: string, to: stri
       orderBy: { dateFrom: "desc" },
     }),
     getCalendarEvents(from, to, student.className),
+    prisma.schedule.findMany({ where: { className: student.className }, select: { day: true }, distinct: ["day"] }),
   ]);
-  const approved = leaves.filter((l) => l.status === "APPROVED");
+  // Izin yang ditolak diabaikan; yang masih menunggu ditampilkan "Izin menunggu", bukan alpa (PU-10).
+  const activeLeaves = leaves.filter((l) => l.status !== "REJECTED");
 
   const toItem = (s: (typeof sessions)[number], counts: ReturnType<typeof emptyCounts>) => {
     const attendance = s.attendances[0];
     const open = isSessionOpen(s, now);
-    const status = statusFor(attendance, leaveFor(approved, studentId, zonedParts(s.openedAt, config.timezone).date), open);
+    const status = statusFor(attendance, leaveFor(activeLeaves, studentId, zonedParts(s.openedAt, config.timezone).date), open);
     addToCounts(counts, status, attendance, open);
     return {
       sessionId: s.id,
@@ -195,6 +235,22 @@ export async function getStudentReport(studentId: number, from: string, to: stri
 
   const counts = emptyCounts();
   const items = sessions.map((s) => toItem(s, counts));
+  // PU-11: hari izin/sakit untuk rapor, dari sesi pelajaran kelasnya sendiri dan kalender sekolah.
+  const ownSessions = sessions.filter((s) => s.schedule?.className === student.className);
+  const sessionDate = (s: (typeof sessions)[number]) => zonedParts(s.openedAt, config.timezone).date;
+  Object.assign(
+    counts,
+    leaveDays(leaves, studentId, {
+      from,
+      to: untilToday(to),
+      schoolDays: {
+        weekdays: new Set(scheduleDays.map((d) => d.day)),
+        holidays: holidayDates(calendar, from, to),
+        sessionDates: new Set(ownSessions.map(sessionDate)),
+      },
+      attendedDates: new Set(ownSessions.filter((s) => s.attendances.length > 0).map(sessionDate)),
+    }),
+  );
   // Kehadiran kegiatan sekolah dicatat terpisah dan tidak memengaruhi rekap KBM.
   const eventCounts = emptyCounts();
   const eventItems = eventSessions

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { RosterStatus } from "@/lib/attendance/roster";
+import type { RosterStatus } from "@/lib/attendance/report-rules";
 
 const LABEL: Record<RosterStatus, string> = {
   HADIR: "Hadir",

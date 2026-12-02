@@ -3,7 +3,7 @@ import { CalendarX2, FileText, PartyPopper, QrCode } from "lucide-react";
 import { ConfirmActionButton } from "@/components/form/confirm-button";
 import { AutoRefresh } from "@/components/attendance/auto-refresh";
 import { LiveBadge } from "@/components/attendance/status-badge";
-import { ProgressBar } from "@/components/attendance/today-overview";
+import { LeaveNote, ProgressBar } from "@/components/attendance/today-overview";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,8 +47,15 @@ export default async function TeacherHomePage() {
     },
   });
   const today = schedules.filter((s) => s.day === now.weekday);
-  const overview = await getTodayOverview({ teacherId: teacher.id });
+  const otherClasses = [...new Set(today.map((s) => s.className))].filter((c) => !homeroomClasses.includes(c));
+  const [overview, homerooms] = await Promise.all([
+    getTodayOverview({ teacherId: teacher.id }),
+    otherClasses.length
+      ? prisma.homeroom.findMany({ where: { className: { in: otherClasses } }, select: { className: true, teacher: { select: { name: true } } } })
+      : Promise.resolve([]),
+  ]);
   const statsBySession = new Map(overview.sessions.map((s) => [s.id, s]));
+  const homeroomName = new Map(homerooms.map((h) => [h.className, h.teacher.name]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -199,6 +206,14 @@ export default async function TeacherHomePage() {
                           </span>
                           {st.tidakSelesai > 0 && <span className="ml-2 font-medium text-destructive">{st.tidakSelesai} tidak absen selesai</span>}
                         </div>
+                        <LeaveNote session={st} className="text-sm" />
+                        {/* PU-07: guru mapel melihat izin, tetapi konfirmasinya tugas wali kelas. */}
+                        {!homeroomClasses.includes(s.className) && st.izin + st.menungguIzin > 0 && (
+                          <p className="text-xs text-muted-foreground" data-testid="homeroom-note">
+                            Izin/sakit kelas {s.className} dikonfirmasi oleh wali kelas
+                            {homeroomName.has(s.className) ? `, ${homeroomName.get(s.className)}` : " (belum diatur Admin TU)"}.
+                          </p>
+                        )}
                         <ProgressBar value={st.totalStudents ? Math.round((present / st.totalStudents) * 100) : 0} className="bg-background" />
                       </div>
                     );

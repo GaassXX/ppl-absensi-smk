@@ -12,18 +12,20 @@ type Item = Report["items"][number];
 /** Ringkasan dan riwayat kehadiran satu siswa. Dipakai orang tua, admin, wali kelas, dan Guru BK. */
 export function StudentHistory({ report }: { report: Report }) {
   const c = report.counts;
-  const summary = [
+  const summary: [string, number, string][] = [
     ["Hadir", c.HADIR, "text-success"],
     ["Terlambat", c.TERLAMBAT, "text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning"],
     ["Izin", c.IZIN, "text-info"],
     ["Sakit", c.SAKIT, "text-info"],
     ["Dispensasi", c.DISPENSASI, "text-info"],
+    // PU-10: hanya tampil jika ada, supaya biasanya tetap enam kotak.
+    ...(c.MENUNGGU > 0 ? [["Izin menunggu", c.MENUNGGU, "text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning"] as [string, number, string]] : []),
     ["Alpa", c.ALPA, "text-destructive"],
-  ] as const;
+  ];
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-7" data-testid="student-summary">
+      <div className={`grid grid-cols-3 gap-2 ${c.MENUNGGU > 0 ? "sm:grid-cols-8" : "sm:grid-cols-7"}`} data-testid="student-summary">
         <div className="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 sm:order-last sm:col-span-1 sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:p-3">
           <p className="text-xs font-medium text-accent-foreground">Kehadiran</p>
           <p className="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p>
@@ -35,6 +37,16 @@ export function StudentHistory({ report }: { report: Report }) {
           </div>
         ))}
       </div>
+      <p className="text-sm text-muted-foreground" data-testid="leave-days">
+        Angka di atas dihitung per pelajaran. Untuk rapor (per hari): sakit <strong className="text-foreground">{c.hariSakit}</strong> hari, izin{" "}
+        <strong className="text-foreground">{c.hariIzin}</strong> hari.
+      </p>
+      {c.MENUNGGU > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="pending-note">
+          {c.MENUNGGU} pelajaran tertutup izin yang masih menunggu konfirmasi wali kelas. Belum dihitung alpa; jika izinnya ditolak, pelajaran
+          itu menjadi alpa.
+        </p>
+      )}
       {c.tidakSelesai > 0 && (
         <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" data-testid="checkout-missing-note">
           {c.tidakSelesai} kali hadir tetapi tidak absen selesai.

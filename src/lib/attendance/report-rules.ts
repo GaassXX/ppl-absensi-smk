@@ -1,25 +1,37 @@
-// Aturan rekap kehadiran yang murni (tanpa database), dipakai report.ts dan diuji di report-rules.test.ts.
+// Aturan rekap kehadiran yang murni (tanpa database), dipakai report.ts, roster.ts, dashboard.ts,
+// dan beranda siswa, lalu diuji di report-rules.test.ts.
 //
-// Aturan per siswa per sesi (sama dengan daftar hadir guru):
+// Aturan per siswa per sesi (sama di daftar hadir, dashboard, beranda siswa, dan laporan):
 //   ada catatan absensi              -> HADIR / TERLAMBAT (+ "tidak selesai" jika scan QR tanpa absen selesai)
 //   izin/sakit/dispensasi disetujui  -> IZIN / SAKIT / DISPENSASI
+//   izin/sakit masih menunggu        -> MENUNGGU (PU-10: tidak dihitung alpa sampai diputuskan;
+//                                       jika ditolak, sesi itu menjadi alpa)
 //   sesi masih berjalan              -> BELUM (tidak dihitung sebagai alpa)
 //   selain itu                       -> ALPA (MD-02: hanya dari sesi yang benar-benar dibuka dan sudah berakhir)
+//
+// Hitungan per hari (D-04 pilihan c, PU-11) untuk rekap rapor ada di leaveDays().
 
-export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "ALPA" | "BELUM";
+export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU" | "ALPA" | "BELUM";
+
+/** Status satu siswa di satu sesi seperti di daftar hadir. "BELUM" setelah sesi berakhir berarti tidak hadir. */
+export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU_IZIN" | "BELUM";
 
 export type ReportCounts = Record<Exclude<ReportStatus, "BELUM">, number> & {
   /** Hadir lewat scan QR tetapi tidak absen selesai. Keterangan saja, tidak mengubah persentase. */
   tidakSelesai: number;
   /** Kehadiran yang ditandai guru secara manual (MD-01). Sudah termasuk di Hadir/Terlambat. */
   manual: number;
+  /** PU-11: hari efektif yang tertutup izin/sakit yang disetujui (untuk rapor). Tidak memengaruhi persentase. */
+  hariIzin: number;
+  hariSakit: number;
   /** Sesi yang sudah selesai (dasar persentase). */
   total: number;
   /** Persentase (hadir + terlambat + dispensasi) terhadap total, dibulatkan. `null` jika belum ada sesi. */
   percent: number | null;
 };
 
-export type ApprovedLeave = { studentId: number; type: "IZIN" | "SAKIT" | "DISPENSASI"; dateFrom: Date; dateTo: Date };
+export type LeaveType = "IZIN" | "SAKIT" | "DISPENSASI";
+export type LeaveRecord = { studentId: number; type: LeaveType; status: "PENDING" | "APPROVED" | "REJECTED"; dateFrom: Date; dateTo: Date };
 export type AttendanceRecord = { status: "HADIR" | "TERLAMBAT"; checkOutAt: Date | null; method: "QR" | "MANUAL" };
 
 /** "YYYY-MM-DD" ditambah n hari. */
@@ -29,42 +41,84 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** 1 = Senin ... 7 = Minggu untuk tanggal "YYYY-MM-DD" (sama dengan schedules.day). */
+export function weekdayOf(date: string) {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
 export function emptyCounts(): ReportCounts {
-  return { HADIR: 0, TERLAMBAT: 0, IZIN: 0, SAKIT: 0, DISPENSASI: 0, ALPA: 0, tidakSelesai: 0, manual: 0, total: 0, percent: null };
+  return {
+    HADIR: 0,
+    TERLAMBAT: 0,
+    IZIN: 0,
+    SAKIT: 0,
+    DISPENSASI: 0,
+    MENUNGGU: 0,
+    ALPA: 0,
+    tidakSelesai: 0,
+    manual: 0,
+    hariIzin: 0,
+    hariSakit: 0,
+    total: 0,
+    percent: null,
+  };
 }
 
 /**
  * Menghitung total dan persentase. Dispensasi dihitung hadir karena siswa sedang menjalankan
- * tugas sekolah (lomba, OSIS, PKL), sedangkan izin dan sakit tidak.
+ * tugas sekolah (lomba, OSIS, PKL), sedangkan izin dan sakit tidak. Izin yang masih menunggu ikut
+ * dalam total, sehingga persentase tidak berubah saat izin disetujui atau ditolak.
  */
 export function finalize(c: ReportCounts): ReportCounts {
-  c.total = c.HADIR + c.TERLAMBAT + c.IZIN + c.SAKIT + c.DISPENSASI + c.ALPA;
+  c.total = c.HADIR + c.TERLAMBAT + c.IZIN + c.SAKIT + c.DISPENSASI + c.MENUNGGU + c.ALPA;
   c.percent = c.total ? Math.round(((c.HADIR + c.TERLAMBAT + c.DISPENSASI) / c.total) * 100) : null;
   return c;
 }
 
+const SUMMED = ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "DISPENSASI", "MENUNGGU", "ALPA", "tidakSelesai", "manual", "hariIzin", "hariSakit"] as const;
+
 export function sumCounts(list: ReportCounts[]) {
   const acc = emptyCounts();
   for (const c of list) {
-    for (const k of ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "DISPENSASI", "ALPA", "tidakSelesai", "manual"] as const) acc[k] += c[k];
+    for (const k of SUMMED) acc[k] += c[k];
   }
   return finalize(acc);
 }
 
-/** Izin/sakit/dispensasi yang disetujui dan mencakup tanggal sesi ("YYYY-MM-DD"). */
-export function leaveFor<T extends ApprovedLeave>(leaves: T[], studentId: number, sessionDate: string) {
+const covers = (l: { dateFrom: Date; dateTo: Date }, day: number) => l.dateFrom.getTime() <= day && l.dateTo.getTime() >= day;
+
+/**
+ * Izin/sakit/dispensasi yang berlaku pada tanggal sesi ("YYYY-MM-DD"): yang disetujui lebih dulu,
+ * lalu yang masih menunggu. Pengajuan yang ditolak diabaikan.
+ */
+export function leaveFor<T extends LeaveRecord>(leaves: T[], studentId: number, sessionDate: string) {
   const day = new Date(`${sessionDate}T00:00:00Z`).getTime();
-  return leaves.find((l) => l.studentId === studentId && l.dateFrom.getTime() <= day && l.dateTo.getTime() >= day);
+  const mine = leaves.filter((l) => l.studentId === studentId && covers(l, day));
+  return mine.find((l) => l.status === "APPROVED") ?? mine.find((l) => l.status === "PENDING");
 }
 
+/** Status di daftar hadir. Catatan hadir lebih kuat daripada izin: jika siswa tetap datang, dia tercatat hadir. */
+export function rosterStatus(
+  attendance: { status: "HADIR" | "TERLAMBAT" } | undefined,
+  leave: { type: LeaveType; status: LeaveRecord["status"] } | undefined,
+): RosterStatus {
+  if (attendance) return attendance.status;
+  if (leave?.status === "APPROVED") return leave.type;
+  if (leave?.status === "PENDING") return "MENUNGGU_IZIN";
+  return "BELUM";
+}
+
+/** Status untuk rekap: sama dengan daftar hadir, ditambah ALPA untuk sesi yang sudah berakhir. */
 export function statusFor(
   attendance: { status: "HADIR" | "TERLAMBAT" } | undefined,
-  leave: { type: "IZIN" | "SAKIT" | "DISPENSASI" } | undefined,
+  leave: { type: LeaveType; status: LeaveRecord["status"] } | undefined,
   sessionOpen: boolean,
 ): ReportStatus {
-  if (attendance) return attendance.status;
-  if (leave) return leave.type;
-  return sessionOpen ? "BELUM" : "ALPA";
+  const status = rosterStatus(attendance, leave);
+  if (status === "MENUNGGU_IZIN") return "MENUNGGU";
+  if (status === "BELUM") return sessionOpen ? "BELUM" : "ALPA";
+  return status;
 }
 
 /** Hadir lewat QR tetapi tidak absen selesai setelah sesi berakhir. Absen manual tidak punya absen selesai. */
@@ -77,6 +131,60 @@ export function addToCounts(c: ReportCounts, status: ReportStatus, attendance: A
   if (status !== "BELUM") c[status]++;
   if (isCheckoutMissing(attendance, sessionOpen)) c.tidakSelesai++;
   if (attendance?.method === "MANUAL") c.manual++;
+}
+
+/**
+ * Hari efektif sebuah kelas (PU-11): hari yang ada jadwal pelajarannya dan bukan hari libur, atau
+ * hari yang memang ada sesi pelajaran dibuka (misalnya jadwal pengganti).
+ */
+export type SchoolDays = {
+  /** Hari jadwal kelas, 1 = Senin ... 7 = Minggu. */
+  weekdays: Set<number>;
+  /** Tanggal libur ("YYYY-MM-DD") yang berlaku untuk kelas. */
+  holidays: Set<string>;
+  /** Tanggal ada sesi pelajaran kelas itu dibuka. */
+  sessionDates: Set<string>;
+};
+
+export function isSchoolDay(date: string, days: SchoolDays) {
+  if (days.sessionDates.has(date)) return true;
+  return days.weekdays.has(weekdayOf(date)) && !days.holidays.has(date);
+}
+
+/** Tanggal libur ("YYYY-MM-DD") dari kalender sekolah, dipotong ke periode. */
+export function holidayDates(events: { type: string; dateFrom: Date; dateTo: Date }[], from: string, to: string) {
+  const dates = new Set<string>();
+  for (const e of events) {
+    if (e.type !== "LIBUR") continue;
+    const start = e.dateFrom.toISOString().slice(0, 10);
+    const end = e.dateTo.toISOString().slice(0, 10);
+    for (let d = start < from ? from : start; d <= end && d <= to; d = addDays(d, 1)) dates.add(d);
+  }
+  return dates;
+}
+
+/**
+ * PU-11 (D-04 pilihan c): jumlah hari izin dan sakit untuk rekap rapor (PS-01). Dihitung dari tanggal
+ * pengajuan yang disetujui, hanya pada hari efektif kelas, sampai `to` (pemanggil membatasinya sampai hari
+ * ini). Hari ketika siswa tetap hadir di salah satu pelajaran tidak dihitung, sama dengan aturan per sesi.
+ * Dispensasi tidak dihitung karena di rapor terhitung hadir.
+ */
+export function leaveDays(
+  leaves: LeaveRecord[],
+  studentId: number,
+  { from, to, schoolDays, attendedDates }: { from: string; to: string; schoolDays: SchoolDays; attendedDates: Set<string> },
+) {
+  const byDate = new Map<string, "IZIN" | "SAKIT">();
+  for (const l of leaves) {
+    if (l.studentId !== studentId || l.status !== "APPROVED" || l.type === "DISPENSASI") continue;
+    const start = l.dateFrom.toISOString().slice(0, 10);
+    const end = l.dateTo.toISOString().slice(0, 10);
+    for (let d = start < from ? from : start; d <= end && d <= to; d = addDays(d, 1)) {
+      if (!byDate.has(d) && isSchoolDay(d, schoolDays) && !attendedDates.has(d)) byDate.set(d, l.type);
+    }
+  }
+  const types = [...byDate.values()];
+  return { hariIzin: types.filter((t) => t === "IZIN").length, hariSakit: types.filter((t) => t === "SAKIT").length };
 }
 
 export type AttentionThresholds = { alpaMin: number; lateMin: number };

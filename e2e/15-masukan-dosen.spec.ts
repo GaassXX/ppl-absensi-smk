@@ -155,8 +155,8 @@ test("M-05 laporan dan detail siswa menandai absen manual", async ({ page }) => 
   await page.goto(`/admin/laporan?kelas=${encodeURIComponent(CLASS)}&dari=${today}&sampai=${today}`);
   const row = page.getByRole("row", { name: /Masukan 1/ });
   await expect(row).toBeVisible();
-  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak selesai, Manual, Kehadiran
-  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["0", "1", "0", "0", "0", "0", "0", "1", "100%"]);
+  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit
+  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["0", "1", "0", "0", "0", "0", "0", "0", "1", "100%", "0", "0"]);
 
   await row.getByRole("link", { name: "Masukan 1" }).click();
   await expect(page.getByTestId("manual-note")).toContainText("1 kehadiran dicatat manual");

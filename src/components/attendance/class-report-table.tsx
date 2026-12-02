@@ -7,7 +7,7 @@ import { needsAttention, type AttentionThresholds } from "@/lib/attendance/repor
 type Report = Awaited<ReturnType<typeof getClassReport>>;
 
 export const REPORT_DESCRIPTION =
-  "Jumlah per pelajaran (sesi absensi) dalam periode yang dipilih. Alpa = tidak absen dan tidak ada izin/sakit/dispensasi yang disetujui. Tidak selesai = hadir tetapi tidak absen selesai (tidak mengurangi persentase). Manual = kehadiran yang ditandai guru. Kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi.";
+  "Jumlah per pelajaran (sesi absensi) dalam periode yang dipilih. Menunggu = tidak absen dan izinnya belum dikonfirmasi wali kelas (menjadi Alpa jika ditolak). Alpa = tidak absen dan tidak ada izin/sakit/dispensasi. Tidak selesai = hadir tetapi tidak absen selesai (tidak mengurangi persentase). Manual = kehadiran yang ditandai guru. Kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Hari izin dan Hari sakit dihitung per hari untuk rapor: hari sekolah kelas itu yang tertutup izin/sakit yang disetujui, tanpa hari libur dan tanpa hari siswa tetap hadir.";
 
 /** Tabel rekap per siswa untuk satu kelas. Dipakai Admin TU, wali kelas, dan Guru BK. */
 export function ClassReportTable({
@@ -20,8 +20,10 @@ export function ClassReportTable({
   /** Jika diisi, siswa yang melewati batas "perlu perhatian" diberi tanda. */
   attention?: AttentionThresholds;
 }) {
-  const cols = ["Hadir", "Terlambat", "Izin", "Sakit", "Dispensasi", "Alpa", "Tidak selesai", "Manual", "Kehadiran"];
+  const cols = ["Hadir", "Terlambat", "Izin", "Sakit", "Dispensasi", "Menunggu", "Alpa", "Tidak selesai", "Manual", "Kehadiran", "Hari izin", "Hari sakit"];
   const t = report.totals;
+  // Kolom per hari (PU-11) dipisah garis dari kolom per sesi.
+  const dayCol = (i: number) => (i === cols.indexOf("Hari izin") ? "border-l" : "");
   return (
     <div className="surface overflow-x-auto">
       <Table>
@@ -29,8 +31,8 @@ export function ClassReportTable({
           <TableRow>
             <TableHead>NIS</TableHead>
             <TableHead>Nama</TableHead>
-            {cols.map((c) => (
-              <TableHead key={c} className="text-right">
+            {cols.map((c, i) => (
+              <TableHead key={c} className={`text-right ${dayCol(i)}`}>
                 {c}
               </TableHead>
             ))}
@@ -64,12 +66,15 @@ export function ClassReportTable({
                 <TableCell className="text-right tabular-nums">{r.counts.IZIN}</TableCell>
                 <TableCell className="text-right tabular-nums">{r.counts.SAKIT}</TableCell>
                 <TableCell className="text-right tabular-nums">{r.counts.DISPENSASI}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.counts.MENUNGGU}</TableCell>
                 <TableCell className={`text-right tabular-nums ${r.counts.ALPA > 0 ? "font-semibold text-destructive" : ""}`}>
                   {r.counts.ALPA}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{r.counts.tidakSelesai}</TableCell>
                 <TableCell className="text-right tabular-nums">{r.counts.manual}</TableCell>
                 <TableCell className="text-right tabular-nums">{r.counts.percent === null ? "-" : `${r.counts.percent}%`}</TableCell>
+                <TableCell className="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
               </TableRow>
             );
           })}
@@ -78,12 +83,14 @@ export function ClassReportTable({
           <TableFooter>
             <TableRow>
               <TableCell colSpan={2}>Total</TableCell>
-              {[t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.ALPA, t.tidakSelesai, t.manual].map((v, i) => (
+              {[t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual].map((v, i) => (
                 <TableCell key={i} className="text-right tabular-nums">
                   {v}
                 </TableCell>
               ))}
               <TableCell className="text-right tabular-nums">{t.percent === null ? "-" : `${t.percent}%`}</TableCell>
+              <TableCell className="border-l text-right tabular-nums">{t.hariIzin}</TableCell>
+              <TableCell className="text-right tabular-nums">{t.hariSakit}</TableCell>
             </TableRow>
           </TableFooter>
         )}
