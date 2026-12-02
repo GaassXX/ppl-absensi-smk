@@ -1,11 +1,12 @@
 // Rekap/laporan (S3-02), ekspor Excel (S3-03), dan halaman orang tua (S3-04).
 // Data dibuat tetap di Oktober 2026 agar hasil yang diharapkan bisa dihitung pasti:
 //
-//            5 Okt        6 Okt
-//  Lapor 1   Hadir        Hadir                     -> H2,          100%  (keduanya tanpa absen selesai)
-//  Lapor 2   Terlambat    (sakit disetujui)         -> T1 S1,        50%  (tanpa absen selesai)
-//  Lapor 3   -            - (izin masih menunggu)   -> Alpa 2,        0%
-// Absen selesai hanya dicatat untuk Lapor 1 pada 6 Okt.
+//            5 Okt                    6 Okt
+//  Lapor 1   Hadir                    Hadir                -> H2,                 100%  (keduanya tanpa absen selesai)
+//  Lapor 2   Terlambat                (sakit disetujui)    -> T1 S1,               50%  (tanpa absen selesai)
+//  Lapor 3   - (izin masih menunggu)  -                    -> Menunggu 1 Alpa 1,   0%  (PU-10: menunggu bukan alpa)
+// Absen selesai hanya dicatat untuk Lapor 1 pada 6 Okt. Sakit Lapor 2 juga terhitung 1 hari sakit (PU-11),
+// karena 6 Okt ada sesi pelajaran kelasnya.
 import ExcelJS from "exceljs";
 import { expect, test } from "@playwright/test";
 import { db, login, loginAdmin } from "./helpers";
@@ -82,11 +83,11 @@ test("R-01 rekap kelas per periode sesuai data", async ({ page }) => {
     await expect(row).toBeVisible();
     return (await row.getByRole("cell").allTextContents()).slice(skip);
   };
-  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak selesai, Manual, Kehadiran
-  expect(await cells("Lapor 1")).toEqual(["2", "0", "0", "0", "0", "0", "1", "0", "100%"]);
-  expect(await cells("Lapor 2")).toEqual(["0", "1", "0", "1", "0", "0", "1", "0", "50%"]);
-  expect(await cells("Lapor 3")).toEqual(["0", "0", "0", "0", "0", "2", "0", "0", "0%"]);
-  expect(await cells("Total", 1)).toEqual(["2", "1", "0", "1", "0", "2", "2", "0", "50%"]);
+  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit
+  expect(await cells("Lapor 1")).toEqual(["2", "0", "0", "0", "0", "0", "0", "1", "0", "100%", "0", "0"]);
+  expect(await cells("Lapor 2")).toEqual(["0", "1", "0", "1", "0", "0", "0", "1", "0", "50%", "0", "1"]);
+  expect(await cells("Lapor 3")).toEqual(["0", "0", "0", "0", "0", "1", "1", "0", "0", "0%", "0", "0"]);
+  expect(await cells("Total", 1)).toEqual(["2", "1", "0", "1", "0", "1", "1", "2", "0", "50%", "0", "1"]);
 });
 
 test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
@@ -100,7 +101,7 @@ test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
   const row2 = page.getByRole("row", { name: /Lapor 2/ });
   await expect(row2).toBeVisible();
   const lapor2 = (await row2.getByRole("cell").allTextContents()).slice(2);
-  expect(lapor2).toEqual(["0", "0", "0", "1", "0", "0", "0", "0", "0%"]);
+  expect(lapor2).toEqual(["0", "0", "0", "1", "0", "0", "0", "0", "0", "0%", "0", "1"]);
 });
 
 test("R-03 ekspor Excel berisi angka yang sama", async ({ page }) => {
@@ -114,10 +115,11 @@ test("R-03 ekspor Excel berisi angka yang sama", async ({ page }) => {
   const sheet = workbook.getWorksheet("Rekap")!;
   const rows = sheet.getSheetValues().filter(Boolean) as unknown[][];
   const find = (name: string) => rows.find((r) => r.includes(name))!.slice(1);
-  // No, NIS, Nama, Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak absen selesai, Absen manual, Kehadiran
-  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 0, 1, 0, 100]);
-  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 0, 2, 0, 0, 0]);
-  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 0, 2, 2, 0, 50]);
+  // No, NIS, Nama, Hadir, Terlambat, Izin, Sakit, Dispensasi, Izin menunggu, Alpa, Tidak absen selesai, Absen manual,
+  // Kehadiran, Hari izin, Hari sakit
+  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0]);
+  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
+  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 0, 1, 1, 2, 0, 50, 0, 1]);
   expect(rows.some((r) => r.includes("Periode: 2026-10-01 s.d. 2026-10-31"))).toBe(true);
 });
 
@@ -153,6 +155,7 @@ test("P-01 orang tua memilih anak dan periode, melihat riwayat", async ({ page }
   await expect(summary).toContainText("Terlambat1");
   await expect(summary).toContainText("Sakit1");
   await expect(summary).toContainText("Kehadiran50%");
+  await expect(page.getByTestId("leave-days")).toContainText("sakit 1 hari");
   await expect(page.getByTestId("checkout-missing-note")).toContainText("1 kali hadir tetapi tidak absen selesai");
   await expect(page.getByText("Uji Laporan").filter({ visible: true })).toHaveCount(2);
   await expect(page.getByText("Demam")).toBeVisible();

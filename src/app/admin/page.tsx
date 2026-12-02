@@ -6,6 +6,8 @@ import {
   CircleCheck,
   Clock3,
   FileText,
+  HeartPulse,
+  Award,
   GraduationCap,
   LogOut,
   MapPin,
@@ -59,14 +61,20 @@ export default async function AdminDashboardPage() {
           </h2>
           {t.activeSessions > 0 && <span className="text-xs text-muted-foreground">{t.activeSessions} sesi sedang berjalan</span>}
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6" data-testid="today-stats">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="today-stats">
           <StatTile label="Sesi aktif" value={t.activeSessions} icon={Radio} tone="primary" />
           <StatTile label="Sesi hari ini" value={t.sessions} icon={ClipboardList} tone="neutral" />
           <StatTile label="Hadir" value={t.hadir} icon={CircleCheck} tone="success" />
           <StatTile label="Terlambat" value={t.terlambat} icon={Clock3} tone="warning" />
+          <StatTile label="Izin/Sakit" value={t.izin} icon={HeartPulse} tone="info" />
+          <StatTile label="Dispensasi" value={t.dispensasi} icon={Award} tone="info" />
           <StatTile label="Sudah absen selesai" value={t.sudahSelesai} icon={LogOut} tone="info" />
           <StatTile label="Tidak absen selesai" value={t.tidakSelesai} icon={TimerOff} tone="danger" />
         </div>
+        <p className="text-xs text-muted-foreground">
+          Angka dijumlahkan per sesi: siswa yang izin seharian terhitung di setiap sesi kelasnya hari ini. Izin yang belum
+          dikonfirmasi tampil sebagai &quot;izin menunggu&quot; di tabel dan di kartu Izin menunggu.
+        </p>
         <SessionsTable sessions={overview.sessions} hrefFor={hrefFor} />
       </section>
 

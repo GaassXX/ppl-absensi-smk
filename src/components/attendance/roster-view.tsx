@@ -41,6 +41,9 @@ export function RosterView({
         {summary.dispensasi > 0 && (
           <SummaryChip dot="bg-info">Dispensasi: <strong>{summary.dispensasi}</strong></SummaryChip>
         )}
+        {summary.menunggu > 0 && (
+          <SummaryChip dot="bg-warning/60">Izin menunggu: <strong>{summary.menunggu}</strong></SummaryChip>
+        )}
         <SummaryChip dot={open ? "bg-muted-foreground/50" : "bg-destructive"}>
           {open ? "Belum absen" : "Tidak hadir"}: <strong>{summary.belum}</strong>
         </SummaryChip>

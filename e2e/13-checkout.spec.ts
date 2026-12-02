@@ -113,8 +113,8 @@ test("C-05 yang tidak absen selesai ditandai di daftar hadir, dashboard, laporan
   const row = admin.getByRole("row", { name: /Selesai 3/ });
   await expect(row).toBeVisible();
   // Tetap dihitung hadir (persentase 100%), dengan keterangan 1 kali tidak absen selesai.
-  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak selesai, Manual, Kehadiran
-  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["1", "0", "0", "0", "0", "0", "1", "0", "100%"]);
+  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit
+  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["1", "0", "0", "0", "0", "0", "0", "1", "0", "100%", "0", "0"]);
 
   const s3 = await student(browser, STUDENTS[2]);
   await expect(s3.getByTestId("lesson-checkout")).toContainText("Tidak absen selesai");

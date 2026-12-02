@@ -79,6 +79,7 @@ export function SessionsTable({ sessions, hrefFor }: { sessions: SessionOverview
                     <span className="tabular-nums">
                       {present}/{s.totalStudents} hadir{s.terlambat > 0 && ` (${s.terlambat} terlambat)`}
                     </span>
+                    <LeaveNote session={s} />
                     <ProgressBar value={pct} />
                   </div>
                 </TableCell>
@@ -97,6 +98,29 @@ export function SessionsTable({ sessions, hrefFor }: { sessions: SessionOverview
   );
 }
 
+/**
+ * PU-07: siswa yang tidak absen karena izin, ditampilkan terpisah dari "x/y hadir" supaya tidak terbaca
+ * seolah-olah tidak hadir. Hanya angka yang lebih dari nol yang ditampilkan.
+ */
+export function LeaveNote({
+  session,
+  className,
+}: {
+  session: Pick<SessionOverview, "izin" | "dispensasi" | "menungguIzin">;
+  className?: string;
+}) {
+  const parts = [
+    session.izin > 0 && `${session.izin} izin/sakit`,
+    session.dispensasi > 0 && `${session.dispensasi} dispensasi`,
+    session.menungguIzin > 0 && `${session.menungguIzin} izin menunggu`,
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <span className={cn("text-xs text-muted-foreground tabular-nums", className)} data-testid="leave-note">
+      {parts.join(" · ")}
+    </span>
+  );
+}
 
 /** Batang persentase kehadiran. */
 export function ProgressBar({ value, className }: { value: number; className?: string }) {

@@ -61,7 +61,9 @@ Password semua akun: **`password123`**
 | Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
 | Izin/sakit | Maksimal 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya dan paling cepat 30 hari sebelumnya |
 | Akun dikunci | Setelah 5 kali salah password, selama 15 menit |
-| Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin yang **disetujui** |
+| Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin/sakit/dispensasi |
+| Izin menunggu | Izin yang belum dikonfirmasi wali kelas dihitung **Menunggu**, bukan Alpa. Jika ditolak, sesi itu menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
+| Hitungan izin | **Per pelajaran (sesi)** untuk Izin, Sakit, dan Kehadiran %. **Per hari** untuk kolom Hari izin dan Hari sakit (bahan rapor): hari sekolah kelas itu (ada jadwal, bukan libur, atau ada sesi dibuka) yang tertutup izin/sakit yang disetujui, sampai hari ini, kecuali hari siswa tetap hadir di salah satu pelajaran. Contoh: sakit Senin-Rabu, kelas berjadwal Senin dan Rabu, guru lupa membuka sesi hari Rabu = Sakit 1 (per sesi), Hari sakit 2 |
 | Siswa perlu perhatian (BK) | Alpa ≥ 3 atau terlambat ≥ 5 dalam 30 hari |
 
 ---
@@ -91,12 +93,13 @@ Password semua akun: **`password123`**
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.1.1 | Buka **Dashboard** | Ada "Kehadiran hari ini" (Sesi aktif, Sesi hari ini, Hadir, Terlambat, Sudah absen selesai, Tidak absen selesai), tabel sesi hari ini, dan kartu data master | |
+| 2.1.1 | Buka **Dashboard** | Ada "Kehadiran hari ini" (Sesi aktif, Sesi hari ini, Hadir, Terlambat, Izin/Sakit, Dispensasi, Sudah absen selesai, Tidak absen selesai), tabel sesi hari ini, dan kartu data master | |
 | 2.1.2 | Cocokkan kartu data master dengan isi tiap menu | Jumlah siswa aktif, guru aktif, jadwal, lokasi aktif, dan izin menunggu **sama** dengan isi halamannya | |
 | 2.1.3 | Klik salah satu kartu data master | Pindah ke halaman data tersebut | |
 | 2.1.4 | Biarkan dashboard terbuka, lalu siswa absen dari browser lain | Angka berubah sendiri dalam ±10 detik tanpa refresh | |
 | 2.1.5 | Klik nama sesi di tabel sesi hari ini | Terbuka daftar hadir sesi itu (tanpa QR), dengan jam sesi dibuka dan "tepat waktu sampai ..." di bawah judul | |
 | 2.1.6 | Di daftar hadir tersebut, klik **Absen manual** pada siswa yang belum absen | Admin bisa mencatat kehadiran sebagai cadangan (wajib isi alasan) | |
+| 2.1.7 | Ada siswa yang sakit (disetujui) dan siswa yang izinnya masih menunggu di kelas sesi hari ini | Di tabel sesi, di bawah "x/y hadir" tertulis misalnya "1 izin/sakit · 1 izin menunggu". Kartu **Izin/Sakit** ikut bertambah. Angka dijumlahkan per sesi | |
 
 ### 2.2 Data Siswa
 
@@ -192,11 +195,13 @@ nis,nama,kelas
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.11.1 | **Laporan** → pilih kelas dan periode → **Tampilkan** | Tabel per siswa: Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak selesai, Manual, Kehadiran %, dan baris Total | |
+| 2.11.1 | **Laporan** → pilih kelas dan periode → **Tampilkan** | Tabel per siswa: Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran %, Hari izin, Hari sakit, dan baris Total | |
 | 2.11.2 | Bandingkan angkanya dengan daftar hadir tiap sesi di periode itu | Angkanya cocok | |
 | 2.11.3 | Klik **Unduh Excel** lalu buka filenya | Angka di Excel sama dengan di layar | |
 | 2.11.4 | Klik nama siswa | Riwayat per pelajaran siswa itu, termasuk izin dan kegiatan sekolah | |
 | 2.11.5 | Login sebagai guru, buka `/admin/laporan` | Ditolak (dikembalikan ke `/guru`) | |
+| 2.11.6 | Siswa mengajukan izin untuk hari yang ada sesinya, tetapi belum dikonfirmasi. Buka laporan periode itu | Kolom **Menunggu** bertambah 1, **Alpa** tidak. Setelah izin **ditolak**, sesi itu pindah ke Alpa | |
+| 2.11.7 | Siswa sakit 2 hari (disetujui). Guru hanya membuka sesi di hari pertama, padahal kelas itu juga berjadwal di hari kedua | **Sakit** 1 (per sesi), **Hari sakit** 2 (per hari). Hari libur di kalender sekolah tidak ikut dihitung | |
 
 ### 2.12 Pengaturan
 
@@ -217,8 +222,9 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.1.1 | Buka **Beranda** | Sapaan, jumlah jadwal hari ini, kartu **Jadwal hari ini**, dan daftar **Jadwal mengajar minggu ini** | |
 | 3.1.2 | Lihat kartu jadwal yang jamnya belum tiba (lebih dari 15 menit lagi) | Tertulis "Sesi bisa dibuka mulai pukul ..." | |
 | 3.1.3 | Lihat kartu jadwal yang jamnya sudah lewat | Tertulis "Jam pelajaran sudah selesai." | |
-| 3.1.4 | Saat sesi aktif, lihat kartu jadwalnya | Ada ringkasan "x/y hadir" dan "x/y absen selesai" dengan bilah progres yang berubah sendiri | |
+| 3.1.4 | Saat sesi aktif, lihat kartu jadwalnya | Ada ringkasan "x/y hadir" dan "x/y absen selesai" dengan bilah progres yang berubah sendiri. Jika ada siswa izin, di bawahnya tertulis misalnya "1 izin/sakit · 1 izin menunggu" | |
 | 3.1.5 | Sebagai wali kelas, saat ada izin yang menunggu | Muncul pemberitahuan "N pengajuan izin/sakit ... menunggu konfirmasi" | |
+| 3.1.6 | Buat jadwal `guru2` untuk kelas XI RPL 1 hari ini (seperti di Persiapan). Saat ada siswa XI RPL 1 yang izin hari ini, login `guru2` dan buka sesinya | Kartu jadwal menampilkan jumlah izin, ditambah "Izin/sakit kelas XI RPL 1 dikonfirmasi oleh wali kelas, Budi Santoso." (`guru2` bukan wali kelas XI RPL 1) | |
 
 ### 3.2 Sesi Absensi
 
@@ -233,6 +239,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.2.7 | Buka daftar hadir sesi hari kemarin | Tidak ada tombol Absen manual | |
 | 3.2.8 | Login `guru2`, buka alamat sesi milik `guru1` | "Halaman tidak ditemukan" | |
 | 3.2.9 | Menu **Riwayat Sesi** | Daftar sesi yang pernah dibuka | |
+| 3.2.10 | Ada siswa yang izinnya masih menunggu untuk hari ini | Barisnya berstatus **Izin menunggu**. Ringkasan punya "Izin menunggu: 1", dan siswa itu **tidak** ikut dihitung di "Belum absen"/"Tidak hadir" | |
 
 ### 3.3 Dispensasi
 
@@ -268,6 +275,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 4.1.3 | Setelah diabsen manual oleh guru | Kartu menampilkan "dicatat manual oleh guru" | |
 | 4.1.4 | Hari libur untuk kelas siswa | Ada keterangan "Libur: ..." | |
 | 4.1.5 | Ada kegiatan sekolah dengan sesi | Bagian **Kegiatan hari ini** tampil dengan statusnya | |
+| 4.1.8 | Siswa yang sakit hari ini (disetujui), setelah sesi ditutup tanpa ia absen | Kartu pelajaran berstatus **Sakit**, bukan "Tidak hadir". Di atas ada keterangan "Hari ini Anda tercatat Sakit" | |
+| 4.1.9 | Siswa yang izinnya hari ini masih menunggu | Kartu pelajaran berstatus **Izin menunggu**, dengan keterangan bahwa pengajuannya masih menunggu konfirmasi wali kelas | |
 
 ### 4.2 Absen
 
@@ -291,7 +300,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 4.3.1 | **Riwayat** → pilih bulan | Daftar kehadiran dan ringkasan (hadir, terlambat, izin/sakit) sesuai | |
+| 4.3.1 | **Riwayat** → pilih bulan | Ringkasan (Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Kehadiran %), hitungan per hari untuk rapor, riwayat per pelajaran, dan daftar izin. Tampilan dan angkanya sama dengan yang dilihat orang tua untuk periode yang sama | |
 | 4.3.2 | **Izin** → kirim alasan kurang dari 10 karakter, atau tanggal selesai sebelum tanggal mulai | Ditolak, isian tidak hilang | |
 | 4.3.3 | Kirim pengajuan **Sakit** untuk hari ini | "Pengajuan terkirim dan menunggu konfirmasi wali kelas (nama)" | |
 | 4.3.4 | Kirim pengajuan lain di tanggal yang sama | Ditolak: sudah ada pengajuan lain | |
@@ -305,7 +314,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 5.1 | Login `ortu1` | Ada tombol pilihan untuk 2 anak | |
-| 5.2 | Pilih anak dan ubah periode → **Tampilkan** | Ringkasan (Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Kehadiran %), riwayat per pelajaran, dan daftar izin anak itu. Anak yang dipilih tetap sama | |
+| 5.2 | Pilih anak dan ubah periode → **Tampilkan** | Ringkasan (Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Kehadiran %), kalimat "Untuk rapor (per hari): sakit ... hari, izin ... hari", riwayat per pelajaran, dan daftar izin anak itu. Anak yang dipilih tetap sama | |
 | 5.3 | Ubah angka `anak=` di alamat menjadi ID siswa lain | "Halaman tidak ditemukan" | |
 | 5.4 | Login orang tua yang belum dihubungkan ke siswa | Pesan untuk menghubungi Admin TU | |
 
@@ -317,7 +326,7 @@ Agar ada siswa yang muncul, perlu ada siswa dengan minimal 3 alpa dalam 30 hari.
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 6.1 | Buka **Perlu Perhatian** | Daftar siswa yang melewati batas alpa/terlambat, beserta jumlahnya | |
+| 6.1 | Buka **Perlu Perhatian** | Daftar siswa yang melewati batas alpa/terlambat, beserta jumlahnya. Sesi yang tertutup izin yang masih menunggu tidak dihitung alpa | |
 | 6.2 | Filter per kelas → **Terapkan** | Hanya siswa kelas itu yang tampil | |
 | 6.3 | Klik nama siswa, tulis catatan → **Simpan catatan** | "Catatan disimpan." Kolom tindak lanjut menampilkan "1 dalam proses" | |
 | 6.4 | Klik **Tandai selesai** | Status catatan menjadi Selesai | |
@@ -363,21 +372,21 @@ Bagian ini memastikan angka di dashboard dan ringkasan **sama** di semua tempat.
 | No | Lihat di | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 8.1 | Daftar hadir guru | Hadir 1, Terlambat 1, Izin/Sakit 1, Tidak hadir 0 | |
-| 8.2 | Dashboard admin dan beranda guru | Hadir 1, Terlambat 1, Sesi hari ini 1 | |
-| 8.3 | Laporan admin (periode hari ini) | Baris 2024004: Sakit 1, Alpa 0 | |
+| 8.2 | Dashboard admin dan beranda guru | Hadir 1, Terlambat 1, Izin/Sakit 1, Sesi hari ini 1. Tabel sesi dan kartu jadwal guru: "2/3 hadir (1 terlambat)" dan "1 izin/sakit" | |
+| 8.3 | Laporan admin (periode hari ini) | Baris 2024004: Sakit 1, Menunggu 0, Alpa 0, Hari sakit 1 | |
 | 8.4 | Kelas Saya (`guru1`) dan Rekap Kelas (`bk1`) | Angkanya sama dengan 8.3 | |
 | 8.5 | Excel | Angkanya sama dengan 8.3 | |
 | 8.6 | Halaman orang tua `ortu2` (anak 2024003) | Terlambat 1 | |
 | 8.7 | Beranda siswa 2024004 | Kartu pelajaran **tidak** bertuliskan "Tidak hadir" | |
 | 8.8 | Riwayat siswa 2024004 dibandingkan dengan halaman orang tua/laporan | Jumlah izin/sakitnya sama | |
 | 8.9 | Kartu "Izin menunggu" di dashboard sebelum dan sesudah izin disetujui | 1 sebelum disetujui, 0 sesudahnya | |
+| 8.10 | Sebelum izin 2024004 disetujui: daftar hadir guru, laporan admin, dan beranda siswa 2024004 | Daftar hadir: "Izin menunggu: 1", tidak ikut "Tidak hadir". Laporan: Menunggu 1, Alpa 0. Beranda siswa: **Izin menunggu** | |
+| 8.11 | Sebagai 2024004, ajukan sakit untuk hari Senin terakhir (XI RPL 1 berjadwal Senin di data awal) yang tidak ada sesi dibuka, lalu setujui sebagai `guru1`. Buka laporan dari Senin itu sampai hari ini | Sakit tetap 1 (hanya sesi hari ini), **Hari sakit** 2. Riwayat siswa 2024004 untuk bulan itu: "sakit 2 hari" (jika Senin itu di bulan yang sama) | |
 
-> **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026), belum diperbaiki.** Tiketnya PU-07 sampai PU-11 di `docs/iterasi-perbaikan-hasil-uji.md`. Perbarui kotak ini setiap kali salah satu tiket itu selesai. Hasil di bawah ini memang belum sesuai harapan. Tetap catat hasilnya agar bisa dicek ulang setelah perbaikan.
-> - Dashboard admin dan beranda guru belum punya angka **Izin/Sakit**. Siswa yang izin ikut dihitung di "x/y hadir" seolah tidak hadir (8.2).
-> - Izin hanya terhitung jika pada tanggal itu ada sesi yang dibuka. Izin untuk hari tanpa sesi tampil **0** di laporan, Kelas Saya, BK, dan halaman orang tua.
-> - Izin yang **masih menunggu** tidak dihitung sebagai izin. Di daftar hadir ia sudah tampil dengan badge **Izin menunggu**, tetapi angkanya masih ikut di "Belum absen" (saat sesi aktif) atau "Tidak hadir" (setelah sesi berakhir). Di laporan, Kelas Saya, BK, dan Excel ia menjadi **Alpa** sampai disetujui.
-> - Beranda siswa masih menampilkan "Tidak hadir" walaupun izinnya sudah disetujui (8.7).
-> - Riwayat siswa menghitung jumlah **pengajuan**, sedangkan orang tua dan laporan menghitung jumlah **sesi**, sehingga angkanya bisa berbeda (8.8).
+> **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026).** Masalah angka izin yang ditemukan di putaran uji pertama (PU-07 sampai PU-11 di `docs/iterasi-perbaikan-hasil-uji.md`) sudah diperbaiki di iterasi 2. Batasan yang masih ada:
+> - Angka di dashboard dijumlahkan **per sesi**: siswa yang sakit seharian dan kelasnya punya 3 sesi hari ini terhitung 3 di kartu Izin/Sakit, sama seperti cara kartu Hadir menghitung.
+> - Hitungan per hari baru untuk **izin dan sakit**. Hari hadir dan hari alpa untuk rapor (PS-01 di `docs/analisis-perbedaan-sistem.md`) belum dihitung, karena aturannya masih perlu dikonfirmasi ke sekolah.
+> - Hari sekolah ditentukan dari jadwal kelas **saat ini**. Jika jadwal kelas diubah di tengah semester, hitungan per hari untuk tanggal lama ikut memakai jadwal baru.
 
 ---
 
