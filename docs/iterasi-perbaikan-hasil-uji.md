@@ -1,6 +1,6 @@
 # Iterasi Perbaikan Hasil Uji
 
-> **Status:** iterasi 1 (PU-01 sampai PU-06) sudah di-merge lewat PR #12, uji ulang dan PU-18 masih berjalan. **Iterasi 2 sedang dikerjakan** di branch `fix/iterasi-2-hasil-uji` (PU-07 sampai PU-11 dalam satu branch, D-04 sudah diputuskan). Iterasi 3 dan 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
+> **Status:** iterasi 1 (PU-01 sampai PU-06) di-merge lewat PR #12 dan iterasi 2 (PU-07 sampai PU-11) lewat PR #13. Uji ulang dan PU-18 masih berjalan. **Iterasi 3 sedang dikerjakan** di branch `feat/iterasi-3-hasil-uji` (PU-12 sampai PU-15 dalam satu branch, D-01 dan D-02 sudah diputuskan, ada migrasi). Iterasi 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
 
 Dokumen ini berisi tiket perbaikan dari hasil uji tim. Sumbernya ada lima:
 
@@ -38,10 +38,10 @@ Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 m
 | PU-09 | Riwayat siswa menghitung pengajuan, bukan sesi | Bug | S | 2 | | | [~] |
 | PU-10 | Izin yang masih menunggu terhitung Alpa di laporan | Bug | S | 2 | D-04 | | [~] |
 | PU-11 | Izin di hari tanpa sesi tampil 0 | Bug | S | 2 | D-04 | | [~] |
-| PU-12 | Ganti password sendiri | Fitur | S | 3 | | | [ ] |
-| PU-13 | Input jam jadwal yang lebih mudah | UX | S | 3 | | | [ ] |
-| PU-14 | Impor siswa lebih mudah (per kelas, template, password awal) | Fitur | S | 3 | D-02, PU-12 | | [ ] |
-| PU-15 | Aturan pembuat dispensasi | UX | S | 3 | D-01 | | [ ] |
+| PU-12 | Ganti password sendiri | Fitur | S | 3 | | | [~] |
+| PU-13 | Input jam jadwal yang lebih mudah | UX | S | 3 | | | [~] |
+| PU-14 | Impor siswa lebih mudah (per kelas, template, password awal) | Fitur | S | 3 | D-02, PU-12 | | [~] |
+| PU-15 | Aturan pembuat dispensasi | UX | S | 3 | D-01 | | [~] |
 | PU-16 | Lampiran foto surat untuk izin/sakit | Fitur | C | 4 | D-05 | | [ ] |
 | PU-17 | Kelola data kelas | Fitur | C | 4 | D-03 | | [ ] |
 | PU-18 | Jalankan butir uji yang belum diuji | Uji | M | 1 | | | [ ] |
@@ -225,6 +225,8 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 
 ### Iterasi 3: Saran Penguji Ukuran Sedang
 
+**Dikerjakan (ringkasan):** keempat tiket dikerjakan di satu branch. Ada satu migrasi (`users.must_change_password`) yang perlu diumumkan ke tim: jalankan `npx prisma migrate dev` setelah pull. Tes E2E baru ada di `e2e/18-hasil-uji-iterasi-3.spec.ts`. Ekspektasi di `e2e/06-schedules.spec.ts` (dropdown jam), `e2e/09-import.spec.ts` (tanpa isian password, login pertama ke `/akun`), dan `e2e/15-masukan-dosen.spec.ts` (nama pembuat dispensasi) ikut diperbarui. Unit test baru: `account.test.ts`, `student-import.test.ts`, dan `schedule-time.test.ts`. Panduan uji diperbarui: aturan penting, 1.13 sampai 1.16, 2.3, 2.6.1, 2.6.6 sampai 2.6.8, 2.10.3, 2.12.2, dan 3.3.4.
+
 #### PU-12 Ganti password sendiri (Fitur, S)
 
 - **Sumber:** `testing siswa.txt` bagian revisi nomor 1.
@@ -234,7 +236,13 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
   - Isian: password lama, password baru, ulangi password baru. Aturan panjang password sama dengan form admin. Catat di audit log (`PASSWORD_CHANGED`).
   - Catatan: sesi memakai JWT tanpa tabel sesi, jadi perangkat lain yang sudah login tetap masuk sampai token habis (8 jam). Ini bisa diterima untuk sekarang. Tuliskan di README.
 - **Selesai jika:** siswa bisa mengganti password dan login dengan password baru. Password lama yang salah ditolak tanpa mengosongkan isian lain. Ada tes E2E.
-- **Uji ulang:** 2.2.4, ditambah butir baru di panduan.
+- **Uji ulang:** 2.2.4, ditambah butir baru 1.13 sampai 1.16.
+- **Dikerjakan:**
+  - Halaman `/akun` (`src/app/akun/`) untuk semua peran, diperiksa dengan `requireUser` baru di `src/lib/dal.ts`. Layoutnya mengikuti peran pengguna (sidebar admin/BK, menu bawah guru/siswa/orang tua). Tautan **Ganti password** (ikon kunci di HP) ada di header, di sebelah **Keluar**. `/akun` masuk `matcher` proxy dan hanya butuh sesi, tanpa peran tertentu.
+  - Aturan password baru sama dengan form admin (8-100 karakter), ditambah: harus berbeda dari password lama, tidak sama dengan username/NIS, dan ulangi password harus sama (`src/lib/validation/account.ts`, ada unit test).
+  - Password lama yang salah dicatat `PASSWORD_CHANGE_FAILED`. Setelah 5 kali dalam 15 menit dikunci, dengan aturan yang sama seperti kunci login. Tujuannya, orang yang memegang HP orang lain yang masih login tidak bisa menebak password lama tanpa batas. Berhasil dicatat `PASSWORD_CHANGED`.
+  - Catatan JWT ditulis di README bagian Aturan Bisnis. Untuk mengeluarkan seseorang segera, Admin TU menonaktifkan akunnya (akun nonaktif langsung ditolak di setiap halaman).
+  - Tes E2E: `e2e/18-hasil-uji-iterasi-3.spec.ts` (PU-12).
 
 #### PU-13 Input jam jadwal yang lebih mudah (UX, S)
 
@@ -243,7 +251,13 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 - **Langkah:** tanyakan dulu ke penguji bagian mana yang menyulitkan. Usulan yang bisa dipilih:
   - Pilihan **jam pelajaran ke-1, ke-2, dan seterusnya**, yang otomatis mengisi jam mulai dan selesai. Daftar jam pelajaran diatur di Pengaturan, misalnya 1 JP = 45 menit mulai 07.00, dengan jam istirahat.
   - Paling ringan: dropdown jam per 5 menit, ditambah pilihan cepat durasi (1, 2, atau 3 JP) yang mengisi jam selesai.
-- **Uji ulang:** 2.6.1 sampai 2.6.4.
+- **Uji ulang:** 2.6.1 sampai 2.6.4, ditambah butir baru 2.6.6 sampai 2.6.8 dan 2.12.2.
+- **Dikerjakan (dipilih 3 Desember 2026: dropdown dan durasi JP, tanpa menunggu jawaban penguji):**
+  - Jam mulai dan jam selesai dipilih dari dua dropdown, jam (00-23) dan menit (per 5 menit) (`src/app/admin/jadwal/schedule-time-fields.tsx`). Jam 00-23 tetap lengkap karena uji sering dilakukan malam hari.
+  - Tombol **1 JP** sampai **4 JP** mengisi jam selesai. Mengubah jam mulai ikut menggeser jam selesai, sehingga lama pelajaran tetap. Jam selesai tetap bisa diubah manual.
+  - Lama 1 JP diatur Admin TU di **Pengaturan** → **Jam pelajaran** (default 45 menit, 20-90), disimpan di `app_settings` dengan key `lesson`. Tanpa migrasi.
+  - Form tetap mengirim `startTime`/`endTime` "HH:MM", jadi validasi dan pengecekan bentrok tidak berubah. Jadwal lama yang menitnya bukan kelipatan 5 tetap terbaca di form ubah.
+  - Belum dikerjakan: daftar jam pelajaran ke-1, ke-2, dan seterusnya dengan jam istirahat. Form kalender sekolah tetap memakai input jam bawaan browser.
 
 #### PU-14 Impor siswa lebih mudah (Fitur, S)
 
@@ -254,14 +268,26 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
   - Tombol **Unduh template CSV**.
   - Password awal mengikuti D-02. Jika password awal = NIS, tambah kolom `must_change_password` di `users` (migrasi), lalu arahkan siswa ke halaman ganti password (PU-12) saat login pertama.
   - Tampilkan pratinjau isi file sebelum disimpan.
-- **Uji ulang:** 2.3.1 sampai 2.3.3.
+- **Uji ulang:** 2.3.1 sampai 2.3.3, ditambah butir baru 2.3.4 sampai 2.3.10.
+- **Dikerjakan (D-02 pilihan b):**
+  - Form impor punya isian **Kelas**. Jika diisi, file cukup berisi `nis,nama`. Kolom `kelas` di file boleh ada, tetapi isinya harus sama dengan kelas yang dipilih (atau kosong), supaya file kelas lain tidak masuk ke kelas yang salah. Jika **Kelas** dikosongkan, kolom `kelas` di file wajib ada (impor banyak kelas sekaligus).
+  - Tombol **Unduh template CSV** (`nis,nama`) dan **Template banyak kelas** (`nis,nama,kelas`) dari Route Handler `src/app/admin/siswa/impor/template/route.ts`. Template hanya berisi judul kolom, supaya contoh tidak ikut terimpor.
+  - Pratinjau di browser begitu file dipilih: jumlah siswa per kelas, tabel 50 baris pertama, dan baris yang salah. Browser dan Server Action memakai fungsi yang sama (`parseStudentCsv` di `src/lib/validation/student-import.ts`, ada unit test). NIS yang sudah terdaftar baru diperiksa server saat impor.
+  - Password awal = NIS. Kolom baru `users.must_change_password` (migrasi `20261202223921_hasil_uji_iterasi_3`) bernilai `true` untuk siswa hasil impor. Login dan `requireRole` mengarahkan pengguna itu ke `/akun` sampai password diganti. Halaman itu tampil tanpa menu.
+  - Daftar siswa admin menampilkan badge **Password awal** untuk siswa yang belum login pertama kali. Tombol **Impor CSV** di daftar yang difilter kelas langsung mengisi kelas itu di form impor.
+  - Hash argon2 dibuat per siswa (±35 ms per siswa, ±1 detik untuk satu kelas, ±20 detik untuk 1000 baris).
+  - Catatan risiko: NIS biasanya diketahui teman sekelas, jadi akun yang belum login pertama kali bisa diambil alih orang lain. Risikonya tidak lebih besar daripada cara lama (satu password awal yang sama untuk semua siswa). Badge **Password awal** membantu wali kelas memastikan semua siswa sudah mengganti password. NIS yang kurang dari 8 digit tetap bisa dipakai login pertama, karena aturan panjang password hanya berlaku untuk password baru.
 
 #### PU-15 Aturan pembuat dispensasi (UX, S)
 
 - **Sumber:** `TcAdminTu.txt` butir 2.10.3 dan `Hasil Testing Guru.txt` bagian 3.3 Keanehan.
 - **Yang terjadi:** semua guru bisa membuat dispensasi untuk siswa kelas mana pun (`src/app/guru/dispensasi/page.tsx` hanya memanggil `requireTeacher`). Ini memang sesuai rancangan, karena dispensasi biasanya dibuat guru pembina kegiatan (`docs/riset-birokrasi-absensi.md` bagian 2.5). Namun kedua penguji menganggapnya aneh.
 - **Usulan:** kerjakan sesuai D-01. Apa pun pilihannya, wali kelas perlu bisa melihat daftar dispensasi untuk kelasnya beserta nama guru pembuatnya.
-- **Uji ulang:** 3.3.1 sampai 3.3.3, 2.10.3.
+- **Uji ulang:** 3.3.1 sampai 3.3.3, 2.10.3, ditambah butir baru 3.3.4.
+- **Dikerjakan (D-01 pilihan a):**
+  - Semua guru tetap bisa membuat dispensasi untuk siswa kelas mana pun. Halaman dispensasi guru sekarang menjelaskan aturan ini.
+  - Wali kelas melihat bagian **Dispensasi siswa kelas X** berisi semua dispensasi siswa kelasnya, termasuk buatan guru lain, beserta nama pembuatnya. Pembatalan tetap hanya oleh pembuat atau Admin TU, jadi di bagian ini wali kelas tidak punya tombol **Batalkan** untuk dispensasi buatan guru lain.
+  - "Dibuat oleh" menampilkan nama guru/Admin TU (bukan username), di bawah teks kegiatan agar tetap terlihat di layar HP. Nama diambil lewat helper `userDisplayName` (`src/lib/user-name.ts`), yang juga dipakai `getCurrentUser`.
 
 ### Iterasi 4: Perubahan Besar
 
@@ -285,8 +311,8 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 
 | ID | Pertanyaan | Pilihan | Usulan | Untuk tiket |
 |---|---|---|---|---|
-| D-01 | Siapa yang boleh membuat dispensasi? | (a) Semua guru, seperti sekarang. (b) Hanya wali kelas untuk kelasnya, ditambah Admin TU. (c) Semua guru, tetapi perlu disetujui wali kelas | **(a)**, ditambah daftar dispensasi untuk wali kelas dan nama pembuat yang jelas. Guru pembina lomba/OSIS biasanya bukan wali kelas siswanya | PU-15 |
-| D-02 | Password awal siswa hasil impor | (a) Diisi admin seperti sekarang. (b) Sama dengan NIS, wajib diganti saat login pertama. (c) Dibuat acak, lalu admin mengunduh daftarnya | **(b)**. Paling mudah untuk admin, dan risikonya ditutup dengan wajib ganti. Perlu PU-12 lebih dulu | PU-14 |
+| D-01 | Siapa yang boleh membuat dispensasi? | (a) Semua guru, seperti sekarang. (b) Hanya wali kelas untuk kelasnya, ditambah Admin TU. (c) Semua guru, tetapi perlu disetujui wali kelas | **Disepakati 3 Desember 2026: (a)**, ditambah daftar dispensasi untuk wali kelas dan nama pembuat yang jelas. Guru pembina lomba/OSIS biasanya bukan wali kelas siswanya | PU-15 |
+| D-02 | Password awal siswa hasil impor | (a) Diisi admin seperti sekarang. (b) Sama dengan NIS, wajib diganti saat login pertama. (c) Dibuat acak, lalu admin mengunduh daftarnya | **Disepakati 3 Desember 2026: (b)**. Paling mudah untuk admin, dan risikonya ditutup dengan wajib ganti. Perlu PU-12 lebih dulu | PU-14 |
 | D-03 | Model data kelas | (a) Versi ringan: tabel `classes` sebagai daftar pilihan, sementara kolom teks tetap. (b) Versi lengkap: refaktor ke relasi `class_id` di semua tabel | **(a)** dulu, karena bisa selesai dalam satu iterasi. (b) dikerjakan bersama tahun ajaran (DB-07) jika jadi | PU-17 |
 | D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi, seperti sekarang. (b) Per hari, seperti di rapor. (c) Keduanya, dengan kolom terpisah | **Disepakati 3 Desember 2026: (c)**. Kehadiran % tetap per sesi, dan rekap untuk rapor per hari (PS-01) | PU-09, PU-10, PU-11 |
 | D-05 | Tempat menyimpan file lampiran | (a) Folder di server (volume Docker). (b) Object storage (S3/R2) | Bergantung pada hosting di `docs/planning.md` bagian 9. Jika hosting tidak punya disk permanen, pilih (b) | PU-16 |

@@ -77,12 +77,14 @@ enum CounselingStatus {
 // ---------- Akun dan profil ----------
 
 model User {
-  id           Int      @id @default(autoincrement())
-  username     String   @unique @db.VarChar(50)
-  passwordHash String   @map("password_hash")
-  role         Role
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at")
+  id                 Int      @id @default(autoincrement())
+  username           String   @unique @db.VarChar(50)
+  passwordHash       String   @map("password_hash")
+  role               Role
+  isActive           Boolean  @default(true) @map("is_active")
+  /// Wajib mengganti password sebelum memakai aplikasi (siswa hasil impor dengan password awal = NIS).
+  mustChangePassword Boolean  @default(false) @map("must_change_password")
+  createdAt          DateTime @default(now()) @map("created_at")
 
   admin          Admin?
   teacher        Teacher?

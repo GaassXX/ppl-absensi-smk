@@ -1,12 +1,12 @@
-// Impor siswa dari CSV (S1-11).
+// Impor siswa dari CSV (S1-11, PU-14). Password awal setiap siswa = NIS, wajib diganti saat login pertama.
 import { expect, test, type Page } from "@playwright/test";
 import { db, login, loginAdmin, logout, field } from "./helpers";
 
-async function upload(page: Page, csv: string, name = "siswa.csv") {
+async function upload(page: Page, csv: string, { className, name = "siswa.csv" }: { className?: string; name?: string } = {}) {
   await page.goto("/admin/siswa/impor");
+  if (className) await field(page, "Kelas").fill(className);
   await field(page, "File CSV").setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await field(page, "Password awal untuk semua siswa").fill("password123");
-  await page.getByRole("button", { name: "Impor siswa" }).click();
+  await page.getByRole("button", { name: /^Impor/ }).click();
 }
 
 const countStudents = async () => Number((await db<{ n: string }>("SELECT count(*) AS n FROM students"))[0].n);
@@ -29,18 +29,19 @@ test.describe("Impor CSV", () => {
     expect(await countStudents()).toBe(before);
   });
 
-  test("I-02/I-03 file benar (BOM, kutip, koma di nama) berhasil", async ({ page }) => {
+  test("I-02/I-03 file benar (BOM, kutip, koma di nama) berhasil, password awal = NIS", async ({ page }) => {
     await upload(page, '﻿nis,nama,kelas\n9024301,"Saputra, Andi",x rpl 1\n9024302,Bunga Citra,X RPL 1\n');
-    await expect(page).toHaveURL("/admin/siswa");
+    await expect(page).toHaveURL(/\/admin\/siswa\?kelas=X(%20|\+)RPL(%20|\+)1$/);
     await expect(page.getByRole("row", { name: /9024301/ })).toContainText("Saputra, Andi");
     await expect(page.getByRole("row", { name: /9024301/ })).toContainText("X RPL 1");
+    await expect(page.getByRole("row", { name: /9024301/ })).toContainText("Password awal");
 
     await logout(page);
-    await login(page, "9024302", "password123", "/siswa");
+    await login(page, "9024302", "9024302", "/akun");
   });
 
   test("I-04 judul kolom salah ditolak", async ({ page }) => {
     await upload(page, "nama,kelas\nA,B\n");
-    await expect(page.getByText("Baris pertama harus berisi judul kolom: nis, nama, kelas.")).toBeVisible();
+    await expect(page.getByText("Baris pertama harus berisi judul kolom: nis, nama, kelas.", { exact: true })).toBeVisible();
   });
 });

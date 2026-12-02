@@ -29,7 +29,8 @@ const username = z
   .toLowerCase()
   .regex(/^[a-z0-9._]{3,50}$/, "Username 3-50 karakter, hanya huruf kecil, angka, titik, atau garis bawah.");
 
-const password = z
+/** Aturan password baru, sama untuk form admin dan ganti password sendiri (PU-12). */
+export const password = z
   .string({ error: "Password wajib diisi." })
   .min(8, "Password minimal 8 karakter.")
   .max(100, "Password maksimal 100 karakter.");

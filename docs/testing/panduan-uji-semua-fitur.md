@@ -60,7 +60,8 @@ Password semua akun: **`password123`**
 | Radius sekolah | Sesuai lokasi aktif (awalnya 100 meter) |
 | Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
 | Izin/sakit | Maksimal 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya dan paling cepat 30 hari sebelumnya |
-| Akun dikunci | Setelah 5 kali salah password, selama 15 menit |
+| Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
+| Password awal siswa hasil impor | Sama dengan NIS. Saat login pertama siswa langsung dibawa ke halaman **Ganti password** dan tidak bisa membuka halaman lain sebelum menggantinya |
 | Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin/sakit/dispensasi |
 | Izin menunggu | Izin yang belum dikonfirmasi wali kelas dihitung **Menunggu**, bukan Alpa. Jika ditolak, sesi itu menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
 | Hitungan izin | **Per pelajaran (sesi)** untuk Izin, Sakit, dan Kehadiran %. **Per hari** untuk kolom Hari izin dan Hari sakit (bahan rapor): hari sekolah kelas itu (ada jadwal, bukan libur, atau ada sesi dibuka) yang tertutup izin/sakit yang disetujui, sampai hari ini, kecuali hari siswa tetap hadir di salah satu pelajaran. Contoh: sakit Senin-Rabu, kelas berjadwal Senin dan Rabu, guru lupa membuka sesi hari Rabu = Sakit 1 (per sesi), Hari sakit 2 |
@@ -84,6 +85,10 @@ Password semua akun: **`password123`**
 | 1.10 | Login `guru1` di dua tab. Tab pertama klik **Keluar**, lalu tab kedua klik **Keluar** | Kedua tab kembali ke halaman login tanpa pesan error | |
 | 1.11 | Login `guru1` di tab pertama dan buka **Dispensasi**. Di tab kedua login `2024001`. Kembali ke tab pertama, klik tombol apa saja (misalnya **Simpan dispensasi**) | Diarahkan ke `/siswa` tanpa pesan error | |
 | 1.12 | Berganti akun 5 kali berturut-turut di satu browser: `admin`, `guru1`, `2024001`, `ortu1`, `bk1`. Coba sekali dengan **Keluar** dulu, sekali lagi dengan langsung membuka `/login` | Setiap login langsung masuk ke halaman perannya. Tombol **Masuk** tidak pernah berhenti di "Memproses..." | |
+| 1.13 | Login `2024003`, klik ikon kunci (**Ganti password**) di header. Isi password lama `password123`, password baru, dan ulangi password baru → **Ganti password**. Keluar, lalu login dengan password lama dan password baru | "Password berhasil diganti." Password lama ditolak, password baru diterima. Kembalikan password ke `password123` setelah uji | |
+| 1.14 | Di halaman **Ganti password**, isi password lama yang salah | "Password lama salah." Password baru dan ulangi password baru yang sudah diketik tidak hilang | |
+| 1.15 | Isi password baru yang sama dengan password lama, sama dengan username/NIS, kurang dari 8 karakter, atau ulangi password yang berbeda | Ditolak dengan pesan di kolom yang salah | |
+| 1.16 | Login sebagai `admin`, `guru1`, `ortu1`, dan `bk1`, lalu klik **Ganti password** | Halaman ganti password terbuka dengan menu peran masing-masing. Tanpa login, alamat `/akun` diarahkan ke halaman login | |
 
 ---
 
@@ -115,18 +120,25 @@ Password semua akun: **`password123`**
 
 ### 2.3 Impor Siswa dari CSV
 
-Buat file `siswa.csv`:
+Buat file `siswa.csv` (atau isi template dari tombol **Unduh template CSV**):
 ```
-nis,nama,kelas
-9900001,Siswa Impor Satu,X TKJ 1
-9900002,"Siswa, Impor Dua",X TKJ 1
+nis,nama
+99000001,Siswa Impor Satu
+99000002,"Siswa, Impor Dua"
 ```
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.3.1 | **Siswa** → **Impor**, unggah file di atas dengan password awal | Kedua siswa masuk (nama berkoma tetap utuh) dan bisa login | |
-| 2.3.2 | Unggah file yang salah satu barisnya keliru (misalnya NIS berisi huruf, atau NIS kembar) | "Impor dibatalkan, tidak ada data yang disimpan." beserta nomor baris yang salah | |
-| 2.3.3 | Unggah file tanpa kolom `nis` di baris pertama | "Baris pertama harus berisi judul kolom: nis, nama, kelas." | |
+| 2.3.1 | **Siswa** → **Impor CSV**. Isi **Kelas** `X TKJ 1`, pilih file di atas | Muncul pratinjau "Pratinjau: 2 siswa ke kelas X TKJ 1" berisi tabel NIS, nama (nama berkoma tetap utuh), dan kelas. Tombol berubah menjadi **Impor 2 siswa** | |
+| 2.3.2 | Klik **Impor 2 siswa** | Kembali ke daftar siswa yang tersaring kelas X TKJ 1. Kedua siswa tampil dengan badge **Password awal** | |
+| 2.3.3 | Unggah file yang salah satu barisnya keliru (misalnya NIS berisi huruf, atau NIS kembar) | Baris yang salah sudah terlihat di pratinjau. Jika tetap diimpor: "Impor dibatalkan, tidak ada data yang disimpan." beserta nomor baris yang salah | |
+| 2.3.4 | Kosongkan **Kelas**, lalu unggah file tanpa kolom `kelas`. Coba juga file tanpa kolom `nis` | "File tidak punya kolom kelas. Pilih kelas di atas, atau tambahkan kolom kelas di file." / "Baris pertama harus berisi judul kolom: nis, nama, kelas." | |
+| 2.3.5 | Isi **Kelas** `X TKJ 1`, unggah file berkolom `nis,nama,kelas` yang salah satu barisnya berkelas lain (misalnya `X TKJ 2`) | Baris itu ditolak: "kelas X TKJ 2 berbeda dengan kelas yang dipilih (X TKJ 1)." | |
+| 2.3.6 | Kosongkan **Kelas**, unggah file `nis,nama,kelas` berisi dua kelas berbeda | Pratinjau menyebut jumlah per kelas. Setelah impor, setiap siswa masuk kelas sesuai kolom `kelas` | |
+| 2.3.7 | Klik **Unduh template CSV** dan **Template banyak kelas** | Terunduh file CSV berisi judul kolom `nis,nama` dan `nis,nama,kelas` | |
+| 2.3.8 | Di daftar siswa yang difilter satu kelas, klik **Impor CSV** | Kolom **Kelas** di form impor sudah terisi kelas itu | |
+| 2.3.9 | Login sebagai `99000001` dengan password `99000001` (NIS) | Langsung masuk halaman **Ganti Password** dengan pemberitahuan password awal, tanpa menu bawah. Membuka `/siswa` dikembalikan ke halaman ini | |
+| 2.3.10 | Ganti password (password lama = NIS) | Langsung masuk beranda siswa. Badge **Password awal** di daftar siswa admin hilang. Login berikutnya memakai password baru | |
 
 ### 2.4 Guru, Orang Tua, dan Konselor BK
 
@@ -151,11 +163,14 @@ nis,nama,kelas
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.6.1 | Tambah jadwal dengan jam selesai sebelum jam mulai | Ditolak | |
+| 2.6.1 | Tambah jadwal dengan jam selesai sebelum jam mulai (jam dan menit dipilih dari dropdown) | Ditolak | |
 | 2.6.2 | Tambah jadwal yang bentrok untuk guru yang sama | Ditolak: jadwal guru bentrok | |
 | 2.6.3 | Tambah jadwal yang bentrok untuk kelas yang sama | Ditolak: jadwal kelas bentrok | |
 | 2.6.4 | Tambah, ubah, lalu hapus jadwal yang benar | Semua berhasil | |
 | 2.6.5 | Nonaktifkan seorang guru, lalu buka form jadwal | Guru itu tidak muncul di pilihan | |
+| 2.6.6 | **Tambah jadwal**, pilih jam mulai `07` : `00`, lalu klik **2 JP** | Jam selesai terisi `08` : `30` (2 x 45 menit), tombol **2 JP** tersorot. Tombol JP tidak bisa diklik sebelum jam mulai dipilih | |
+| 2.6.7 | Setelah 2.6.6, ubah jam mulai menjadi `08` : `00` | Jam selesai ikut bergeser menjadi `09` : `30`. Jam selesai tetap bisa diubah manual | |
+| 2.6.8 | Buka **Ubah** pada jadwal yang menitnya bukan kelipatan 5 (misalnya hasil uji sebelumnya `21:11`) | Jam yang tersimpan tetap tampil apa adanya, tidak berubah sendiri | |
 
 ### 2.7 Lokasi Sekolah
 
@@ -189,7 +204,7 @@ nis,nama,kelas
 |---|---|---|---|
 | 2.10.1 | **Izin & Sakit** setelah ada siswa yang mengajukan | Pengajuan tampil di tab **Menunggu** beserta nama wali kelasnya | |
 | 2.10.2 | Klik **Setujui** pada satu pengajuan dan **Tolak** pada yang lain | Pindah ke tab Disetujui/Ditolak. Siswa melihat status yang sama | |
-| 2.10.3 | **Dispensasi** | Tampil semua dispensasi beserta guru pembuatnya. Dispensasi tidak ikut di antrean Izin & Sakit | |
+| 2.10.3 | **Dispensasi** | Tampil semua dispensasi dengan "Dibuat oleh" berisi **nama** guru pembuatnya (bukan username). Dispensasi tidak ikut di antrean Izin & Sakit | |
 
 ### 2.11 Laporan dan Excel
 
@@ -208,6 +223,7 @@ nis,nama,kelas
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.12.1 | Ubah **Batas alpa**, **Batas terlambat**, dan **Periode (hari)** → **Simpan pengaturan** | "Pengaturan disimpan." Daftar di halaman Guru BK menyesuaikan | |
+| 2.12.2 | Ubah **Lama 1 jam pelajaran** menjadi `40` → **Simpan jam pelajaran**. Buka **Tambah jadwal**, pilih jam mulai `07:00`, klik **2 JP**. Kembalikan ke `45` setelah uji | "Lama jam pelajaran disimpan." Jam selesai terisi `08:20`. Jadwal yang sudah ada tidak berubah | |
 
 ---
 
@@ -248,6 +264,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.3.1 | **Dispensasi** → pilih kelas, centang beberapa siswa, isi tanggal dan kegiatan → **Simpan dispensasi** | "Dispensasi dibuat untuk N siswa". Di daftar hadir, siswa itu berstatus **Dispensasi** | |
 | 3.3.2 | Buat dispensasi untuk siswa yang sudah punya izin di tanggal itu | Siswa itu dilewati dan namanya disebutkan | |
 | 3.3.3 | Klik **Batalkan** pada dispensasi buatan sendiri | Dispensasi terhapus | |
+| 3.3.4 | Login `guru2` (bukan wali kelas XI RPL 1), buat dispensasi untuk siswa XI RPL 1. Lalu login `guru1` (wali kelas XI RPL 1) → **Dispensasi** | Di bagian **Dispensasi siswa kelas XI RPL 1** tampil dispensasi itu dengan "Dibuat oleh Siti Rahmawati", tanpa tombol **Batalkan**. Halaman menjelaskan bahwa semua guru boleh membuat dispensasi | |
 
 ### 3.4 Wali Kelas
 

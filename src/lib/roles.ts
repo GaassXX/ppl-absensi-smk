@@ -1,5 +1,8 @@
 import type { Role } from "@/generated/prisma/enums";
 
+/** Halaman akun (ganti password) untuk semua peran (PU-12). */
+export const ACCOUNT_PATH = "/akun";
+
 /** Halaman awal tiap peran setelah login. */
 export const ROLE_HOME: Record<Role, string> = {
   ADMIN: "/admin",

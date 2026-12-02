@@ -7,13 +7,16 @@ import { redirect } from "next/navigation";
 import type { Role } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { ROLE_HOME } from "@/lib/roles";
+import { ACCOUNT_PATH, ROLE_HOME } from "@/lib/roles";
+import { USER_NAME_SELECT, userDisplayName } from "@/lib/user-name";
 
 export type CurrentUser = {
   id: number;
   username: string;
   role: Role;
   name: string;
+  /** Harus mengganti password dulu sebelum membuka halaman lain (PU-14). */
+  mustChangePassword: boolean;
 };
 
 /** Pengguna yang sedang login, atau `null`. Akun nonaktif dianggap tidak login. */
@@ -25,34 +28,36 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     where: { id: session.userId },
     select: {
       id: true,
-      username: true,
       role: true,
       isActive: true,
-      admin: { select: { name: true } },
-      teacher: { select: { name: true } },
-      student: { select: { name: true } },
-      parent: { select: { name: true } },
-      counselor: { select: { name: true } },
+      mustChangePassword: true,
+      ...USER_NAME_SELECT, // termasuk username
     },
   });
   if (!user || !user.isActive) return null;
 
-  const name =
-    user.admin?.name ??
-    user.teacher?.name ??
-    user.student?.name ??
-    user.parent?.name ??
-    user.counselor?.name ??
-    user.username;
+  const name = userDisplayName(user);
 
   // Peran diambil dari database, bukan dari token, agar perubahan peran langsung berlaku.
-  return { id: user.id, username: user.username, role: user.role, name };
+  return { id: user.id, username: user.username, role: user.role, name, mustChangePassword: user.mustChangePassword };
 });
 
-/** Memastikan pengguna login dengan salah satu peran yang diizinkan. */
+/**
+ * Memastikan pengguna login dengan salah satu peran yang diizinkan.
+ * Pengguna yang masih memakai password awal diarahkan ke halaman ganti password (PU-14),
+ * sehingga semua halaman dan Server Action tertutup sampai password diganti.
+ */
 export async function requireRole(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.mustChangePassword) redirect(ACCOUNT_PATH);
   if (!roles.includes(user.role)) redirect(ROLE_HOME[user.role]);
+  return user;
+}
+
+/** Pengguna yang sedang login dengan peran apa pun. Untuk halaman yang dipakai semua peran, misalnya /akun. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   return user;
 }

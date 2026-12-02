@@ -45,6 +45,18 @@ export function field(page: Page, label: string) {
   return page.getByLabel(label, { exact: true }).filter({ visible: true });
 }
 
+/** Mengisi jam di form jadwal (PU-13): dropdown jam dan menit, misalnya `setScheduleTime(page, "Jam mulai", "07:30")`. */
+export async function setScheduleTime(page: Page, label: "Jam mulai" | "Jam selesai", hhmm: string) {
+  const [hour, minute] = hhmm.split(":");
+  await field(page, `${label}, jam`).selectOption(hour);
+  await field(page, `${label}, menit`).selectOption(minute);
+}
+
+/** Nilai jam di form jadwal sebagai "HH:MM". */
+export async function scheduleTimeValue(page: Page, label: "Jam mulai" | "Jam selesai") {
+  return `${await field(page, `${label}, jam`).inputValue()}:${await field(page, `${label}, menit`).inputValue()}`;
+}
+
 // ---------- Data uji Sprint 2 (absensi) ----------
 
 import { zonedParts } from "../src/lib/time";

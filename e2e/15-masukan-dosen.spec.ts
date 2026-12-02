@@ -278,7 +278,8 @@ test("D-02 dispensasi tidak muncul di antrean konfirmasi izin Admin TU", async (
   await page.goto("/admin/izin?status=APPROVED");
   await expect(page.getByRole("row", { name: /Masukan 4/ })).toHaveCount(0);
   await page.goto("/admin/dispensasi");
-  await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("guru1");
+  // Nama pembuat, bukan username (PU-15).
+  await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("Budi Santoso");
 });
 
 // ---------- MD-07 dan MD-09: kalender dan sesi kegiatan ----------

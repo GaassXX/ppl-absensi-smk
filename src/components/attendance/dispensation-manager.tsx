@@ -15,7 +15,8 @@ type Dispensation = {
   reason: string;
   reviewedBy: number | null;
   student: { name: string; nis: string; className: string };
-  reviewer: { username: string } | null;
+  /** Nama guru/Admin TU pembuat dispensasi. */
+  createdByName: string | null;
 };
 
 /**
@@ -29,6 +30,8 @@ export function DispensationManager({
   students,
   today,
   dispensations,
+  classDispensations,
+  homeroomLabel,
   currentUserId,
   isAdmin,
 }: {
@@ -38,9 +41,16 @@ export function DispensationManager({
   students: { id: number; nis: string; name: string }[];
   today: string;
   dispensations: Dispensation[];
+  /** Untuk wali kelas: semua dispensasi siswa kelasnya, dari guru mana pun (PU-15). */
+  classDispensations?: Dispensation[] | null;
+  /** Nama kelas wali, misalnya "XI RPL 1". */
+  homeroomLabel?: string;
   currentUserId: number;
   isAdmin: boolean;
 }) {
+  // Pembuat atau Admin TU yang bisa membatalkan (aturan di cancelDispensation).
+  const canCancel = (d: Dispensation) => isAdmin || d.reviewedBy === currentUserId;
+
   return (
     <div className="flex flex-col gap-6">
       <section className="surface flex flex-col gap-4 p-4">
@@ -95,43 +105,76 @@ export function DispensationManager({
         )}
       </section>
 
+      {classDispensations && (
+        <section className="flex flex-col gap-2" aria-labelledby="class-dispensations" data-testid="class-dispensations">
+          <div>
+            <h2 id="class-dispensations" className="font-semibold">
+              Dispensasi siswa kelas {homeroomLabel}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Sebagai wali kelas, Anda melihat semua dispensasi untuk siswa kelas ini, termasuk yang dibuat guru lain. Jika ada yang
+              keliru, hubungi pembuatnya atau Admin TU untuk membatalkan.
+            </p>
+          </div>
+          <DispensationTable rows={classDispensations} showCreator canCancel={canCancel} />
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">{isAdmin ? "Dispensasi terbaru" : "Dispensasi yang Anda buat"}</h2>
-        <div className="surface overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Siswa</TableHead>
-                <TableHead>Tanggal</TableHead>
-                <TableHead>Kegiatan</TableHead>
-                {isAdmin && <TableHead>Dibuat oleh</TableHead>}
-                <TableHead>Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dispensations.length === 0 && <EmptyRow colSpan={isAdmin ? 5 : 4}>Belum ada dispensasi.</EmptyRow>}
-              {dispensations.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell>
-                    <span className="font-medium">{d.student.name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {d.student.nis} · {d.student.className}
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{formatLeaveRange(d.dateFrom, d.dateTo)}</TableCell>
-                  <TableCell className="max-w-xs whitespace-normal">{d.reason}</TableCell>
-                  {isAdmin && <TableCell className="text-muted-foreground">{d.reviewer?.username ?? "-"}</TableCell>}
-                  <TableCell>
-                    {(isAdmin || d.reviewedBy === currentUserId) && (
-                      <ConfirmActionButton action={cancelDispensation.bind(null, d.id)} label="Batalkan" confirmLabel="Batalkan dispensasi ini?" />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DispensationTable rows={dispensations} showCreator={isAdmin} canCancel={canCancel} />
       </section>
+    </div>
+  );
+}
+
+function DispensationTable({
+  rows,
+  showCreator,
+  canCancel,
+}: {
+  rows: Dispensation[];
+  showCreator: boolean;
+  canCancel: (d: Dispensation) => boolean;
+}) {
+  return (
+    <div className="surface overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Siswa</TableHead>
+            <TableHead>Tanggal</TableHead>
+            <TableHead>{showCreator ? "Kegiatan dan pembuat" : "Kegiatan"}</TableHead>
+            <TableHead>Aksi</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 && <EmptyRow colSpan={4}>Belum ada dispensasi.</EmptyRow>}
+          {rows.map((d) => (
+            <TableRow key={d.id}>
+              <TableCell>
+                <span className="font-medium">{d.student.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {d.student.nis} · {d.student.className}
+                </span>
+              </TableCell>
+              <TableCell className="whitespace-nowrap">{formatLeaveRange(d.dateFrom, d.dateTo)}</TableCell>
+              <TableCell className="max-w-xs whitespace-normal">
+                {d.reason}
+                {/* Di bawah kegiatan, bukan kolom sendiri, agar tetap terlihat di layar HP tanpa digeser. */}
+                {showCreator && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
+                )}
+              </TableCell>
+              <TableCell>
+                {canCancel(d) && (
+                  <ConfirmActionButton action={cancelDispensation.bind(null, d.id)} label="Batalkan" confirmLabel="Batalkan dispensasi ini?" />
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
