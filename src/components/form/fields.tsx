@@ -142,3 +142,42 @@ export function FormSection({ title, children }: { title: string; children: Reac
     </fieldset>
   );
 }
+
+/** Pesan error untuk field yang tidak memakai komponen di atas (misalnya daftar checkbox). */
+export function FieldError({ name }: { name: string }) {
+  const { state } = useFormContext();
+  const error = state.fieldErrors?.[name]?.[0];
+  return error ? (
+    <p id={`${name}-error`} className="text-sm text-destructive">
+      {error}
+    </p>
+  ) : null;
+}
+
+export function TextAreaField({
+  name,
+  label,
+  hint,
+  defaultValue,
+  rows = 3,
+  maxLength,
+  placeholder,
+}: BaseProps & { defaultValue?: string | null; rows?: number; maxLength?: number; placeholder?: string }) {
+  const { error, value, errorId, hintId } = useField(name, defaultValue);
+  return (
+    <FieldShell name={name} label={label} hint={hint} error={error}>
+      <textarea
+        id={name}
+        name={name}
+        key={value}
+        defaultValue={value}
+        rows={rows}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        aria-invalid={!!error}
+        aria-describedby={error ? errorId : hint ? hintId : undefined}
+        className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm dark:bg-input/30"
+      />
+    </FieldShell>
+  );
+}

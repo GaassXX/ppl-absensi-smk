@@ -1,43 +1,49 @@
-// Daftar kehadiran satu sesi (FR-13): semua siswa aktif di kelas tersebut beserta statusnya.
+// Daftar kehadiran satu sesi (FR-13): semua siswa aktif peserta sesi beserta statusnya.
+// Peserta sesi pelajaran = kelas pada jadwal; peserta sesi kegiatan = kelas yang terdampak (MD-09).
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { zonedParts } from "@/lib/time";
 import { dateOnly, isSessionOpen } from "./server";
+import { isCheckoutMissing } from "./report-rules";
+import { sessionClasses, studentClassFilter, type SessionSource } from "./source";
 
-export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "MENUNGGU_IZIN" | "BELUM";
+export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU_IZIN" | "BELUM";
 
 export type RosterRow = {
   studentId: number;
   nis: string;
   name: string;
+  className: string;
   status: RosterStatus;
+  attendanceId: number | null;
   checkInAt: Date | null;
   checkOutAt: Date | null;
-  /** Hadir tetapi tidak absen selesai sampai waktunya lewat. */
+  /** Hadir lewat QR tetapi tidak absen selesai sampai waktunya lewat. */
   checkoutMissing: boolean;
+  /** Ditandai guru secara manual (MD-01). */
+  manual: boolean;
+  manualReason: string | null;
 };
 
-export async function getSessionRoster(session: {
-  id: number;
-  openedAt: Date;
-  status: string;
-  expiresAt: Date;
-  schedule: { className: string };
-}) {
+export async function getSessionRoster(
+  session: { id: number; openedAt: Date; status: string; expiresAt: Date } & SessionSource,
+) {
   const open = isSessionOpen(session);
   const sessionDate = dateOnly(zonedParts(session.openedAt, config.timezone).date);
+  const classes = sessionClasses(session);
 
   const students = await prisma.student.findMany({
-    where: { className: session.schedule.className, user: { isActive: true } },
-    orderBy: { name: "asc" },
+    where: { ...studentClassFilter(classes), user: { isActive: true } },
+    orderBy: [{ className: "asc" }, { name: "asc" }],
     select: {
       id: true,
       nis: true,
       name: true,
+      className: true,
       attendances: {
         where: { sessionId: session.id },
-        select: { status: true, checkInAt: true, checkOutAt: true },
+        select: { id: true, status: true, checkInAt: true, checkOutAt: true, method: true, manualReason: true },
       },
       leaveRequests: {
         where: { status: { in: ["APPROVED", "PENDING"] }, dateFrom: { lte: sessionDate }, dateTo: { gte: sessionDate } },
@@ -62,10 +68,14 @@ export async function getSessionRoster(session: {
       studentId: s.id,
       nis: s.nis,
       name: s.name,
+      className: s.className,
       status,
+      attendanceId: attendance?.id ?? null,
       checkInAt: attendance?.checkInAt ?? null,
       checkOutAt: attendance?.checkOutAt ?? null,
-      checkoutMissing: !!attendance && !attendance.checkOutAt && !open,
+      checkoutMissing: isCheckoutMissing(attendance, open),
+      manual: attendance?.method === "MANUAL",
+      manualReason: attendance?.method === "MANUAL" ? attendance.manualReason : null,
     };
   });
 
@@ -77,8 +87,12 @@ export async function getSessionRoster(session: {
       hadir: count("HADIR"),
       terlambat: count("TERLAMBAT"),
       izin: count("IZIN") + count("SAKIT"),
+      dispensasi: count("DISPENSASI"),
       belum: count("BELUM") + count("MENUNGGU_IZIN"),
+      manual: rows.filter((r) => r.manual).length,
       sudahSelesai: rows.filter((r) => r.checkOutAt).length,
+      // Absen manual tidak memiliki absen selesai, jadi tidak ikut dihitung di sini.
+      qrPresent: rows.filter((r) => r.checkInAt && !r.manual).length,
       tidakSelesai: rows.filter((r) => r.checkoutMissing).length,
     },
   };

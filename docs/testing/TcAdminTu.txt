@@ -1,0 +1,65 @@
+bug project ppl
+1.pilihan jam jadwal pelajaran di sesuaikan agar pengguna enak memakainya (admin Tu)
+2.kelas masih hardcode tidak bisa membuat kelas Admin Tu
+3.login page tambah icon mata agar user bisa melihat password mereka
+
+tes case Admin Tu
+2.1.1 berhasil login dashboard
+2.1.2 aman semua lancer
+2.1.3 aman semua data master tertuju ke masing masing data
+2.1.4 Fitur bekerja dengan baik
+2.1.5 fitur bekerja dengan baik data sudah sesuai
+2.1.6 
+
+2.2.1 fitur berjalan dengan lancer
+2.2.2 fitur berjalan dengan baik
+2.2.3 fitur berjalan dengan baik
+2.2.4 fitur berjalan dengan baik
+2.2.5 fitur berjalan dengan lancer
+2.2.6 fitur berjalan dengan baik
+
+2.3.1 berjalan baik (butuh perbaikan dari cara import ke csv agar lebih mudah) saran auto import csv dengan filter kelas dan jangan menggunakan pw saat import agar mempermudah walas untuk rekap kelasnya masing-masing
+2.3.2 perbaiki import csv 2.3.1
+2.3.3 perbaiki import csv 2.3.1
+
+2.4.1 fitur berjalan baik
+2.4.2 fitur berjalan baik
+2.4.3 fitur berjalan baik
+2.4.4 fitur berjalan baik
+2.4.5 fitur berjalan baik
+
+2.5.1 fitur berjalan baik
+2.5.2 fitur berjalan baik
+2.5.3 fitur berjalan baik
+
+2.6.1 fitur berjalan baik jam jadwal pelajaran tidak bisa bentrok berlaku ke semua guru
+2.6.2 fitur berjalan baik
+2.6.3 fitur berjalan baik
+2.6.4 fitur berjalan baik
+2.6.5 fitur berjalan baik
+
+2.7.1 fitur berjalan baik
+2.7.2 fitur berjalan baik
+2.7.3 fitur berjalan baik
+2.7.4 fitur berjalan baik
+
+2.8.1 fitur berjalan baik
+2.8.2 fitur berjalan baik
+
+2.9.1 fitur berjalan baik
+2.9.2 fitur berjalan baik
+2.9.3 fitur berjalan baik
+2.9.4 fitur berjalan baik
+2.9.5 fitur berjalan baik
+
+2.10.1 fitur berjalan baik
+2.10.2 fitur berjalan baik
+2.10.3 fitur berjalan baik (dispensasi hanya bisa untuk guru walas tidak guru umum)
+
+2.11.1 fitur berjalan baik
+2.11.2 fitur berjalan baik
+2.11.3 fitur berjalan baik
+2.11.4 fitur berjalan baik
+2.11.5 fitur berjalan baik
+
+2.12.1 fitur ini sudah berjalan baik

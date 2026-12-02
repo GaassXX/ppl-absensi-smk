@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { formatDate, formatTime } from "@/lib/time";
 import { isSessionOpen } from "@/lib/attendance/server";
+import { sessionHeading } from "@/lib/attendance/source";
 
 export default async function TeacherSessionsPage() {
   const user = await requireRole("TEACHER");
@@ -12,7 +13,7 @@ export default async function TeacherSessionsPage() {
     where: { teacher: { userId: user.id } },
     orderBy: { openedAt: "desc" },
     take: 50,
-    include: { schedule: true, _count: { select: { attendances: true } } },
+    include: { schedule: true, event: true, _count: { select: { attendances: true } } },
   });
 
   return (
@@ -24,7 +25,7 @@ export default async function TeacherSessionsPage() {
           <li key={s.id}>
             <Link href={`/guru/sesi/${s.id}`} className="flex flex-col gap-1 surface p-4 hover:bg-muted/50">
               <span className="flex flex-wrap items-center gap-2 font-medium">
-                {s.schedule.subject} · {s.schedule.className}
+                {sessionHeading(s)}
                 {isSessionOpen(s) && <LiveBadge />}
               </span>
               <span className="text-sm text-muted-foreground">

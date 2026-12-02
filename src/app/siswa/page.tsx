@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { QrCode } from "lucide-react";
+import { CalendarX2, PartyPopper, QrCode } from "lucide-react";
 import { AttendanceBadge, LiveBadge } from "@/components/attendance/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/dal";
@@ -10,6 +11,8 @@ import { config } from "@/lib/config";
 import { dateToTime } from "@/lib/schedule-time";
 import { formatDate, formatTime } from "@/lib/time";
 import { isSessionOpen, lessonTimes, schoolNow, todayRange } from "@/lib/attendance/server";
+import { getEventsOn } from "@/lib/attendance/calendar";
+import { includesClass, sessionClasses, sessionHours } from "@/lib/attendance/source";
 
 export default async function StudentHomePage() {
   const user = await requireRole("STUDENT");
@@ -17,6 +20,17 @@ export default async function StudentHomePage() {
   const now = schoolNow();
   const { start, end } = todayRange();
   const tz = config.timezone;
+
+  const [events, eventSessions] = await Promise.all([
+    getEventsOn(now.date, student.className),
+    prisma.attendanceSession.findMany({
+      where: { eventId: { not: null }, openedAt: { gte: start, lt: end } },
+      orderBy: { openedAt: "asc" },
+      include: { schedule: true, event: true, teacher: { select: { name: true } }, attendances: { where: { studentId: student.id } } },
+    }),
+  ]);
+  const myEventSessions = eventSessions.filter((s) => includesClass(sessionClasses(s), student.className));
+  const holiday = events.find((e) => e.type === "LIBUR");
 
   const schedules = await prisma.schedule.findMany({
     where: { className: student.className, day: now.weekday },
@@ -53,8 +67,58 @@ export default async function StudentHomePage() {
         </div>
       </section>
 
+      {events.length > 0 && (
+        <section className="flex flex-col gap-2" aria-label="Kalender sekolah hari ini" data-testid="today-events">
+          {events.map((e) => {
+            const Icon = e.type === "LIBUR" ? CalendarX2 : PartyPopper;
+            return (
+              <p key={e.id} className="surface flex items-center gap-3 p-3 text-sm">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+                <span>
+                  <strong>{e.type === "LIBUR" ? "Libur" : "Kegiatan"}: {e.name}</strong>
+                  {e.type === "LIBUR" ? " · tidak ada pelajaran untuk kelas Anda hari ini." : e.teacherId ? " · kehadiran dicatat lewat QR dari guru penanggung jawab." : ""}
+                </span>
+              </p>
+            );
+          })}
+        </section>
+      )}
+
+      {myEventSessions.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-semibold">Kegiatan hari ini</h2>
+          {myEventSessions.map((s) => {
+            const attendance = s.attendances[0];
+            const open = isSessionOpen(s, now.now);
+            const hours = sessionHours(s);
+            return (
+              <Card key={s.id} size="sm" className={open && !attendance ? "ring-2 ring-primary/40" : undefined}>
+                <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
+                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                    <span className="font-semibold">{hours.start}</span>
+                    <span className="text-muted-foreground">{hours.end}</span>
+                  </div>
+                  <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+                    {s.event?.name}
+                    {attendance ? (
+                      <AttendanceBadge status={attendance.status} />
+                    ) : open ? (
+                      <LiveBadge label="Sesi dibuka, silakan absen" />
+                    ) : (
+                      <AttendanceBadge status="BELUM" ended />
+                    )}
+                  </CardTitle>
+                  <CardDescription>Penanggung jawab: {s.teacher.name}</CardDescription>
+                </CardHeader>
+              </Card>
+            );
+          })}
+        </section>
+      )}
+
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Pelajaran hari ini</h2>
+        {holiday && schedules.length > 0 && <Badge variant="secondary">Libur: {holiday.name}</Badge>}
         {schedules.length === 0 && (
           <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tidak ada jadwal pelajaran hari ini.</p>
         )}
@@ -85,10 +149,12 @@ export default async function StudentHomePage() {
                 <CardContent className="text-sm text-muted-foreground" data-testid="lesson-checkout">
                   <p className="rounded-lg bg-muted/60 px-3 py-2">
                     Masuk {formatTime(attendance.checkInAt!, tz)}
-                    {attendance.checkOutAt
+                    {attendance.method === "MANUAL"
+                      ? " · dicatat manual oleh guru"
+                      : attendance.checkOutAt
                       ? ` · Selesai ${formatTime(attendance.checkOutAt, tz)}`
                       : open
-                        ? ` · Absen selesai mulai ${formatTime(lessonTimes({ openedAt: session.openedAt, schedule: s }).opensAt, tz)}`
+                        ? ` · Absen selesai mulai ${formatTime(lessonTimes({ openedAt: session.openedAt, schedule: s, event: null }).opensAt, tz)}`
                         : " · Tidak absen selesai"}
                   </p>
                 </CardContent>

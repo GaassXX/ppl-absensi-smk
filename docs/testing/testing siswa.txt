@@ -1,0 +1,35 @@
+4.1 Beranda
+4.1.1 berhasil
+4.1.2 berhasil
+4.1.3 berhasil
+4.1.4 berhasil
+4.1.5 berhasil
+
+4.2 Absen
+4.2.1 berhasil
+4.2.2 berhasil
+4.2.3 berhasil
+4.2.4 berhasil
+4.2.5 berhasil
+4.2.6 berhasil
+4.2.7 berhasil
+4.2.8 berhasil
+4.2.9 berhasil
+4.2.10 berhasil
+4.2.11 berhasil
+4.2.12 skip
+4.2.13 berhasil
+
+4.3 Riwayat dan Izin
+4.3.1 berhasil
+4.3.2 berhasil
+4.3.3 berhasil
+4.3.4 berhasil
+4.3.5berhasil
+4.3.6 berhasil
+
+
+
+
+revisi
+1. siswa dapat mengubah password di bagian profile

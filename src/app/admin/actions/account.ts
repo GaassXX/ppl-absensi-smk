@@ -12,6 +12,7 @@ const ENTITY_BY_ROLE = {
   STUDENT: { entity: "students", prefix: "STUDENT", path: "/admin/siswa" },
   TEACHER: { entity: "teachers", prefix: "TEACHER", path: "/admin/guru" },
   PARENT: { entity: "parents", prefix: "PARENT", path: "/admin/orang-tua" },
+  COUNSELOR: { entity: "counselors", prefix: "COUNSELOR", path: "/admin/bk" },
 } as const;
 
 export async function setUserActive(userId: number, active: boolean): Promise<FormState> {

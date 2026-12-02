@@ -82,11 +82,11 @@ test("R-01 rekap kelas per periode sesuai data", async ({ page }) => {
     await expect(row).toBeVisible();
     return (await row.getByRole("cell").allTextContents()).slice(skip);
   };
-  // Hadir, Terlambat, Izin, Sakit, Alpa, Tidak selesai, Kehadiran
-  expect(await cells("Lapor 1")).toEqual(["2", "0", "0", "0", "0", "1", "100%"]);
-  expect(await cells("Lapor 2")).toEqual(["0", "1", "0", "1", "0", "1", "50%"]);
-  expect(await cells("Lapor 3")).toEqual(["0", "0", "0", "0", "2", "0", "0%"]);
-  expect(await cells("Total", 1)).toEqual(["2", "1", "0", "1", "2", "2", "50%"]);
+  // Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak selesai, Manual, Kehadiran
+  expect(await cells("Lapor 1")).toEqual(["2", "0", "0", "0", "0", "0", "1", "0", "100%"]);
+  expect(await cells("Lapor 2")).toEqual(["0", "1", "0", "1", "0", "0", "1", "0", "50%"]);
+  expect(await cells("Lapor 3")).toEqual(["0", "0", "0", "0", "0", "2", "0", "0", "0%"]);
+  expect(await cells("Total", 1)).toEqual(["2", "1", "0", "1", "0", "2", "2", "0", "50%"]);
 });
 
 test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
@@ -100,7 +100,7 @@ test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
   const row2 = page.getByRole("row", { name: /Lapor 2/ });
   await expect(row2).toBeVisible();
   const lapor2 = (await row2.getByRole("cell").allTextContents()).slice(2);
-  expect(lapor2).toEqual(["0", "0", "0", "1", "0", "0", "0%"]);
+  expect(lapor2).toEqual(["0", "0", "0", "1", "0", "0", "0", "0", "0%"]);
 });
 
 test("R-03 ekspor Excel berisi angka yang sama", async ({ page }) => {
@@ -114,9 +114,10 @@ test("R-03 ekspor Excel berisi angka yang sama", async ({ page }) => {
   const sheet = workbook.getWorksheet("Rekap")!;
   const rows = sheet.getSheetValues().filter(Boolean) as unknown[][];
   const find = (name: string) => rows.find((r) => r.includes(name))!.slice(1);
-  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 1, 100]);
-  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 2, 0, 0]);
-  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 2, 2, 50]);
+  // No, NIS, Nama, Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Tidak absen selesai, Absen manual, Kehadiran
+  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 0, 1, 0, 100]);
+  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 0, 2, 0, 0, 0]);
+  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 0, 2, 2, 0, 50]);
   expect(rows.some((r) => r.includes("Periode: 2026-10-01 s.d. 2026-10-31"))).toBe(true);
 });
 

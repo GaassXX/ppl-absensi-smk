@@ -22,6 +22,7 @@ Membangun aplikasi web absensi berbasis QR Code dan validasi GPS untuk empat per
 | Sprint 2 | 10-11 | Absensi QR Code dan GPS | Siswa bisa absen, guru melihat kehadiran |
 | Sprint 3 | 12-13 | Dashboard, rekap, absen selesai | Alur lengkap dari sesi sampai laporan |
 | Pengujian akhir | 13 | Perbaikan bug dan uji menyeluruh | Daftar bug kritis nol |
+| Masukan dosen | setelah pengujian | Absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah | Semua item MD-01 sampai MD-11 berjalan (lihat bagian 4) |
 | Sprint 4 (usulan) | menunggu persetujuan | Aplikasi mobile Siswa dan Orang Tua | APK Android dengan geofencing dan notifikasi |
 | Presentasi | 14 | Demo dan presentasi | Aplikasi ter-deploy dan berjalan |
 
@@ -123,6 +124,32 @@ Prioritas: **M** Must, **S** Should, **C** Could. PIC diisi saat Sprint Planning
 - [ ] Slide presentasi selesai
 - [ ] Cadangan jika koneksi bermasalah (rekaman layar demo)
 
+### Masukan Dosen setelah Pengujian
+
+Rincian analisis dan alasan setiap usulan ada di `docs/masukan-dosen.md`. Dikerjakan di branch `feat/masukan-dosen` dengan opsi yang disarankan di dokumen tersebut; keputusan yang masih perlu disepakati tim ada di bagian 10.
+
+**Sprint Goal:** absensi tetap tercatat saat QR bermasalah, wali kelas dan Guru BK bisa memantau siswa, dan acara sekolah tidak menghasilkan alpa palsu.
+
+| ID | Tugas | Masukan | Prioritas | PIC | Status |
+|---|---|---|---|---|---|
+| MD-01 | Absen manual oleh guru di detail sesi, dengan alasan, tanda "Manual" di laporan, dan audit log | 2 | M | | [x] |
+| MD-02 | Perhitungan alpa dari sesi yang sudah ditutup, dikurangi izin/sakit/dispensasi yang disetujui | 1, 4 | M | | [x] |
+| MD-03 | Tabel `homerooms` dan pengaturan wali kelas di Admin | 4 | M | | [x] |
+| MD-04 | Halaman rekap kelas untuk wali kelas | 4 | M | | [x] |
+| MD-05 | Konfirmasi izin/sakit oleh wali kelas, Admin TU tetap bisa | 3 | M | | [x] |
+| MD-06 | Dispensasi: dibuat guru/wali/Admin TU untuk satu atau banyak siswa | 5 | S | | [x] |
+| MD-07 | Kalender sekolah (libur dan kegiatan), sesi pelajaran tidak bisa dibuka di hari libur | 5 | S | | [x] |
+| MD-08 | Peran BK dan halaman "Siswa Perlu Perhatian" dengan batas yang bisa diatur | 1 | S | | [x] |
+| MD-09 | Sesi kegiatan yang tidak terikat jadwal, dengan lokasi opsional per kegiatan | 5 | C | | [x] |
+| MD-10 | Catatan tindak lanjut BK per siswa | 1 | C | | [x] |
+| MD-11 | Perbarui SRS, `docs/database.md`, dan keputusan di bagian 10 | semua | M | | [~] SRS belum (dokumen di luar repo), usulan revisi ada di `docs/masukan-dosen.md` bagian 7 |
+
+**Definition of Done:** semua skenario di `docs/testing/testing-masukan-dosen.md` lulus, termasuk `e2e/15-masukan-dosen.spec.ts`; tes lama tetap lulus; migrasi `masukan_dosen` sudah diumumkan ke tim.
+
+### Perbaikan Hasil Uji (Desember 2026)
+
+Tiket perbaikan dari hasil `docs/testing/panduan-uji-semua-fitur.md` (PU-01 sampai PU-18), dibagi dalam 4 iterasi, beserta keputusan yang perlu disepakati (D-01 sampai D-05). Papan tiket dan rinciannya ada di `docs/iterasi-perbaikan-hasil-uji.md`. Status dan PIC diperbarui di dokumen itu, bukan di sini.
+
 ### Sprint 4 (usulan): Aplikasi Mobile Siswa dan Orang Tua
 
 > **Status: draf untuk didiskusikan tim dan dikonfirmasi ke dosen.** Aplikasi mobile native saat ini tercatat di luar lingkup dan NFR-08 menyebut berbasis web, sehingga SRS perlu direvisi jika usulan ini disetujui.
@@ -198,6 +225,11 @@ Prioritas: **M** Must, **S** Should, **C** Could. PIC diisi saat Sprint Planning
 | 12 | Orang tua melihat anak lain | Tidak bisa, hanya anak yang terhubung |
 | 13 | Siswa absen masuk lalu tidak absen selesai | Tetap hadir, ditandai "Tidak absen selesai" di daftar hadir dan laporan |
 | 14 | Admin mengunduh rekap per kelas | Data sesuai dengan database |
+| 15 | HP siswa mati, guru menandai absen manual dengan alasan | Tercatat dengan tanda "Manual" di daftar hadir dan laporan, ada di audit log |
+| 16 | Siswa mengajukan izin, wali kelasnya mengonfirmasi | Status berubah; guru lain tidak bisa mengonfirmasi |
+| 17 | Pembina lomba membuat dispensasi untuk beberapa siswa | Siswa tidak dihitung alpa pada tanggal itu |
+| 18 | Guru membuka sesi pelajaran pada hari libur di kalender | Ditolak |
+| 19 | Guru BK membuka daftar siswa perlu perhatian | Berisi siswa yang alpa/terlambat melewati batas; BK tidak bisa mengubah data absensi |
 
 ## 7. Risiko dan Mitigasi
 
@@ -223,6 +255,7 @@ Mengacu pada SRS bagian 3.5, ditambah risiko pelaksanaan proyek.
 | Sprint 1 | FR-01, FR-02, FR-17, FR-18, NFR-01, NFR-02, NFR-07, NFR-08 |
 | Sprint 2 | FR-03 sampai FR-09, FR-11, FR-12, FR-13, FR-17, NFR-03, NFR-04, NFR-06, EI-02 sampai EI-04 |
 | Sprint 3 | FR-10, FR-14, FR-15, FR-16, NFR-04, NFR-05 |
+| Masukan dosen | FR-02 (wali kelas, akun BK, kalender), FR-11 (konfirmasi oleh wali kelas, dispensasi), FR-13 (absen manual), FR-15, FR-16 (alpa, dispensasi, manual), FR-18 (audit absen manual). Usulan kebutuhan baru ada di `docs/masukan-dosen.md` bagian 7 |
 
 Seluruh 8 permintaan stakeholder pada Lampiran SRS tercakup oleh pemetaan ini.
 
@@ -239,12 +272,21 @@ Variabel environment di produksi diisi lewat pengaturan hosting, dengan `AUTH_SE
 
 - [ ] Pembagian PIC untuk enam anggota (diisi pada Sprint Planning).
 - [ ] Pilihan hosting untuk demo.
-- [x] Siapa yang mengonfirmasi izin/sakit: **Admin TU** (diputuskan 4 November 2026).
+- [x] Siapa yang mengonfirmasi izin/sakit: ~~**Admin TU** (diputuskan 4 November 2026)~~ diganti **wali kelas, dengan Admin TU sebagai cadangan** sesuai masukan dosen. Guru mata pelajaran lain tidak ikut mengonfirmasi. **Perlu disepakati tim.**
 - [x] Aturan "keluar area": **diganti absen selesai** (diputuskan 4 November 2026). Siswa scan QR lagi setelah 2/3 durasi pelajaran (dihitung dari jam mulai jadwal) sampai 10 menit setelah pelajaran berakhir, dengan validasi GPS. Yang tidak absen selesai tetap dihitung hadir dengan tanda "Tidak absen selesai". Alasan: aplikasi web tidak bisa membaca lokasi di latar belakang, heartbeat boros baterai dan banyak menghasilkan status "tidak terpantau" palsu. **Perlu dikonfirmasi ke dosen** karena mengubah cara memenuhi FR-10 di SRS.
 - [x] Masa berlaku QR: sampai 10 menit setelah jam pelajaran selesai (untuk absen selesai); guru bisa menutup lebih awal.
 - [x] Batas akurasi GPS: 50 m (`MAX_GPS_ACCURACY_M`).
 - [x] Check-out (absen selesai): scan QR yang sama dengan validasi lokasi, mulai 2/3 pelajaran sampai 10 menit setelah pelajaran berakhir. Absen masuk ditutup saat pelajaran berakhir.
 - [ ] Revisi SRS untuk tambahan struktur database.
+
+**Untuk masukan dosen** (sudah diimplementasikan dengan opsi yang disarankan, menunggu persetujuan tim)
+- [x] Batas absen manual: **hari yang sama** dengan sesi (selama sesi aktif maupun setelah ditutup).
+- [x] Wali kelas: **versi ringan** (tabel `homerooms`), tanpa refaktor ke model `Class`.
+- [x] BK: **peran tersendiri** (`COUNSELOR`), hanya melihat data dan menulis catatan tindak lanjut.
+- [x] Batas "siswa perlu perhatian": default **alpa ≥ 3 atau terlambat ≥ 5 dalam 30 hari**, bisa diubah Admin TU di menu Pengaturan.
+- [x] Kehadiran kegiatan sekolah: **dicatat terpisah**, tidak memengaruhi rekap pelajaran.
+- [x] Dispensasi dihitung **hadir** dalam persentase kehadiran (siswa menjalankan tugas sekolah).
+- [x] PKL/Prakerin: **di luar lingkup**; cukup diberi dispensasi untuk periode PKL (maksimal 186 hari per dispensasi).
 
 **Untuk Sprint 4 (usulan aplikasi mobile)**
 - [ ] Persetujuan tim dan dosen untuk menambah aplikasi mobile (mengubah lingkup dan NFR-08).

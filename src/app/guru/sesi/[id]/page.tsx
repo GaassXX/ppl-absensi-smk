@@ -10,11 +10,11 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { parseId } from "@/lib/params";
-import { dateToTime } from "@/lib/schedule-time";
-import { formatDate, formatTime } from "@/lib/time";
-import { buildAttendanceUrl } from "@/lib/attendance/rules";
-import { getAppOrigin, isSessionOpen, lessonTimes } from "@/lib/attendance/server";
+import { formatDate, formatTime, zonedParts } from "@/lib/time";
+import { attendanceStatus, buildAttendanceUrl, canRecordManual } from "@/lib/attendance/rules";
+import { getAppOrigin, isSessionOpen, lessonTimes, schoolNow } from "@/lib/attendance/server";
 import { getSessionRoster } from "@/lib/attendance/roster";
+import { classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
 import { closeSession } from "../../actions";
 
 export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]">) {
@@ -24,7 +24,7 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
 
   const session = await prisma.attendanceSession.findUnique({
     where: { id },
-    include: { schedule: true, teacher: { select: { userId: true } } },
+    include: { schedule: true, event: true, teacher: { select: { userId: true } } },
   });
   // Guru hanya bisa melihat sesinya sendiri.
   if (!session || session.teacher.userId !== user.id) notFound();
@@ -35,6 +35,9 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
   const qrUrl = buildAttendanceUrl(origin, session.qrToken);
   const qrImage = open ? await QRCode.toDataURL(qrUrl, { width: 640, margin: 1, errorCorrectionLevel: "M" }) : null;
   const tz = config.timezone;
+  const hours = sessionHours(session);
+  const classes = sessionClasses(session);
+  const canManual = canRecordManual(zonedParts(session.openedAt, tz).date, schoolNow().date);
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,12 +45,12 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
       <div>
         <BackLink href="/guru" label="Beranda" />
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">
-          {session.schedule.subject} · {session.schedule.className}
+          {sessionHeading(session)}
           {open ? <LiveBadge /> : <Badge variant="secondary">Berakhir</Badge>}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {formatDate(session.openedAt, tz)} · {dateToTime(session.schedule.startTime)}-{dateToTime(session.schedule.endTime)} · dibuka{" "}
-          {formatTime(session.openedAt, tz)}
+          {formatDate(session.openedAt, tz)} · {hours.start}-{hours.end} · dibuka {formatTime(session.openedAt, tz)}
+          {session.event && " · sesi kegiatan (tidak masuk rekap pelajaran)"}
         </p>
       </div>
 
@@ -83,7 +86,15 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
         </section>
       )}
 
-      <RosterView rows={rows} summary={summary} open={open} className={session.schedule.className} checkoutOpensAt={times.opensAt} />
+      <RosterView
+        rows={rows}
+        summary={summary}
+        open={open}
+        className={classLabel(classes)}
+        checkoutOpensAt={times.opensAt}
+        showClass={classes === null || classes.length > 1}
+        manual={canManual ? { sessionId: session.id, defaultStatus: attendanceStatus(session.openedAt, new Date(), config.lateAfterMinutes) } : undefined}
+      />
     </div>
   );
 }

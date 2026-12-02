@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
-import { requireRole } from "@/lib/dal";
+import { requireTeacher } from "@/lib/homeroom";
 
 export default function GuruLayout({ children }: LayoutProps<"/guru">) {
   return (
@@ -12,6 +12,11 @@ export default function GuruLayout({ children }: LayoutProps<"/guru">) {
 }
 
 async function Guard({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("TEACHER");
-  return <MobileShell user={user}>{children}</MobileShell>;
+  const { user, homeroomClasses } = await requireTeacher();
+  // Menu "Kelas Saya" dan "Izin" hanya untuk guru yang menjadi wali kelas (MD-04, MD-05).
+  return (
+    <MobileShell user={user} features={homeroomClasses.length ? ["homeroom"] : []}>
+      {children}
+    </MobileShell>
+  );
 }

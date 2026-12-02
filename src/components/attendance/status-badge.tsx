@@ -6,6 +6,7 @@ const LABEL: Record<RosterStatus, string> = {
   TERLAMBAT: "Terlambat",
   IZIN: "Izin",
   SAKIT: "Sakit",
+  DISPENSASI: "Dispensasi",
   MENUNGGU_IZIN: "Izin menunggu",
   BELUM: "Belum absen",
 };
@@ -15,6 +16,7 @@ const VARIANT: Record<RosterStatus, "success" | "warning" | "info" | "destructiv
   TERLAMBAT: "warning",
   IZIN: "info",
   SAKIT: "info",
+  DISPENSASI: "info",
   MENUNGGU_IZIN: "outline",
   BELUM: "outline",
 };

@@ -1,82 +1,70 @@
 // Rekap kehadiran per periode (FR-14, FR-16). Satu sumber perhitungan untuk laporan admin,
-// ekspor Excel, dan halaman orang tua, agar angkanya selalu sama.
+// ekspor Excel, halaman orang tua, wali kelas, dan Guru BK, agar angkanya selalu sama.
+// Aturan perhitungan ada di report-rules.ts.
 //
-// Aturan per siswa per sesi (sama dengan daftar hadir guru):
-//   ada catatan absensi           -> HADIR / TERLAMBAT (+ "tidak selesai" jika tanpa absen selesai)
-//   izin/sakit disetujui          -> IZIN / SAKIT
-//   sesi masih berjalan           -> BELUM (tidak dihitung sebagai alpa)
-//   selain itu                    -> ALPA
+// Rekap hanya menghitung sesi pelajaran (KBM). Sesi kegiatan sekolah (MD-09) dicatat terpisah
+// supaya rekap mata pelajaran tidak tercampur.
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { zonedParts, zonedToUtc } from "@/lib/time";
 import { isSessionOpen } from "./server";
+import {
+  addDays,
+  addToCounts,
+  emptyCounts,
+  finalize,
+  isCheckoutMissing,
+  leaveFor,
+  needsAttention,
+  statusFor,
+  sumCounts,
+  type AttentionThresholds,
+} from "./report-rules";
+import { eventAffects, sessionClasses, includesClass } from "./source";
 
-export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "ALPA" | "BELUM";
-
-export type ReportCounts = Record<Exclude<ReportStatus, "BELUM">, number> & {
-  /** Hadir/terlambat tetapi tidak absen selesai. Keterangan saja, tidak mengubah persentase. */
-  tidakSelesai: number;
-  /** Sesi yang sudah selesai (dasar persentase). */
-  total: number;
-  /** Persentase hadir + terlambat terhadap total, dibulatkan. `null` jika belum ada sesi. */
-  percent: number | null;
-};
-
-/** "YYYY-MM-DD" ditambah n hari. */
-export function addDays(date: string, days: number) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+export { addDays, parsePeriod } from "./report-rules";
+export type { ReportCounts, ReportStatus } from "./report-rules";
 
 /** Rentang tanggal lokal (inklusif) menjadi rentang UTC [start, end). */
 function utcRange(from: string, to: string) {
   return { start: zonedToUtc(from, "00:00", config.timezone), end: zonedToUtc(addDays(to, 1), "00:00", config.timezone) };
 }
 
-function emptyCounts(): ReportCounts {
-  return { HADIR: 0, TERLAMBAT: 0, IZIN: 0, SAKIT: 0, ALPA: 0, tidakSelesai: 0, total: 0, percent: null };
+/** Filter izin/sakit/dispensasi yang disetujui dan beririsan dengan periode. */
+function approvedLeaveWhere(studentIds: number[], from: string, to: string): Prisma.LeaveRequestWhereInput {
+  return {
+    studentId: { in: studentIds },
+    status: "APPROVED",
+    dateFrom: { lte: new Date(`${to}T00:00:00Z`) },
+    dateTo: { gte: new Date(`${from}T00:00:00Z`) },
+  };
 }
 
-function finalize(c: ReportCounts): ReportCounts {
-  c.total = c.HADIR + c.TERLAMBAT + c.IZIN + c.SAKIT + c.ALPA;
-  c.percent = c.total ? Math.round(((c.HADIR + c.TERLAMBAT) / c.total) * 100) : null;
-  return c;
-}
-
-type Leave = { studentId: number; type: "IZIN" | "SAKIT"; dateFrom: Date; dateTo: Date };
-
-function leaveFor(leaves: Leave[], studentId: number, sessionDate: string) {
-  const day = new Date(`${sessionDate}T00:00:00Z`).getTime();
-  return leaves.find((l) => l.studentId === studentId && l.dateFrom.getTime() <= day && l.dateTo.getTime() >= day);
-}
-
-function statusFor(
-  attendance: { status: "HADIR" | "TERLAMBAT" } | undefined,
-  leave: Leave | undefined,
-  sessionOpen: boolean,
-): ReportStatus {
-  if (attendance) return attendance.status;
-  if (leave) return leave.type;
-  return sessionOpen ? "BELUM" : "ALPA";
-}
-
-/** Rekap satu kelas: jumlah status per siswa dalam rentang tanggal. */
-export async function getClassReport(className: string, from: string, to: string) {
+/**
+ * Hitungan per siswa untuk sekumpulan kelas (`null` = semua kelas). Setiap siswa hanya dihitung
+ * terhadap sesi pelajaran kelasnya sendiri.
+ */
+async function buildClassRows(classNames: string[] | null, from: string, to: string) {
   const { start, end } = utcRange(from, to);
   const now = new Date();
+  const classFilter = classNames === null ? {} : { className: { in: classNames } };
 
   const [sessions, students] = await Promise.all([
     prisma.attendanceSession.findMany({
-      where: { schedule: { className }, openedAt: { gte: start, lt: end } },
+      where: {
+        scheduleId: { not: null },
+        ...(classNames && { schedule: { className: { in: classNames } } }),
+        openedAt: { gte: start, lt: end },
+      },
       orderBy: { openedAt: "asc" },
-      select: { id: true, openedAt: true, status: true, expiresAt: true },
+      select: { id: true, openedAt: true, status: true, expiresAt: true, schedule: { select: { className: true } } },
     }),
     prisma.student.findMany({
-      where: { className, user: { isActive: true } },
-      orderBy: { name: "asc" },
-      select: { id: true, nis: true, name: true },
+      where: { ...classFilter, user: { isActive: true } },
+      orderBy: [{ className: "asc" }, { name: "asc" }],
+      select: { id: true, nis: true, name: true, className: true },
     }),
   ]);
   const studentIds = students.map((s) => s.id);
@@ -84,39 +72,64 @@ export async function getClassReport(className: string, from: string, to: string
   const [attendances, leaves] = await Promise.all([
     prisma.attendance.findMany({
       where: { sessionId: { in: sessions.map((s) => s.id) }, studentId: { in: studentIds } },
-      select: { sessionId: true, studentId: true, status: true, checkOutAt: true },
+      select: { sessionId: true, studentId: true, status: true, checkOutAt: true, method: true },
     }),
     prisma.leaveRequest.findMany({
-      where: { studentId: { in: studentIds }, status: "APPROVED", dateFrom: { lte: new Date(`${to}T00:00:00Z`) }, dateTo: { gte: new Date(`${from}T00:00:00Z`) } },
+      where: approvedLeaveWhere(studentIds, from, to),
       select: { studentId: true, type: true, dateFrom: true, dateTo: true },
     }),
   ]);
   const attendanceByKey = new Map(attendances.map((a) => [`${a.sessionId}:${a.studentId}`, a]));
 
+  const sessionsByClass = new Map<string, { id: number; date: string; open: boolean }[]>();
+  for (const s of sessions) {
+    const list = sessionsByClass.get(s.schedule!.className) ?? [];
+    list.push({ id: s.id, date: zonedParts(s.openedAt, config.timezone).date, open: isSessionOpen(s, now) });
+    sessionsByClass.set(s.schedule!.className, list);
+  }
+
   const rows = students.map((student) => {
     const counts = emptyCounts();
-    for (const session of sessions) {
-      const date = zonedParts(session.openedAt, config.timezone).date;
+    for (const session of sessionsByClass.get(student.className) ?? []) {
       const attendance = attendanceByKey.get(`${session.id}:${student.id}`);
-      const open = isSessionOpen(session, now);
-      const status = statusFor(attendance, leaveFor(leaves, student.id, date), open);
-      if (status !== "BELUM") counts[status]++;
-      if (attendance && !attendance.checkOutAt && !open) counts.tidakSelesai++;
+      const status = statusFor(attendance, leaveFor(leaves, student.id, session.date), session.open);
+      addToCounts(counts, status, attendance, session.open);
     }
     return { ...student, counts: finalize(counts) };
   });
 
-  const totals = finalize(
-    rows.reduce((acc, r) => {
-      for (const k of ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "ALPA", "tidakSelesai"] as const) acc[k] += r.counts[k];
-      return acc;
-    }, emptyCounts()),
-  );
-
-  return { className, from, to, sessionCount: sessions.length, rows, totals };
+  return { rows, sessionCount: sessions.length, sessionsByClass };
 }
 
-/** Riwayat satu siswa per sesi dalam rentang tanggal (untuk orang tua dan detail laporan). */
+/** Rekap satu kelas: jumlah status per siswa dalam rentang tanggal. */
+export async function getClassReport(className: string, from: string, to: string) {
+  const { rows, sessionCount } = await buildClassRows([className], from, to);
+  return { className, from, to, sessionCount, rows, totals: sumCounts(rows.map((r) => r.counts)) };
+}
+
+/**
+ * MD-08: siswa yang alpa atau terlambat mencapai batas dalam periode, diurutkan dari yang
+ * paling banyak alpa. `classNames = null` untuk semua kelas.
+ */
+export async function getAttentionList(classNames: string[] | null, from: string, to: string, thresholds: AttentionThresholds) {
+  const { rows } = await buildClassRows(classNames, from, to);
+  return rows
+    .map((r) => ({ ...r, reasons: needsAttention(r.counts, thresholds) }))
+    .filter((r) => r.reasons.length > 0)
+    .sort((a, b) => b.counts.ALPA - a.counts.ALPA || b.counts.TERLAMBAT - a.counts.TERLAMBAT || a.name.localeCompare(b.name));
+}
+
+/** Kegiatan dan hari libur pada kalender sekolah yang beririsan dengan periode (MD-07). */
+export async function getCalendarEvents(from: string, to: string, className?: string) {
+  const events = await prisma.schoolEvent.findMany({
+    where: { dateFrom: { lte: new Date(`${to}T00:00:00Z`) }, dateTo: { gte: new Date(`${from}T00:00:00Z`) } },
+    orderBy: [{ dateFrom: "desc" }, { id: "desc" }],
+    select: { id: true, name: true, type: true, dateFrom: true, dateTo: true, classNames: true },
+  });
+  return className ? events.filter((e) => eventAffects(e, className)) : events;
+}
+
+/** Riwayat satu siswa per sesi dalam rentang tanggal (untuk orang tua, wali kelas, BK, dan detail laporan). */
 export async function getStudentReport(studentId: number, from: string, to: string) {
   const { start, end } = utcRange(from, to);
   const now = new Date();
@@ -127,56 +140,66 @@ export async function getStudentReport(studentId: number, from: string, to: stri
   });
   if (!student) return null;
 
+  const sessionInclude = {
+    schedule: { select: { subject: true, className: true, startTime: true, endTime: true } },
+    event: { select: { name: true, classNames: true, startTime: true, endTime: true } },
+    teacher: { select: { name: true } },
+    attendances: {
+      where: { studentId },
+      select: { status: true, checkInAt: true, checkOutAt: true, method: true, manualReason: true },
+    },
+  } satisfies Prisma.AttendanceSessionInclude;
+
   // Sesi kelas siswa saat ini, ditambah sesi lain yang memang ia hadiri (misalnya sebelum pindah kelas).
-  const [sessions, leaves] = await Promise.all([
+  const [sessions, eventSessions, leaves, calendar] = await Promise.all([
     prisma.attendanceSession.findMany({
       where: {
         openedAt: { gte: start, lt: end },
+        scheduleId: { not: null },
         OR: [{ schedule: { className: student.className } }, { attendances: { some: { studentId } } }],
       },
       orderBy: { openedAt: "desc" },
-      include: {
-        schedule: { select: { subject: true, className: true } },
-        teacher: { select: { name: true } },
-        attendances: { where: { studentId }, select: { status: true, checkInAt: true, checkOutAt: true } },
-      },
+      include: sessionInclude,
+    }),
+    prisma.attendanceSession.findMany({
+      where: { openedAt: { gte: start, lt: end }, eventId: { not: null } },
+      orderBy: { openedAt: "desc" },
+      include: sessionInclude,
     }),
     prisma.leaveRequest.findMany({
       where: { studentId, dateFrom: { lte: new Date(`${to}T00:00:00Z`) }, dateTo: { gte: new Date(`${from}T00:00:00Z`) } },
       orderBy: { dateFrom: "desc" },
     }),
+    getCalendarEvents(from, to, student.className),
   ]);
   const approved = leaves.filter((l) => l.status === "APPROVED");
 
-  const counts = emptyCounts();
-  const items = sessions.map((s) => {
+  const toItem = (s: (typeof sessions)[number], counts: ReturnType<typeof emptyCounts>) => {
     const attendance = s.attendances[0];
     const open = isSessionOpen(s, now);
     const status = statusFor(attendance, leaveFor(approved, studentId, zonedParts(s.openedAt, config.timezone).date), open);
-    if (status !== "BELUM") counts[status]++;
-    const checkoutMissing = !!attendance && !attendance.checkOutAt && !open;
-    if (checkoutMissing) counts.tidakSelesai++;
+    addToCounts(counts, status, attendance, open);
     return {
       sessionId: s.id,
+      kind: s.event ? ("KEGIATAN" as const) : ("KBM" as const),
       openedAt: s.openedAt,
-      subject: s.schedule.subject,
+      subject: s.schedule?.subject ?? s.event?.name ?? "-",
       teacherName: s.teacher.name,
       status,
       checkInAt: attendance?.checkInAt ?? null,
       checkOutAt: attendance?.checkOutAt ?? null,
-      checkoutMissing,
+      checkoutMissing: isCheckoutMissing(attendance, open),
+      manualReason: attendance?.method === "MANUAL" ? attendance.manualReason : null,
     };
-  });
+  };
 
-  return { student, from, to, items, leaves, counts: finalize(counts) };
-}
+  const counts = emptyCounts();
+  const items = sessions.map((s) => toItem(s, counts));
+  // Kehadiran kegiatan sekolah dicatat terpisah dan tidak memengaruhi rekap KBM.
+  const eventCounts = emptyCounts();
+  const eventItems = eventSessions
+    .filter((s) => s.attendances.length > 0 || includesClass(sessionClasses(s), student.className))
+    .map((s) => toItem(s, eventCounts));
 
-/** Membaca filter tanggal dari URL; default awal bulan ini sampai hari ini. Maksimal 1 tahun. */
-export function parsePeriod(dari: unknown, sampai: unknown, today: string) {
-  const valid = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-  let from = valid(dari) ? dari : `${today.slice(0, 7)}-01`;
-  let to = valid(sampai) ? sampai : today;
-  if (from > to) [from, to] = [to, from];
-  if (from < addDays(to, -366)) from = addDays(to, -366);
-  return { from, to };
+  return { student, from, to, items, eventItems, leaves, calendar, counts: finalize(counts), eventCounts: finalize(eventCounts) };
 }

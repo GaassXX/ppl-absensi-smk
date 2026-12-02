@@ -3,11 +3,13 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isSessionOpen, todayRange } from "./server";
+import { classLabel, sessionClasses, sessionTitle } from "./source";
 
 export type SessionOverview = {
   id: number;
   subject: string;
   className: string;
+  isEvent: boolean;
   teacherName: string;
   openedAt: Date;
   expiresAt: Date;
@@ -17,7 +19,7 @@ export type SessionOverview = {
   terlambat: number;
   /** Sudah absen selesai. */
   sudahSelesai: number;
-  /** Hadir tetapi tidak absen selesai sampai sesi berakhir. */
+  /** Hadir lewat QR tetapi tidak absen selesai sampai sesi berakhir. */
   tidakSelesai: number;
 };
 
@@ -30,35 +32,38 @@ export async function getTodayOverview(where: Prisma.AttendanceSessionWhereInput
     where: { ...where, openedAt: { gte: start, lt: end } },
     orderBy: { openedAt: "desc" },
     include: {
-      schedule: { select: { subject: true, className: true } },
+      schedule: true,
+      event: true,
       teacher: { select: { name: true } },
-      attendances: { select: { status: true, checkOutAt: true } },
+      attendances: { select: { status: true, checkOutAt: true, method: true } },
     },
   });
 
-  const classNames = [...new Set(sessions.map((s) => s.schedule.className))];
   const classCounts = await prisma.student.groupBy({
     by: ["className"],
-    where: { className: { in: classNames }, user: { isActive: true } },
+    where: { user: { isActive: true } },
     _count: { _all: true },
   });
   const studentsInClass = new Map(classCounts.map((c) => [c.className, c._count._all]));
+  const allStudents = classCounts.reduce((n, c) => n + c._count._all, 0);
 
   const overview: SessionOverview[] = sessions.map((s) => {
     const open = isSessionOpen(s, now);
+    const classes = sessionClasses(s);
     return {
       id: s.id,
-      subject: s.schedule.subject,
-      className: s.schedule.className,
+      subject: sessionTitle(s),
+      className: classLabel(classes),
+      isEvent: !!s.event,
       teacherName: s.teacher.name,
       openedAt: s.openedAt,
       expiresAt: s.expiresAt,
       open,
-      totalStudents: studentsInClass.get(s.schedule.className) ?? 0,
+      totalStudents: classes === null ? allStudents : classes.reduce((n, c) => n + (studentsInClass.get(c) ?? 0), 0),
       hadir: s.attendances.filter((a) => a.status === "HADIR").length,
       terlambat: s.attendances.filter((a) => a.status === "TERLAMBAT").length,
       sudahSelesai: s.attendances.filter((a) => a.checkOutAt).length,
-      tidakSelesai: open ? 0 : s.attendances.filter((a) => !a.checkOutAt).length,
+      tidakSelesai: open ? 0 : s.attendances.filter((a) => a.method === "QR" && !a.checkOutAt).length,
     };
   });
 
@@ -77,4 +82,3 @@ export async function getTodayOverview(where: Prisma.AttendanceSessionWhereInput
     },
   };
 }
-

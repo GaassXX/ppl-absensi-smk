@@ -1,0 +1,61 @@
+Hasil Testing Guru 
+3.1 Beranda
+3.1.1 Berhasil
+3.1.2 Berhasil
+3.1.3 status hadir tidak muncul padahal murid sudah absen sebelum batas absen di 21:30 selesai yang muncul malah status terlambat padahal absennya dilakukan di 21:27, tetapi di keadaan lain murid berhasil hadir yang dimana rentang waktunya lebih lama dari yang sebelumnya yaitu absen selesai di jam 23:00 dan murid absen di 21.57.
+3.1.4 Berhasil
+
+Kendala
+- Belum ada fitur menambahkan dokumen/foto untuk izin atau sakit
+- Ketika membuka 2 tab dengan akun yang sama lalu salah satunya logout dan tab yang lainnya melakukan logout setelahnya muncul error 
+## Error Type
+Runtime Error
+
+## Error Message
+An unexpected response was received from the server.
+
+
+    at form (<anonymous>:null:null)
+    at UserMenu (src/components/layout/user-menu.tsx:16:7)
+    at MobileShell (src/components/layout/mobile-shell.tsx:26:9)
+    at Guard (src/app/guru/layout.tsx:18:5)
+    at GuruLayout (src/app/guru/layout.tsx:9:7)
+
+## Code Frame
+  14 |         {!compact && <p className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</p>}
+  15 |       </div>
+> 16 |       <form action={logout}>
+     |       ^
+  17 |         <Button type="submit" variant="ghost" size="sm" aria-label="Keluar" className="text-muted-foreground">
+  18 |           <LogOut aria-hidden />
+  19 |           <span className="hidden sm:inline">Keluar</span>
+
+Next.js version: 16.4.5 (Turbopack)
+
+
+3.2 Sesi Absensi
+3.2.1 Berhasil
+3.2.2 Berhasil
+3.2.3 Berhasil
+3.2.4 Berhasil
+3.2.5 Berhasil
+3.2.6
+3.2.7 
+3.2.8 Berhasil
+3.2.9 Berhasil
+Keanehan
+- Izin seorang murid di matkul yang diajar guru tidak muncul di beranda maupun page izin padahal itu adalah guru yang sedang mengajar dan malah muncul di guru wali kelasnya yang dimana tidak mengajar matkul tersebut
+
+3.3 Dispensasi
+3.3.1 Berhasil
+3.3.2 Berhasil
+3.3.3 Berhasil
+Keanehan
+- Ketika membuat dispensasi guru yang bukan walikelas anak murid tertentu tetap bisa membuat surat dispensasi
+
+3.4 Wali Kelas
+3.4.1 Berhasil
+3.4.2 tidak terjadi perubahan padahal sudah mengganti kelas lewat alamat url
+3.4.3 Berhasil
+3.4.4 Berhasil tapi masih membingungkan untuk tampilannya (baca poin keanehan di sesi absensi)
+3.4.5 Berhasil tapi ada keanehan

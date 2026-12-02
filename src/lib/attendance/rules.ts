@@ -81,3 +81,16 @@ export function attendancePhase(
   if (now <= window.closesAt) return "CHECKOUT";
   return "CLOSED";
 }
+
+/**
+ * MD-01: absen manual oleh guru hanya boleh pada hari yang sama dengan sesi (tanggal lokal sekolah),
+ * baik selama sesi masih aktif maupun setelah ditutup. Setelah lewat hari itu, data dianggap final.
+ */
+export function canRecordManual(sessionDate: string, today: string) {
+  return sessionDate === today;
+}
+
+/** MD-07: jadwal biasa tidak boleh dibuka pada hari libur yang berlaku untuk kelasnya. */
+export function holidayFor<T extends { type: string; classNames: string[] }>(events: T[], className: string): T | undefined {
+  return events.find((e) => e.type === "LIBUR" && (e.classNames.length === 0 || e.classNames.includes(className)));
+}

@@ -32,12 +32,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       teacher: { select: { name: true } },
       student: { select: { name: true } },
       parent: { select: { name: true } },
+      counselor: { select: { name: true } },
     },
   });
   if (!user || !user.isActive) return null;
 
   const name =
-    user.admin?.name ?? user.teacher?.name ?? user.student?.name ?? user.parent?.name ?? user.username;
+    user.admin?.name ??
+    user.teacher?.name ??
+    user.student?.name ??
+    user.parent?.name ??
+    user.counselor?.name ??
+    user.username;
 
   // Peran diambil dari database, bukan dari token, agar perubahan peran langsung berlaku.
   return { id: user.id, username: user.username, role: user.role, name };

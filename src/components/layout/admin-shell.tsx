@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import type { CurrentUser } from "@/lib/dal";
+import { ROLE_LABEL } from "@/lib/roles";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
-/** Layout Admin/TU: sidebar di layar lebar, menu geser horizontal di HP. */
+/** Layout Admin/TU dan Guru BK: sidebar di layar lebar, menu geser horizontal di HP. */
 export function AdminShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1">
@@ -22,8 +23,8 @@ export function AdminShell({ user, children }: { user: CurrentUser; children: Re
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex flex-col gap-3 border-b bg-background/85 px-4 py-3 backdrop-blur-md md:px-8">
           <div className="flex items-center justify-between gap-4">
-            <Brand className="md:hidden" subtitle="Admin TU" />
-            <p className="hidden text-sm text-muted-foreground md:block">Panel Admin TU</p>
+            <Brand className="md:hidden" subtitle={ROLE_LABEL[user.role]} />
+            <p className="hidden text-sm text-muted-foreground md:block">Panel {ROLE_LABEL[user.role]}</p>
             <UserMenu user={user} />
           </div>
           <div className="-mx-4 px-4 md:hidden">
