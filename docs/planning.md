@@ -146,6 +146,10 @@ Rincian analisis dan alasan setiap usulan ada di `docs/masukan-dosen.md`. Dikerj
 
 **Definition of Done:** semua skenario di `docs/testing/testing-masukan-dosen.md` lulus, termasuk `e2e/15-masukan-dosen.spec.ts`; tes lama tetap lulus; migrasi `masukan_dosen` sudah diumumkan ke tim.
 
+### Perbaikan Hasil Uji (Desember 2026)
+
+Tiket perbaikan dari hasil `docs/testing/panduan-uji-semua-fitur.md` (PU-01 sampai PU-18), dibagi dalam 4 iterasi, beserta keputusan yang perlu disepakati (D-01 sampai D-05). Papan tiket dan rinciannya ada di `docs/iterasi-perbaikan-hasil-uji.md`. Status dan PIC diperbarui di dokumen itu, bukan di sini.
+
 ### Sprint 4 (usulan): Aplikasi Mobile Siswa dan Orang Tua
 
 > **Status: draf untuk didiskusikan tim dan dikonfirmasi ke dosen.** Aplikasi mobile native saat ini tercatat di luar lingkup dan NFR-08 menyebut berbasis web, sehingga SRS perlu direvisi jika usulan ini disetujui.

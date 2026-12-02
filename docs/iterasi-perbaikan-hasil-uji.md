@@ -1,0 +1,273 @@
+# Iterasi Perbaikan Hasil Uji
+
+> **Status: backlog, belum dikerjakan.** Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
+
+Dokumen ini berisi tiket perbaikan dari hasil uji tim. Sumbernya ada lima:
+
+| Sumber | Bagian yang diuji |
+|---|---|
+| `docs/testing/testing-1-login-keamanan.txt` | 1. Login dan Keamanan |
+| `docs/testing/TcAdminTu.txt` | 2. Admin TU, ditambah 3 catatan bug di awal file |
+| `docs/testing/Hasil Testing Guru.txt` | 3. Guru |
+| `docs/testing/testing siswa.txt` | 4. Siswa |
+| `docs/testing/panduan-uji-semua-fitur.md` bagian 8 | Masalah yang sudah diketahui sebelum pengujian |
+
+Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 masalah konsistensi angka izin, beberapa saran UI/UX, dan 4 hal yang perlu diputuskan tim. Bagian 5 (Orang Tua) sampai 8 (Angka Widget) belum diuji.
+
+## 1. Cara Memakai
+
+- Satu tiket dikerjakan di satu branch, misalnya `fix/pu-01-logout-tab-lain` atau `feat/pu-13-ganti-password`. Sebut ID tiket di judul Pull Request.
+- Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah di-merge.
+- Jenis: **Bug** (perilaku salah), **UX** (perilaku benar tetapi membingungkan), **Fitur** (kemampuan baru), **Dok** (dokumen), **Uji** (pengujian yang belum jalan).
+- Prioritas: **M** Must, **S** Should, **C** Could. Artinya sama dengan di `docs/planning.md`.
+- Tiket yang bergantung pada keputusan (D-xx) jangan dikerjakan sebelum keputusannya disepakati.
+- Setiap tiket punya **Uji ulang**: butir di panduan uji yang harus dijalankan lagi setelah perbaikan. Jalankan oleh orang selain pembuatnya.
+
+## 2. Papan Tiket
+
+| ID | Judul | Jenis | Prioritas | Iterasi | Bergantung | PIC | Status |
+|---|---|---|---|---|---|---|---|
+| PU-01 | Error saat Keluar atau menekan tombol setelah sesi berubah di tab lain | Bug | M | 1 | | | [ ] |
+| PU-02 | Login macet di "Memproses..." saat berganti akun | Bug | M | 1 | | | [ ] |
+| PU-03 | Ikon mata untuk melihat password | UX | S | 1 | | | [ ] |
+| PU-04 | Tampilkan jam batas tepat waktu, bukan hanya "5 menit" | UX | S | 1 | | | [ ] |
+| PU-05 | Pesan jika `?kelas=` bukan kelas wali | UX | C | 1 | | | [ ] |
+| PU-06 | Rapikan panduan uji sesuai temuan | Dok | S | 1 | | | [ ] |
+| PU-07 | Angka Izin/Sakit di dashboard admin dan beranda guru | Bug | M | 2 | | | [ ] |
+| PU-08 | Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui | Bug | M | 2 | | | [ ] |
+| PU-09 | Riwayat siswa menghitung pengajuan, bukan sesi | Bug | S | 2 | | | [ ] |
+| PU-10 | Izin yang masih menunggu terhitung Alpa di laporan | Bug | S | 2 | D-04 | | [ ] |
+| PU-11 | Izin di hari tanpa sesi tampil 0 | Bug | S | 2 | D-04 | | [ ] |
+| PU-12 | Ganti password sendiri | Fitur | S | 3 | | | [ ] |
+| PU-13 | Input jam jadwal yang lebih mudah | UX | S | 3 | | | [ ] |
+| PU-14 | Impor siswa lebih mudah (per kelas, template, password awal) | Fitur | S | 3 | D-02, PU-12 | | [ ] |
+| PU-15 | Aturan pembuat dispensasi | UX | S | 3 | D-01 | | [ ] |
+| PU-16 | Lampiran foto surat untuk izin/sakit | Fitur | C | 4 | D-05 | | [ ] |
+| PU-17 | Kelola data kelas | Fitur | C | 4 | D-03 | | [ ] |
+| PU-18 | Jalankan butir uji yang belum diuji | Uji | M | 1 | | | [ ] |
+
+## 3. Iterasi
+
+| Iterasi | Isi | Tujuan |
+|---|---|---|
+| 1 | PU-01 sampai PU-06, PU-18 | Bug login/logout beres, penjelasan di layar tidak membingungkan, semua bagian panduan sudah diuji |
+| 2 | PU-07 sampai PU-11 | Angka izin sama di semua halaman (bagian 8 panduan uji lulus) |
+| 3 | PU-12 sampai PU-15 | Saran penguji yang ukurannya sedang |
+| 4 | PU-16, PU-17 | Perubahan besar dengan migrasi. Masuk sprint terpisah |
+
+Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Dengan begitu, iterasi 2 sampai 4 tidak tertahan.
+
+## 4. Rincian Tiket
+
+### Iterasi 1: Bug dan Perbaikan Cepat
+
+#### PU-01 Error saat Keluar atau menekan tombol setelah sesi berubah di tab lain (Bug, M)
+
+- **Sumber:** `Hasil Testing Guru.txt`, bagian Kendala.
+- **Yang terjadi:** buka dua tab dengan akun yang sama. Tab A klik **Keluar**. Lalu tab B klik **Keluar**, dan muncul *Runtime Error: An unexpected response was received from the server*.
+- **Penyebab (sudah dicek):** tombol Keluar adalah server action, yang dikirim sebagai POST ke halaman yang sedang dibuka (`/guru`). Proxy di `src/proxy.ts` tidak menemukan cookie sesi, lalu mengalihkan request ke `/login`. Akibatnya Next.js menerima halaman HTML biasa, padahal yang ditunggu adalah balasan server action.
+- **Dampak lebih luas:** semua tombol server action kena masalah yang sama. Contohnya:
+  - Siswa membiarkan halaman terbuka sampai sesinya habis setelah 8 jam, lalu menekan tombol.
+  - Tab lain sudah login dengan peran berbeda, sehingga proxy mengalihkan ke beranda peran itu.
+- **Usulan:** proxy tidak mengalihkan request server action (request dengan header `next-action`). Pemeriksaan sesi untuk action sudah dilakukan `requireRole` di `src/lib/dal.ts`, dan `redirect()` di dalam action ditangani Next.js dengan benar. Logout sendiri tetap aman tanpa sesi.
+- **Selesai jika:**
+  - Skenario dua tab di atas berakhir di `/login` tanpa error.
+  - Tab B (guru) menekan tombol aksi setelah tab A login sebagai siswa, dan diarahkan ke `/siswa` tanpa error.
+  - Ada tes E2E untuk skenario dua tab.
+- **Uji ulang:** 1.6, 1.7, 2.5.1.
+
+#### PU-02 Login macet di "Memproses..." saat berganti akun (Bug, M)
+
+- **Sumber:** `testing-1-login-keamanan.txt` butir 1.4.
+- **Yang terjadi:** saat berganti-ganti akun di browser yang sama, tombol Masuk berhenti di "Memproses..." tanpa efek apa pun. Penguji melampirkan pesan *Error Type: Instant* di route `/guru`.
+- **Yang sudah diketahui:**
+  - Pesan "Instant" adalah peringatan validasi `cacheComponents` yang hanya muncul di mode dev (lihat `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/instant.md`). Peringatan ini muncul sebagai overlay, tetapi belum tentu penyebab login macet.
+  - Langkah persis untuk mereproduksi belum diketahui.
+- **Langkah:**
+  1. Tanyakan ke penguji langkahnya: apakah logout dulu, atau langsung membuka `/login` saat masih login? Akun apa saja, dan berapa tab?
+  2. Coba reproduksi di `npm run dev` **dan** `npm run build && npm run start`. Jika hanya terjadi di dev, kemungkinan besar penyebabnya overlay peringatan.
+  3. Hilangkan peringatan "Instant" di layout peran (`/guru`, `/admin`, dan lainnya) dengan `<Suspense>` yang tepat. Alternatifnya, beri `export const instant = false` pada layout yang memang harus memeriksa sesi.
+  4. Jika ternyata berkaitan dengan proxy, gabungkan perbaikannya dengan PU-01.
+- **Selesai jika:** berganti akun 5 kali berturut-turut (admin, guru, siswa, ortu, bk) di satu browser selalu berhasil, dan tidak ada overlay "Instant" di mode dev.
+- **Uji ulang:** 1.4, 1.6.
+
+#### PU-03 Ikon mata untuk melihat password (UX, S)
+
+- **Sumber:** `TcAdminTu.txt` catatan bug nomor 3.
+- **Usulan:** buat satu komponen input password dengan tombol mata (tampilkan/sembunyikan), lalu pakai di:
+  - halaman login (`src/app/login/login-form.tsx`);
+  - form tambah/ubah password siswa, guru, orang tua, dan Guru BK;
+  - form impor CSV;
+  - form ganti password (PU-12).
+- **Selesai jika:** tombolnya punya `aria-label` yang berganti ("Tampilkan password" / "Sembunyikan password"), bisa dipakai dengan keyboard, dan tidak mengganggu isi otomatis password manager.
+- **Uji ulang:** 1.1 sampai 1.4.
+
+#### PU-04 Tampilkan jam batas tepat waktu (UX, S)
+
+- **Sumber:** `Hasil Testing Guru.txt` butir 3.1.3.
+- **Yang terjadi:** penguji mengira siswa yang absen pukul 21.27 seharusnya Hadir, karena absen selesai baru berakhir pukul 21.30. Aturan sebenarnya: Terlambat jika absen masuk **lebih dari 5 menit setelah sesi dibuka** (`config.lateAfterMinutes`). Perilaku sistem sudah benar, tetapi layar tidak menyebut jam batasnya.
+- **Usulan:**
+  - Halaman sesi guru (`src/app/guru/sesi/[id]/page.tsx`): ganti kalimat "lebih dari 5 menit setelah sesi dibuka" dengan jam pasti, misalnya "Tepat waktu sampai pukul 21.05". Lakukan hal yang sama di halaman sesi admin.
+  - Beranda siswa: saat sesi aktif dan siswa belum absen, tampilkan "Absen sebelum pukul 21.05 agar tidak terlambat".
+  - Siswa yang berstatus Terlambat melihat "Sesi dibuka 21.00, batas tepat waktu 21.05".
+- **Selesai jika:** jam batas tampil di halaman sesi guru, halaman sesi admin, dan beranda siswa, dan nilainya cocok dengan status yang tercatat.
+- **Uji ulang:** 3.1.3, 3.1.4, 4.2.1, 4.2.2.
+
+#### PU-05 Pesan jika `?kelas=` bukan kelas wali (UX, C)
+
+- **Sumber:** `Hasil Testing Guru.txt` butir 3.4.2.
+- **Yang terjadi:** penguji mengganti `?kelas=` di alamat `/guru/kelas`, dan halaman diam-diam tetap menampilkan kelas walinya sendiri (`src/app/guru/kelas/page.tsx`). Tidak ada data yang bocor. Halaman riwayat siswa kelas lain (`/guru/kelas/siswa/[id]`) juga sudah benar menolak.
+- **Usulan:** jika `kelas` diisi tetapi bukan kelas wali, tampilkan pemberitahuan "Anda bukan wali kelas X. Ditampilkan kelas Y." Alternatifnya, tampilkan "Halaman tidak ditemukan" agar sama dengan halaman riwayat siswa.
+- **Uji ulang:** 3.4.2 (dengan kalimat baru dari PU-06).
+
+#### PU-06 Rapikan panduan uji sesuai temuan (Dok, S)
+
+- **Sumber:** semua file hasil uji.
+- **Isi:**
+  - Butir 3.4.2: tulis alamat yang harus diubah dengan jelas, misalnya "buka `/guru/kelas/siswa/<id>` untuk siswa kelas XI RPL 2", dan pisahkan dari uji `?kelas=`.
+  - Bagian "Aturan penting": tambahkan contoh perhitungan terlambat, misalnya "sesi dibuka 07.00, absen 07.06 = Terlambat", supaya tidak tertukar dengan jam absen selesai.
+  - Kotak "Masalah yang sudah diketahui" di bagian 8: kalimat "Di daftar hadir ia masuk 'Belum absen'" sudah tidak sesuai. Daftar hadir sekarang menampilkan badge **Izin menunggu** (`src/lib/attendance/roster.ts`). Cek ulang, lalu perbarui kotak itu setiap kali tiket iterasi 2 selesai.
+  - Tambah butir uji untuk fitur baru dari tiket ini: ikon mata, ganti password, dan lainnya.
+  - Pindahkan file `.txt` hasil uji ke subfolder, misalnya `docs/testing/hasil/2026-12-03/`, supaya hasil putaran berikutnya tidak bercampur.
+
+#### PU-18 Jalankan butir uji yang belum diuji (Uji, M)
+
+Butir berikut masih kosong di file hasil uji:
+
+| Butir | Isi | PIC | Status |
+|---|---|---|---|
+| 2.1.6 | Admin absen manual dari daftar hadir dashboard | | [ ] |
+| 3.2.6 | Guru membuka sesi lagi setelah ditutup | | [ ] |
+| 3.2.7 | Daftar hadir sesi kemarin tanpa tombol Absen manual | | [ ] |
+| 5.1 sampai 5.4 | Orang Tua | | [ ] |
+| 6.1 sampai 6.8 | Guru BK | | [ ] |
+| 7.1 sampai 7.8 | HP sungguhan (Android dan iPhone) | | [ ] |
+| 8.1 sampai 8.9 | Cek angka widget cocok dengan data | | [ ] |
+
+Klarifikasi ke penguji:
+- `TcAdminTu.txt` 2.6.1 menulis "jam jadwal pelajaran tidak bisa bentrok berlaku ke semua guru". Apakah ini hanya keterangan bahwa uji lolos, atau ada perilaku yang dianggap salah?
+- `Hasil Testing Guru.txt` 3.4.4 menulis "masih membingungkan untuk tampilannya". Bagian layar mana yang membingungkan? Dugaan sementara: guru mapel tidak melihat izin siswa di beranda (lihat PU-07).
+
+### Iterasi 2: Konsistensi Angka Izin
+
+Kelima tiket ini berasal dari kotak "Masalah yang sudah diketahui" di bagian 8 panduan uji, ditambah temuan penguji guru di bagian 3.2 ("izin seorang murid tidak muncul di guru yang sedang mengajar"). Iterasi ini selesai jika semua butir 8.1 sampai 8.9 lulus.
+
+Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attendance/report-rules.ts`. Perbaiki di tempat itu, lalu pakai ulang di halaman lain, supaya angkanya tidak dihitung dengan cara yang berbeda-beda.
+
+#### PU-07 Angka Izin/Sakit di dashboard admin dan beranda guru (Bug, M)
+
+- **Sumber:** panduan uji 8.2. `Hasil Testing Guru.txt` bagian 3.2 Keanehan, 3.4.4, dan 3.4.5.
+- **Yang terjadi:**
+  - Dashboard admin dan kartu jadwal di beranda guru belum punya angka Izin/Sakit. Siswa yang izin ikut dihitung di "x/y hadir" seolah tidak hadir.
+  - Guru mapel tidak tahu ada siswa yang izin di pelajarannya, kecuali membuka daftar hadir. Persetujuan izin memang tugas wali kelas (lihat `docs/masukan-dosen.md` bagian 3.4), tetapi guru mapel tetap perlu melihat siapa yang izin.
+- **Usulan:**
+  - Tambah angka "Izin/Sakit" dan "Izin menunggu" di dashboard admin dan di kartu jadwal guru. Hitung dari ringkasan roster yang sama (`summary.izin`, `MENUNGGU_IZIN`).
+  - Siswa yang izin dikeluarkan dari penyebut "x/y hadir", atau ditampilkan terpisah ("20/30 hadir · 2 izin").
+  - Di beranda guru yang bukan wali kelas, tambahkan satu kalimat bahwa izin dikonfirmasi wali kelas, beserta nama wali kelasnya.
+- **Uji ulang:** 8.1, 8.2, 3.1.4, 3.4.4.
+
+#### PU-08 Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui (Bug, M)
+
+- **Sumber:** panduan uji 8.7.
+- **Penyebab (sudah dicek):** `src/app/siswa/page.tsx` baris 108 dan 143 selalu memakai `<AttendanceBadge status="BELUM" ended />` untuk pelajaran tanpa catatan absen, tanpa melihat izin.
+- **Usulan:** ambil izin/sakit/dispensasi siswa untuk hari itu, lalu tampilkan badge Izin, Sakit, Dispensasi, atau Izin menunggu. Pakai urutan prioritas yang sama dengan `roster.ts`: catatan hadir lebih kuat daripada izin.
+- **Uji ulang:** 8.7, 4.1.2, 4.3.3.
+
+#### PU-09 Riwayat siswa menghitung pengajuan, bukan sesi (Bug, S)
+
+- **Sumber:** panduan uji 8.8.
+- **Penyebab (sudah dicek):** `src/app/siswa/riwayat/page.tsx` baris 78 menghitung jumlah **baris pengajuan** yang disetujui. Laporan admin, Kelas Saya, BK, dan halaman orang tua menghitung jumlah **sesi**. Satu pengajuan sakit 3 hari tercatat "1" di riwayat siswa, tetapi bisa tercatat "12" di laporan.
+- **Usulan:** pakai `getStudentReport` (yang sudah dipakai wali kelas dan orang tua) untuk ringkasan riwayat siswa. Daftar pengajuan tetap ditampilkan terpisah. Satuannya mengikuti keputusan D-04.
+- **Uji ulang:** 8.8, 4.3.1.
+
+#### PU-10 Izin yang masih menunggu terhitung Alpa di laporan (Bug, S)
+
+- **Sumber:** panduan uji bagian 8, kotak masalah yang sudah diketahui.
+- **Yang terjadi:** daftar hadir sudah menampilkan "Izin menunggu", tetapi laporan, Kelas Saya, BK, dan Excel menghitungnya sebagai **Alpa** sampai izin disetujui. Siswa bisa ikut masuk daftar "Perlu Perhatian" BK hanya karena wali kelas belum sempat mengonfirmasi.
+- **Usulan (perlu D-04):** tambah kolom "Menunggu" di laporan dan Excel. Izin yang menunggu tidak dihitung Alpa dan tidak dihitung untuk daftar BK. Jika izin ditolak, sesi itu menjadi Alpa.
+- **Uji ulang:** 8.3 sampai 8.5, 6.1.
+
+#### PU-11 Izin di hari tanpa sesi tampil 0 (Bug, S)
+
+- **Sumber:** panduan uji bagian 8, kotak masalah yang sudah diketahui.
+- **Yang terjadi:** izin hanya terhitung jika pada tanggal itu ada sesi yang dibuka. Siswa yang sakit di hari guru lupa membuka sesi tampil 0 sakit.
+- **Usulan (perlu D-04):** jika tim memilih hitungan per hari (sesuai rapor, PS-01 di `docs/analisis-perbedaan-sistem.md`), tambah kolom "Hari izin/sakit" yang dihitung dari tanggal pengajuan dan kalender sekolah (dikurangi hari libur). Hitungan per sesi tetap dipakai untuk Kehadiran %.
+- **Uji ulang:** 8.3 sampai 8.6, 5.2.
+
+### Iterasi 3: Saran Penguji Ukuran Sedang
+
+#### PU-12 Ganti password sendiri (Fitur, S)
+
+- **Sumber:** `testing siswa.txt` bagian revisi nomor 1.
+- **Usulan:**
+  - Satu halaman untuk semua peran, misalnya `/akun`, dengan tautan dari menu pengguna (`src/components/layout/user-menu.tsx`). Halaman ini diperiksa dengan `getCurrentUser`, bukan `requireRole` per peran.
+  - Tambahkan `/akun` ke `matcher` di `src/proxy.ts`.
+  - Isian: password lama, password baru, ulangi password baru. Aturan panjang password sama dengan form admin. Catat di audit log (`PASSWORD_CHANGED`).
+  - Catatan: sesi memakai JWT tanpa tabel sesi, jadi perangkat lain yang sudah login tetap masuk sampai token habis (8 jam). Ini bisa diterima untuk sekarang. Tuliskan di README.
+- **Selesai jika:** siswa bisa mengganti password dan login dengan password baru. Password lama yang salah ditolak tanpa mengosongkan isian lain. Ada tes E2E.
+- **Uji ulang:** 2.2.4, ditambah butir baru di panduan.
+
+#### PU-13 Input jam jadwal yang lebih mudah (UX, S)
+
+- **Sumber:** `TcAdminTu.txt` catatan bug nomor 1.
+- **Yang terjadi:** form jadwal (`src/app/admin/jadwal/schedule-form.tsx`) memakai `<input type="time">`. Tampilannya berbeda di tiap browser dan lambat diisi satu per satu.
+- **Langkah:** tanyakan dulu ke penguji bagian mana yang menyulitkan. Usulan yang bisa dipilih:
+  - Pilihan **jam pelajaran ke-1, ke-2, dan seterusnya**, yang otomatis mengisi jam mulai dan selesai. Daftar jam pelajaran diatur di Pengaturan, misalnya 1 JP = 45 menit mulai 07.00, dengan jam istirahat.
+  - Paling ringan: dropdown jam per 5 menit, ditambah pilihan cepat durasi (1, 2, atau 3 JP) yang mengisi jam selesai.
+- **Uji ulang:** 2.6.1 sampai 2.6.4.
+
+#### PU-14 Impor siswa lebih mudah (Fitur, S)
+
+- **Sumber:** `TcAdminTu.txt` butir 2.3.1 sampai 2.3.3.
+- **Permintaan penguji:** impor CSV dengan filter kelas, dan tanpa mengisi password saat impor, supaya wali kelas lebih mudah merekap kelasnya.
+- **Usulan (perlu D-02):**
+  - Pilih kelas di form impor. File cukup berisi `nis,nama`. Kolom `kelas` tetap boleh ada untuk impor banyak kelas sekaligus.
+  - Tombol **Unduh template CSV**.
+  - Password awal mengikuti D-02. Jika password awal = NIS, tambah kolom `must_change_password` di `users` (migrasi), lalu arahkan siswa ke halaman ganti password (PU-12) saat login pertama.
+  - Tampilkan pratinjau isi file sebelum disimpan.
+- **Uji ulang:** 2.3.1 sampai 2.3.3.
+
+#### PU-15 Aturan pembuat dispensasi (UX, S)
+
+- **Sumber:** `TcAdminTu.txt` butir 2.10.3 dan `Hasil Testing Guru.txt` bagian 3.3 Keanehan.
+- **Yang terjadi:** semua guru bisa membuat dispensasi untuk siswa kelas mana pun (`src/app/guru/dispensasi/page.tsx` hanya memanggil `requireTeacher`). Ini memang sesuai rancangan, karena dispensasi biasanya dibuat guru pembina kegiatan (`docs/riset-birokrasi-absensi.md` bagian 2.5). Namun kedua penguji menganggapnya aneh.
+- **Usulan:** kerjakan sesuai D-01. Apa pun pilihannya, wali kelas perlu bisa melihat daftar dispensasi untuk kelasnya beserta nama guru pembuatnya.
+- **Uji ulang:** 3.3.1 sampai 3.3.3, 2.10.3.
+
+### Iterasi 4: Perubahan Besar
+
+#### PU-16 Lampiran foto surat untuk izin/sakit (Fitur, C)
+
+- **Sumber:** `Hasil Testing Guru.txt` bagian Kendala. Sudah tercatat sebagai PS-05 di `docs/analisis-perbedaan-sistem.md` dan DB-16 di `docs/analisis-database.md`.
+- **Usulan:**
+  - Kolom `attachment_path` di `leave_requests` (migrasi).
+  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Gambar dikecilkan di browser sebelum diunggah.
+  - File hanya bisa dibuka oleh siswa yang bersangkutan, orang tuanya, wali kelasnya, Admin TU, dan Guru BK. Sajikan lewat Route Handler yang memeriksa hak akses, bukan dari folder `public/`.
+  - Wajib dilampirkan untuk sakit lebih dari N hari, dengan N diatur Admin (ikut D-05).
+- **Bergantung:** D-05 (tempat penyimpanan file).
+
+#### PU-17 Kelola data kelas (Fitur, C)
+
+- **Sumber:** `TcAdminTu.txt` catatan bug nomor 2 ("kelas masih hardcode"). Sudah tercatat sebagai DB-04 di `docs/analisis-database.md`.
+- **Kondisi sekarang:** kelas hanya teks di `students.class_name`, `schedules.class_name`, `homerooms.class_name`, dan `school_events.class_names`. Admin "membuat" kelas dengan mengetik nama kelas di form siswa atau jadwal, sehingga salah ketik membuat kelas baru tanpa disadari.
+- **Usulan (perlu D-03):** lihat pilihan di D-03. Ikuti "Paket 2: Refaktor data master" di `docs/analisis-database.md` bagian 9, karena perubahan ini menyentuh banyak halaman dan migrasinya perlu diumumkan ke tim.
+
+## 5. Keputusan yang Perlu Disepakati
+
+| ID | Pertanyaan | Pilihan | Usulan | Untuk tiket |
+|---|---|---|---|---|
+| D-01 | Siapa yang boleh membuat dispensasi? | (a) Semua guru, seperti sekarang. (b) Hanya wali kelas untuk kelasnya, ditambah Admin TU. (c) Semua guru, tetapi perlu disetujui wali kelas | **(a)**, ditambah daftar dispensasi untuk wali kelas dan nama pembuat yang jelas. Guru pembina lomba/OSIS biasanya bukan wali kelas siswanya | PU-15 |
+| D-02 | Password awal siswa hasil impor | (a) Diisi admin seperti sekarang. (b) Sama dengan NIS, wajib diganti saat login pertama. (c) Dibuat acak, lalu admin mengunduh daftarnya | **(b)**. Paling mudah untuk admin, dan risikonya ditutup dengan wajib ganti. Perlu PU-12 lebih dulu | PU-14 |
+| D-03 | Model data kelas | (a) Versi ringan: tabel `classes` sebagai daftar pilihan, sementara kolom teks tetap. (b) Versi lengkap: refaktor ke relasi `class_id` di semua tabel | **(a)** dulu, karena bisa selesai dalam satu iterasi. (b) dikerjakan bersama tahun ajaran (DB-07) jika jadi | PU-17 |
+| D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi, seperti sekarang. (b) Per hari, seperti di rapor. (c) Keduanya, dengan kolom terpisah | **(c)**. Kehadiran % tetap per sesi, dan rekap untuk rapor per hari (PS-01) | PU-09, PU-10, PU-11 |
+| D-05 | Tempat menyimpan file lampiran | (a) Folder di server (volume Docker). (b) Object storage (S3/R2) | Bergantung pada hosting di `docs/planning.md` bagian 9. Jika hosting tidak punya disk permanen, pilih (b) | PU-16 |
+
+## 6. Definition of Done Iterasi
+
+Berlaku tambahan dari Definition of Done umum di `docs/planning.md` bagian 5:
+
+1. Semua butir **Uji ulang** pada tiket sudah dijalankan lagi oleh orang selain pembuatnya, dan hasilnya dicatat di panduan uji.
+2. Perbaikan bug punya tes E2E atau unit test yang gagal sebelum perbaikan dan lulus sesudahnya.
+3. `npm run lint`, `npm run build`, dan seluruh tes lulus.
+4. Kotak "Masalah yang sudah diketahui" di panduan uji diperbarui jika tiketnya menyentuh bagian 8.
+5. Tiket yang mengubah schema menyertakan migrasi Prisma dan sudah diumumkan ke tim.

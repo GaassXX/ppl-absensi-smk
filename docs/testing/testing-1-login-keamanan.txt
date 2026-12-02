@@ -1,0 +1,39 @@
+1.1 berhasil
+1.2 berhasil
+1.3 berhasil
+1.4 ada masalah saat ganti ganti akun di browser yang sama yaitu stuck saat login, tulisan di button hanya memproses tidak tapi tidak ada efek sama sekali, sisanya aman
+pesan error: ## Error Type
+Instant
+
+## Error Message
+Route "/guru": Next.js encountered uncached data during prerendering or a navigation.
+
+`fetch(...)` or `connection()` accessed outside of `<Suspense>` prevents the route from being prerendered or the navigation from being instant, leading to a slower user experience.
+
+Ways to fix this:
+  - [stream] Provide a placeholder with `<Suspense fallback={...}>` around the data access
+  - [cache] Cache the data access with `"use cache"` (does not apply to `connection()`)
+  - [block] Set `export const instant = false` to allow a blocking route
+
+Learn more: https://nextjs.org/docs/messages/blocking-prerender-dynamic
+
+
+    at verifySession (src/lib/jwt.ts:34:40)
+    at getSession (src/lib/session.ts:26:23)
+    at <anonymous> (src/lib/dal.ts:21:19)
+    at GuruLayout (src/app/guru/layout.tsx:9:7)
+
+## Code Frame
+  32 |   if (!token) return null;
+  33 |   try {
+> 34 |     const { payload } = await jwtVerify<SessionPayload>(token, getKey(), {
+     |                                        ^
+  35 |       algorithms: ["HS256"],
+  36 |     });
+  37 |     if (typeof payload.userId !== "number" || typeof payload.role !== "string") return null;
+
+Next.js version: 16.4.5 (Turbopack)
+1.5 berhasil
+1.6 berhasil
+1.7 berhasil
+1.8 berhasil
