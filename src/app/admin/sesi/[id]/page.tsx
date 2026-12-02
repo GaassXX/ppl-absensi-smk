@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { parseId } from "@/lib/params";
 import { formatDate, formatTime, zonedParts } from "@/lib/time";
-import { attendanceStatus, canRecordManual } from "@/lib/attendance/rules";
+import { attendanceStatus, canRecordManual, onTimeDeadline } from "@/lib/attendance/rules";
 import { isSessionOpen, lessonTimes, schoolNow } from "@/lib/attendance/server";
 import { getSessionRoster } from "@/lib/attendance/roster";
 import { classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
@@ -31,6 +31,7 @@ export default async function AdminSessionPage({ params }: PageProps<"/admin/ses
   const hours = sessionHours(session);
   const classes = sessionClasses(session);
   const canManual = canRecordManual(zonedParts(session.openedAt, tz).date, schoolNow().date);
+  const onTimeUntil = formatTime(onTimeDeadline(session.openedAt, config.lateAfterMinutes), tz, { seconds: true });
 
   return (
     <>
@@ -38,7 +39,7 @@ export default async function AdminSessionPage({ params }: PageProps<"/admin/ses
       <BackLink href={session.eventId ? `/admin/kalender/${session.eventId}` : "/admin"} label={session.eventId ? "Kegiatan" : "Dashboard"} />
       <PageHeader
         title={sessionHeading(session)}
-        description={`${session.teacher.name} · ${formatDate(session.openedAt, tz)} · ${hours.start}-${hours.end} · dibuka ${formatTime(session.openedAt, tz)} · ${open ? "aktif" : "berakhir"}`}
+        description={`${session.teacher.name} · ${formatDate(session.openedAt, tz)} · ${hours.start}-${hours.end} · dibuka ${formatTime(session.openedAt, tz, { seconds: true })} · tepat waktu sampai ${onTimeUntil} · ${open ? "aktif" : "berakhir"}`}
       />
       <RosterView
         {...roster}

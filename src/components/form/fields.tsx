@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { selectClassName } from "@/lib/styles";
 import { useFormContext } from "./action-form";
+import { PasswordInput } from "./password-input";
 
 type BaseProps = {
   name: string;
@@ -50,23 +51,29 @@ export function TextField({
   label,
   hint,
   defaultValue,
+  type,
   ...props
 }: BaseProps & Omit<ComponentProps<"input">, "name" | "defaultValue"> & { defaultValue?: string | number | null }) {
   const { error, value, errorId, hintId } = useField(name, defaultValue);
-  const isPassword = props.type === "password";
+  const describedBy = error ? errorId : hint ? hintId : undefined;
   return (
     <FieldShell name={name} label={label} hint={hint} error={error}>
-      <Input
-        id={name}
-        name={name}
-        // Field password tidak pernah diisi ulang.
-        defaultValue={isPassword ? undefined : value}
-        // `key` memaksa input membaca ulang defaultValue setelah server mengembalikan nilai.
-        key={isPassword ? undefined : value}
-        aria-invalid={!!error}
-        aria-describedby={error ? errorId : hint ? hintId : undefined}
-        {...props}
-      />
+      {type === "password" ? (
+        // Field password tidak pernah diisi ulang, dan punya tombol mata (PU-03).
+        <PasswordInput id={name} name={name} aria-invalid={!!error} aria-describedby={describedBy} {...props} />
+      ) : (
+        <Input
+          id={name}
+          name={name}
+          type={type}
+          defaultValue={value}
+          // `key` memaksa input membaca ulang defaultValue setelah server mengembalikan nilai.
+          key={value}
+          aria-invalid={!!error}
+          aria-describedby={describedBy}
+          {...props}
+        />
+      )}
     </FieldShell>
   );
 }

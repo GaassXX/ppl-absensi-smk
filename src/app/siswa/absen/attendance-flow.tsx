@@ -160,6 +160,7 @@ function ResultView({
       return (
         <StatusCard icon={<CheckCircle2 className="size-9" />} title={r.status === "HADIR" ? "Absen masuk berhasil" : "Absen masuk berhasil (Terlambat)"} tone={r.status === "HADIR" ? "success" : "warning"}>
           {r.subject}, tercatat pukul <strong>{r.time}</strong>. Status: <strong>{r.status === "HADIR" ? "Hadir" : "Terlambat"}</strong>.
+          {r.status === "TERLAMBAT" && <> Batas tepat waktu sesi ini pukul <strong>{r.onTimeUntil}</strong>.</>}
           <CheckoutReminder at={r.checkoutOpensAt} />
           <Actions>{home}</Actions>
         </StatusCard>

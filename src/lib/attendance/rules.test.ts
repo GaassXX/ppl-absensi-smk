@@ -8,6 +8,7 @@ import {
   checkoutWindow,
   extractToken,
   holidayFor,
+  onTimeDeadline,
   sessionWindow,
 } from "./rules";
 
@@ -20,6 +21,17 @@ describe("attendanceStatus (FR-08, batas 5 menit)", () => {
   test("tepat 5 menit: Hadir", () => assert.equal(attendanceStatus(opened, after(300), 5), "HADIR"));
   test("5 menit 1 detik: Terlambat", () => assert.equal(attendanceStatus(opened, after(301), 5), "TERLAMBAT"));
   test("batas bisa diatur", () => assert.equal(attendanceStatus(opened, after(301), 10), "HADIR"));
+});
+
+describe("onTimeDeadline (PU-04: jam batas tepat waktu yang ditampilkan)", () => {
+  const opened = new Date("2026-11-02T14:00:12Z"); // 21:00:12 WIB
+
+  test("5 menit setelah sesi dibuka, detiknya ikut", () =>
+    assert.deepEqual(onTimeDeadline(opened, 5), new Date("2026-11-02T14:05:12Z")));
+  test("absen tepat pada batas masih Hadir", () =>
+    assert.equal(attendanceStatus(opened, onTimeDeadline(opened, 5), 5), "HADIR"));
+  test("absen 1 detik setelah batas Terlambat", () =>
+    assert.equal(attendanceStatus(opened, new Date(onTimeDeadline(opened, 5).getTime() + 1000), 5), "TERLAMBAT"));
 });
 
 describe("sessionWindow (FR-03)", () => {

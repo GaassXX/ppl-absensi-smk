@@ -21,7 +21,10 @@ export default async function HomeroomPage({ searchParams }: PageProps<"/guru/ke
   }
 
   const sp = await searchParams;
-  const className = typeof sp.kelas === "string" && homeroomClasses.includes(sp.kelas) ? sp.kelas : homeroomClasses[0];
+  const requested = typeof sp.kelas === "string" ? sp.kelas.trim() : "";
+  const className = homeroomClasses.includes(requested) ? requested : homeroomClasses[0];
+  // PU-05: kelas di alamat bukan kelas wali. Datanya tidak ditampilkan, tetapi beri tahu alasannya.
+  const notHomeroom = requested !== "" && requested !== className;
   const { from, to } = parsePeriod(sp.dari, sp.sampai, schoolNow().date);
   const [report, attention, pending] = await Promise.all([
     getClassReport(className, from, to),
@@ -35,6 +38,12 @@ export default async function HomeroomPage({ searchParams }: PageProps<"/guru/ke
         <h1 className="text-2xl font-bold">Kelas Saya · {className}</h1>
         <p className="text-sm text-muted-foreground">{REPORT_DESCRIPTION}</p>
       </div>
+
+      {notHomeroom && (
+        <p role="status" className="surface border-warning/40 bg-warning/5 p-3 text-sm" data-testid="not-homeroom">
+          Anda bukan wali kelas <strong>{requested.slice(0, 50)}</strong>. Ditampilkan kelas wali Anda, <strong>{className}</strong>.
+        </p>
+      )}
 
       {homeroomClasses.length > 1 && (
         <nav className="flex flex-wrap gap-2" aria-label="Pilih kelas">

@@ -51,10 +51,17 @@ export function hhmmToMinutes(hhmm: string) {
   return h * 60 + m;
 }
 
-export function formatTime(instant: Date, timeZone: string) {
-  return new Intl.DateTimeFormat("id-ID", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false })
+/** "07:05", atau "07:05:12" dengan `seconds` (dipakai untuk batas Terlambat yang dihitung sampai detik). */
+export function formatTime(instant: Date, timeZone: string, { seconds = false }: { seconds?: boolean } = {}) {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: seconds ? "2-digit" : undefined,
+    hour12: false,
+  })
     .format(instant)
-    .replace(".", ":");
+    .replaceAll(".", ":");
 }
 
 export function formatDate(instant: Date, timeZone: string, opts: Intl.DateTimeFormatOptions = {}) {

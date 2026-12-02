@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
   // (kamera dan GPS butuh HTTPS). Tidak berpengaruh pada build production.
   allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.app", "*.ngrok-free.dev"],
   partialPrefetching: true,
+  experimental: {
+    // Hanya berpengaruh di `npm run dev`. Secara bawaan Next.js memeriksa apakah setiap navigasi
+    // bisa tampil instan, dan memunculkan overlay "Instant" untuk semua halaman aplikasi ini,
+    // karena setiap halaman membaca sesi login dan database (PU-02). Pemeriksaan hanya dijalankan
+    // untuk halaman yang memakai `export const instant` secara eksplisit.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   turbopack: {
     rules: {
       "*.css": {
