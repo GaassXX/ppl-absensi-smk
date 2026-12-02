@@ -2,7 +2,7 @@
 // Pemeriksaan sebenarnya tetap dilakukan di server lewat `requireRole` (src/lib/dal.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/jwt";
-import { ROLE_HOME, roleForPath } from "@/lib/roles";
+import { ACCOUNT_PATH, ROLE_HOME, roleForPath } from "@/lib/roles";
 
 /** Header yang dikirim Next.js saat tombol form memanggil Server Action. */
 const SERVER_ACTION_HEADER = "next-action";
@@ -23,6 +23,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(target, request.url));
   }
 
+  // Halaman akun boleh dibuka semua peran, asal sudah login.
+  if (pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`)) {
+    return session ? NextResponse.next() : NextResponse.redirect(new URL("/login", request.url));
+  }
+
   const requiredRole = roleForPath(pathname);
   if (!requiredRole) return NextResponse.next();
 
@@ -36,5 +41,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/admin/:path*", "/guru/:path*", "/siswa/:path*", "/orang-tua/:path*", "/bk/:path*"],
+  matcher: ["/", "/akun/:path*", "/admin/:path*", "/guru/:path*", "/siswa/:path*", "/orang-tua/:path*", "/bk/:path*"],
 };

@@ -1,6 +1,6 @@
 // CRUD jadwal pelajaran (S1-06). Seed: guru1 (Budi Santoso) mengajar XI RPL 1, Senin 07:00-08:30.
 import { expect, test, type Page } from "@playwright/test";
-import { db, loginAdmin, field } from "./helpers";
+import { db, loginAdmin, field, scheduleTimeValue, setScheduleTime } from "./helpers";
 
 async function fillSchedule(
   page: Page,
@@ -10,8 +10,8 @@ async function fillSchedule(
   await field(page, "Kelas").fill(v.className);
   await field(page, "Mata pelajaran").fill(v.subject);
   await field(page, "Hari").selectOption({ label: v.day });
-  await field(page, "Jam mulai").fill(v.start);
-  await field(page, "Jam selesai").fill(v.end);
+  await setScheduleTime(page, "Jam mulai", v.start);
+  await setScheduleTime(page, "Jam selesai", v.end);
 }
 
 const BUDI = "Budi Santoso (198501012010011001)";
@@ -52,7 +52,8 @@ test.describe("Jadwal pelajaran", () => {
     await expect(row).toContainText("08:30-10:00");
 
     await row.getByRole("link", { name: "Ubah" }).click();
-    await expect(field(page, "Jam mulai")).toHaveValue("08:30");
+    await expect(field(page, "Jam mulai, jam")).toHaveValue("08");
+    expect(await scheduleTimeValue(page, "Jam mulai")).toBe("08:30");
     await field(page, "Mata pelajaran").fill("Uji E2E Diubah");
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(page).toHaveURL("/admin/jadwal");

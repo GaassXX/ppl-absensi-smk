@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession, deleteSession, getSession } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
-import { ROLE_HOME } from "@/lib/roles";
+import { ACCOUNT_PATH, ROLE_HOME } from "@/lib/roles";
 import { config } from "@/lib/config";
 import { loginLockState } from "@/lib/login-throttle";
 
@@ -65,7 +65,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { username, password } = parsed.data;
   const user = await prisma.user.findUnique({
     where: { username },
-    select: { id: true, role: true, isActive: true, passwordHash: true },
+    select: { id: true, role: true, isActive: true, passwordHash: true, mustChangePassword: true },
   });
 
   // Cek kunci sebelum memeriksa password, agar penebakan berhenti total selama dikunci.
@@ -97,7 +97,8 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
   await createSession({ userId: user.id, role: user.role });
   await logAudit({ userId: user.id, action: "LOGIN" });
-  redirect(ROLE_HOME[user.role]);
+  // Siswa hasil impor (password awal = NIS) wajib mengganti password lebih dulu (PU-14).
+  redirect(user.mustChangePassword ? ACCOUNT_PATH : ROLE_HOME[user.role]);
 }
 
 export async function logout() {

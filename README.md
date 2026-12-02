@@ -45,6 +45,12 @@ Tambahan dari masukan dosen penguji (lihat [`docs/masukan-dosen.md`](docs/masuka
 - [x] Dispensasi untuk siswa yang mengikuti kegiatan sekolah (lomba, OSIS, paskibra, PKL)
 - [x] Kalender sekolah (hari libur dan kegiatan) dan sesi absensi kegiatan dengan lokasi opsional
 
+Tambahan dari hasil uji tim (lihat [`docs/iterasi-perbaikan-hasil-uji.md`](docs/iterasi-perbaikan-hasil-uji.md)):
+
+- [x] Ganti password sendiri untuk semua peran (menu **Ganti password** di header)
+- [x] Impor siswa per kelas dengan template CSV dan pratinjau. Password awal = NIS, wajib diganti saat login pertama
+- [x] Input jam jadwal dengan dropdown dan tombol durasi 1-4 JP (lama 1 JP diatur di Pengaturan)
+
 ## Tech Stack
 
 | Lapisan | Teknologi |
@@ -278,7 +284,9 @@ absensi-smk/
 - Semua validasi (token QR, jadwal, lokasi, duplikasi) dilakukan di sisi server.
 - **Alpa** dihitung saat menyusun laporan: siswa tidak absen pada sesi pelajaran yang sudah berakhir dan tidak punya izin/sakit/dispensasi yang disetujui. Hari tanpa sesi (libur, tanpa KBM) tidak menghasilkan alpa.
 - **Absen manual** hanya oleh guru pemilik sesi atau Admin TU, pada hari yang sama dengan sesi, wajib dengan alasan. Ditandai "Manual" di daftar hadir, laporan, dan Excel, serta dicatat di audit log.
-- **Izin/sakit** dikonfirmasi wali kelas siswa; Admin TU tetap bisa sebagai cadangan. **Dispensasi** dibuat guru atau Admin TU, langsung berlaku, dan dihitung hadir dalam persentase kehadiran.
+- **Izin/sakit** dikonfirmasi wali kelas siswa; Admin TU tetap bisa sebagai cadangan. **Dispensasi** bisa dibuat semua guru (misalnya pembina kegiatan) atau Admin TU, langsung berlaku, dan dihitung hadir dalam persentase kehadiran. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya.
+- **Password awal** siswa hasil impor CSV adalah NIS-nya. Sampai password diganti, siswa hanya bisa membuka halaman ganti password. Setiap pengguna bisa mengganti password sendiri di `/akun`.
+- **Sesi login** memakai JWT tanpa tabel sesi, sehingga mengganti password tidak mengeluarkan perangkat lain yang sudah login. Perangkat itu tetap masuk sampai tokennya habis (paling lama 8 jam). Untuk mengeluarkan seseorang segera, Admin TU menonaktifkan akunnya.
 - Pada **hari libur** di kalender sekolah, sesi pelajaran untuk kelas yang terdampak tidak bisa dibuka. **Sesi kegiatan** dibuka guru penanggung jawab dan dicatat terpisah dari rekap pelajaran.
 
 ## Metode dan Rencana Pengembangan

@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { PageHeader } from "@/components/page-header";
 import { AddButton, EditLink, EmptyRow, SearchBar, StatusBadge } from "@/components/data-list";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/dal";
@@ -34,7 +35,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
         name: true,
         className: true,
         parent: { select: { name: true } },
-        user: { select: { isActive: true } },
+        user: { select: { isActive: true, mustChangePassword: true } },
       },
     }),
     prisma.student.count({ where }),
@@ -48,7 +49,10 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
         description={`${total} siswa${query || classFilter ? " sesuai pencarian" : ""}.`}
         action={
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/siswa/impor" className={buttonVariants({ variant: "outline" })}>
+            <Link
+              href={classFilter ? `/admin/siswa/impor?kelas=${encodeURIComponent(classFilter)}` : "/admin/siswa/impor"}
+              className={buttonVariants({ variant: "outline" })}
+            >
               Impor CSV
             </Link>
             <AddButton href="/admin/siswa/baru" label="Tambah siswa" />
@@ -81,7 +85,11 @@ export default async function StudentsPage({ searchParams }: PageProps<"/admin/s
                 <TableCell>{s.className}</TableCell>
                 <TableCell className="text-muted-foreground">{s.parent?.name ?? "-"}</TableCell>
                 <TableCell>
-                  <StatusBadge active={s.user.isActive} />
+                  <div className="flex flex-wrap gap-1">
+                    <StatusBadge active={s.user.isActive} />
+                    {/* Siswa hasil impor yang belum pernah login: password-nya masih NIS (PU-14). */}
+                    {s.user.mustChangePassword && <Badge variant="warning">Password awal</Badge>}
+                  </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <EditLink href={`/admin/siswa/${s.id}`} />

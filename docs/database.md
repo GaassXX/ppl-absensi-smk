@@ -100,6 +100,7 @@ Akun login untuk semua peran.
 | password_hash | text | NN | Hash argon2, jangan simpan password asli |
 | role | Role | NN | |
 | is_active | boolean | NN, default `true` | Nonaktifkan akun alih-alih menghapus |
+| must_change_password | boolean | NN, default `false` | `true` untuk siswa hasil impor CSV (password awal = NIS). Semua halaman dialihkan ke `/akun` sampai password diganti (PU-14) |
 | created_at | timestamp | NN, default now | |
 
 ### 5.2 `admins`
@@ -290,8 +291,8 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
-| key | varchar(50) | PK | Saat ini hanya `attention` |
-| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }` (nilai default jika belum diatur) |
+| key | varchar(50) | PK | `attention` dan `lesson` |
+| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). Nilai default dipakai jika belum diatur |
 | updated_at | timestamp | NN | |
 
 ## 6. Index yang Disarankan

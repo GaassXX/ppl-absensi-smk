@@ -21,3 +21,16 @@ export const attentionSchema = z.object({
 export type AttentionSettings = z.infer<typeof attentionSchema>;
 
 export const DEFAULT_ATTENTION: AttentionSettings = { alpaMin: 3, lateMin: 5, periodDays: 30 };
+
+/** PU-13: lama satu jam pelajaran (JP), dipakai tombol durasi di form jadwal. */
+export const lessonSchema = z.object({
+  lessonMinutes: z.coerce
+    .number({ error: "Lama 1 JP harus berupa angka." })
+    .int("Lama 1 JP harus bilangan bulat.")
+    .min(20, "Lama 1 JP minimal 20 menit.")
+    .max(90, "Lama 1 JP maksimal 90 menit."),
+});
+
+export type LessonSettings = z.infer<typeof lessonSchema>;
+
+export const DEFAULT_LESSON: LessonSettings = { lessonMinutes: 45 };

@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { parseId } from "@/lib/params";
 import { getClassNames, getTeacherOptions } from "@/lib/queries/master-data";
+import { getLessonSettings } from "@/lib/settings";
 import { DAY_LABELS, dateToTime } from "@/lib/schedule-time";
 import { deleteSchedule, updateSchedule } from "../actions";
 import { ScheduleForm } from "../schedule-form";
@@ -16,13 +17,14 @@ export default async function EditSchedulePage({ params }: PageProps<"/admin/jad
   const id = parseId((await params).id);
   if (!id) notFound();
 
-  const [schedule, teacherOptions, classNames] = await Promise.all([
+  const [schedule, teacherOptions, classNames, lesson] = await Promise.all([
     prisma.schedule.findUnique({
       where: { id },
       include: { teacher: { select: { name: true, user: { select: { isActive: true } } } } },
     }),
     getTeacherOptions(),
     getClassNames(),
+    getLessonSettings(),
   ]);
   if (!schedule) notFound();
 
@@ -43,6 +45,7 @@ export default async function EditSchedulePage({ params }: PageProps<"/admin/jad
           action={updateSchedule.bind(null, id)}
           teacherOptions={options}
           classNames={classNames}
+          lessonMinutes={lesson.lessonMinutes}
           schedule={{
             teacherId: schedule.teacherId,
             className: schedule.className,

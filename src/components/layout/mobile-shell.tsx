@@ -10,14 +10,17 @@ import { UserMenu } from "./user-menu";
 export function MobileShell({
   user,
   features,
+  showNav = true,
   children,
 }: {
   user: CurrentUser;
   /** Menu tambahan, misalnya "Kelas Saya" untuk guru yang menjadi wali kelas. */
   features?: NavFeature[];
+  /** `false` untuk menyembunyikan menu, misalnya saat password awal belum diganti. */
+  showNav?: boolean;
   children: ReactNode;
 }) {
-  const hasBottomNav = visibleNavItems(user.role, features).length > 1;
+  const hasBottomNav = showNav && visibleNavItems(user.role, features).length > 1;
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-1 flex-col">
