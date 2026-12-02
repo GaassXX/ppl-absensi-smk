@@ -8,6 +8,8 @@ Cara memakai:
 3. Setiap baris berisi **apa yang dicoba** dan **apa yang seharusnya terjadi**. Jika hasilnya sesuai, beri tanda ✅. Jika tidak, beri tanda ❌ lalu catat di **Lembar Temuan** di bagian akhir.
 
 > Panduan per sprint yang lebih rinci (dengan nomor uji E2E) tetap ada di folder ini: `testing-sprint-1.md`, `testing-sprint-2.md`, `testing-sprint-3.md`, dan `testing-masukan-dosen.md`.
+>
+> Simpan hasil uji di folder per putaran, misalnya `hasil/2026-12-03/` (hasil putaran pertama), agar hasil putaran berikutnya tidak bercampur.
 
 ---
 
@@ -53,7 +55,7 @@ Password semua akun: **`password123`**
 | Aturan | Nilai |
 |---|---|
 | Guru bisa membuka sesi | Mulai 15 menit sebelum jam pelajaran sampai jam selesai |
-| Terlambat | Absen masuk lebih dari 5 menit setelah sesi dibuka |
+| Terlambat | Absen masuk lebih dari 5 menit setelah **sesi dibuka**, dihitung sampai detik. Contoh: sesi dibuka 07:00:20, absen 07:05:20 = Hadir, absen 07:05:21 = Terlambat. Patokannya jam sesi **pertama kali** dibuka (**Buka sesi lagi** tidak mengubahnya), **bukan** jam pelajaran dan bukan jam absen selesai. Jam batasnya tertulis di halaman sesi guru ("Tepat waktu sampai ...") dan di beranda siswa |
 | Akurasi GPS | Maksimal 50 meter |
 | Radius sekolah | Sesuai lokasi aktif (awalnya 100 meter) |
 | Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
@@ -76,6 +78,10 @@ Password semua akun: **`password123`**
 | 1.6 | Klik **Keluar**, lalu buka `/admin` | Kembali ke halaman login | |
 | 1.7 | Login sebagai siswa, lalu ketik alamat `/admin`, `/guru`, `/bk` | Selalu dikembalikan ke `/siswa` | |
 | 1.8 | Tanpa login, buka `/admin/siswa` | Diarahkan ke halaman login | |
+| 1.9 | Di halaman login, isi password lalu klik ikon mata di ujung kolom password. Klik lagi | Password terlihat, lalu tersembunyi lagi. Ikon mata juga bisa dipilih dengan Tab lalu Enter | |
+| 1.10 | Login `guru1` di dua tab. Tab pertama klik **Keluar**, lalu tab kedua klik **Keluar** | Kedua tab kembali ke halaman login tanpa pesan error | |
+| 1.11 | Login `guru1` di tab pertama dan buka **Dispensasi**. Di tab kedua login `2024001`. Kembali ke tab pertama, klik tombol apa saja (misalnya **Simpan dispensasi**) | Diarahkan ke `/siswa` tanpa pesan error | |
+| 1.12 | Berganti akun 5 kali berturut-turut di satu browser: `admin`, `guru1`, `2024001`, `ortu1`, `bk1`. Coba sekali dengan **Keluar** dulu, sekali lagi dengan langsung membuka `/login` | Setiap login langsung masuk ke halaman perannya. Tombol **Masuk** tidak pernah berhenti di "Memproses..." | |
 
 ---
 
@@ -89,7 +95,7 @@ Password semua akun: **`password123`**
 | 2.1.2 | Cocokkan kartu data master dengan isi tiap menu | Jumlah siswa aktif, guru aktif, jadwal, lokasi aktif, dan izin menunggu **sama** dengan isi halamannya | |
 | 2.1.3 | Klik salah satu kartu data master | Pindah ke halaman data tersebut | |
 | 2.1.4 | Biarkan dashboard terbuka, lalu siswa absen dari browser lain | Angka berubah sendiri dalam ±10 detik tanpa refresh | |
-| 2.1.5 | Klik nama sesi di tabel sesi hari ini | Terbuka daftar hadir sesi itu (tanpa QR) | |
+| 2.1.5 | Klik nama sesi di tabel sesi hari ini | Terbuka daftar hadir sesi itu (tanpa QR), dengan jam sesi dibuka dan "tepat waktu sampai ..." di bawah judul | |
 | 2.1.6 | Di daftar hadir tersebut, klik **Absen manual** pada siswa yang belum absen | Admin bisa mencatat kehadiran sebagai cadangan (wajib isi alasan) | |
 
 ### 2.2 Data Siswa
@@ -100,6 +106,7 @@ Password semua akun: **`password123`**
 | 2.2.2 | Tambah siswa dengan NIS yang sudah dipakai | Ditolak: NIS sudah terdaftar | |
 | 2.2.3 | Tambah siswa baru yang benar | Muncul di daftar. Siswa itu bisa login dengan NIS dan password yang dibuat | |
 | 2.2.4 | Ubah nama/kelas siswa, lalu ganti password-nya | Data berubah. Siswa login dengan password baru | |
+| 2.2.7 | Di form tambah/ubah siswa, guru, orang tua, Guru BK, dan impor CSV, klik ikon mata di kolom password | Password yang diketik terlihat, lalu tersembunyi lagi saat diklik ulang | |
 | 2.2.5 | Cari siswa berdasarkan nama/NIS, lalu filter per kelas | Daftar tersaring sesuai | |
 | 2.2.6 | Hubungkan siswa ke orang tua lewat kolom **Orang tua / wali** | Orang tua itu bisa melihat anak tersebut | |
 
@@ -217,7 +224,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 3.2.1 | Klik **Buka sesi absensi** | QR besar tampil, semua siswa kelas berstatus "Belum absen" | |
+| 3.2.1 | Klik **Buka sesi absensi** | QR besar tampil, semua siswa kelas berstatus "Belum absen". Di atas jam absen masuk ada kotak **Tepat waktu (Hadir) sampai ...**, yaitu 5 menit setelah jam sesi dibuka | |
 | 3.2.2 | Biarkan terbuka, siswa absen dari browser lain | Daftar dan ringkasan berubah sendiri dalam ±10 detik | |
 | 3.2.3 | Klik **Absen manual** pada siswa, pilih status, isi alasan → **Simpan** | Siswa tercatat dengan badge **Manual** beserta alasannya. Tanpa alasan ditolak | |
 | 3.2.4 | Klik **Batalkan manual** | Siswa kembali "Belum absen" | |
@@ -240,7 +247,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 3.4.1 | **Kelas Saya** | Rekap per siswa kelas wali dengan filter periode. Klik nama membuka riwayat siswa | |
-| 3.4.2 | Ketik alamat riwayat siswa kelas lain | "Halaman tidak ditemukan" | |
+| 3.4.2 | Klik nama seorang siswa di **Kelas Saya**. Di alamat `/guru/kelas/siswa/<id>`, ganti `<id>` dengan ID siswa kelas XI RPL 2 (kelas `guru2`). ID bisa dilihat dari alamat halaman siswa itu di menu admin **Siswa** | "Halaman tidak ditemukan" | |
+| 3.4.6 | Buka alamat `/guru/kelas?kelas=XI RPL 2` (kelas yang bukan kelas wali `guru1`) | Muncul pemberitahuan "Anda bukan wali kelas XI RPL 2. Ditampilkan kelas wali Anda, XI RPL 1." Data kelas XI RPL 2 tidak tampil | |
 | 3.4.3 | **Izin** → **Setujui** satu pengajuan, **Tolak** yang lain | Status berubah. Siswa melihat hasilnya | |
 | 3.4.4 | Login sebagai guru yang **bukan** wali kelas | Menu **Kelas Saya** dan **Izin** tidak ada | |
 | 3.4.5 | Login `guru1`, buka menu **Izin** | Pengajuan dari kelas XI RPL 2 (kelas `guru2`) tidak terlihat | |
@@ -255,6 +263,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 |---|---|---|---|
 | 4.1.1 | Buka **Beranda** | Nama, kelas, tombol **Scan QR untuk absen**, dan daftar pelajaran hari ini | |
 | 4.1.2 | Setelah absen masuk | Kartu pelajaran menampilkan status Hadir/Terlambat, jam masuk, dan jam mulai absen selesai | |
+| 4.1.6 | Saat sesi dibuka dan siswa belum absen | Kartu pelajaran bertuliskan "Absen paling lambat pukul ... agar tidak terlambat" | |
+| 4.1.7 | Siswa yang tercatat Terlambat | Kartu pelajaran menyebutkan jam absen masuknya, jam batas tepat waktu, dan jam sesi dibuka | |
 | 4.1.3 | Setelah diabsen manual oleh guru | Kartu menampilkan "dicatat manual oleh guru" | |
 | 4.1.4 | Hari libur untuk kelas siswa | Ada keterangan "Libur: ..." | |
 | 4.1.5 | Ada kegiatan sekolah dengan sesi | Bagian **Kegiatan hari ini** tampil dengan statusnya | |
@@ -264,7 +274,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 4.2.1 | Scan QR dari dalam radius, dalam 5 menit sejak sesi dibuka | "Absen masuk berhasil", status **Hadir** | |
-| 4.2.2 | Scan lebih dari 5 menit setelah sesi dibuka (siswa lain) | Status **Terlambat** | |
+| 4.2.2 | Scan lebih dari 5 menit setelah sesi dibuka (siswa lain) | Status **Terlambat**, beserta "Batas tepat waktu sesi ini pukul ..." | |
 | 4.2.3 | Scan lagi sebelum 2/3 pelajaran | "Belum waktunya absen selesai ... mulai pukul ..." | |
 | 4.2.4 | Scan setelah 2/3 pelajaran → **Ya, absen selesai** | Jam selesai tercatat | |
 | 4.2.5 | Scan dari luar radius | Ditolak, disebutkan jaraknya. Ada tombol **Coba lagi** | |
@@ -362,10 +372,10 @@ Bagian ini memastikan angka di dashboard dan ringkasan **sama** di semua tempat.
 | 8.8 | Riwayat siswa 2024004 dibandingkan dengan halaman orang tua/laporan | Jumlah izin/sakitnya sama | |
 | 8.9 | Kartu "Izin menunggu" di dashboard sebelum dan sesudah izin disetujui | 1 sebelum disetujui, 0 sesudahnya | |
 
-> **Masalah yang sudah diketahui (2 Desember 2026), belum diperbaiki.** Hasil di bawah ini memang belum sesuai harapan. Tetap catat hasilnya agar bisa dicek ulang setelah perbaikan.
+> **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026), belum diperbaiki.** Tiketnya PU-07 sampai PU-11 di `docs/iterasi-perbaikan-hasil-uji.md`. Perbarui kotak ini setiap kali salah satu tiket itu selesai. Hasil di bawah ini memang belum sesuai harapan. Tetap catat hasilnya agar bisa dicek ulang setelah perbaikan.
 > - Dashboard admin dan beranda guru belum punya angka **Izin/Sakit**. Siswa yang izin ikut dihitung di "x/y hadir" seolah tidak hadir (8.2).
 > - Izin hanya terhitung jika pada tanggal itu ada sesi yang dibuka. Izin untuk hari tanpa sesi tampil **0** di laporan, Kelas Saya, BK, dan halaman orang tua.
-> - Izin yang **masih menunggu** tidak dihitung sebagai izin. Di daftar hadir ia masuk "Belum absen", dan di laporan menjadi **Alpa** sampai disetujui.
+> - Izin yang **masih menunggu** tidak dihitung sebagai izin. Di daftar hadir ia sudah tampil dengan badge **Izin menunggu**, tetapi angkanya masih ikut di "Belum absen" (saat sesi aktif) atau "Tidak hadir" (setelah sesi berakhir). Di laporan, Kelas Saya, BK, dan Excel ia menjadi **Alpa** sampai disetujui.
 > - Beranda siswa masih menampilkan "Tidak hadir" walaupun izinnya sudah disetujui (8.7).
 > - Riwayat siswa menghitung jumlah **pengajuan**, sedangkan orang tua dan laporan menghitung jumlah **sesi**, sehingga angkanya bisa berbeda (8.8).
 

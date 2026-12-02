@@ -22,4 +22,8 @@ describe("zona waktu Asia/Jakarta (UTC+7)", () => {
   test("format jam lokal", () => {
     assert.equal(formatTime(new Date("2026-11-02T00:05:00Z"), TZ), "07:05");
   });
+
+  test("format jam lokal dengan detik", () => {
+    assert.equal(formatTime(new Date("2026-11-02T00:05:09Z"), TZ, { seconds: true }), "07:05:09");
+  });
 });

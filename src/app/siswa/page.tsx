@@ -11,6 +11,7 @@ import { config } from "@/lib/config";
 import { dateToTime } from "@/lib/schedule-time";
 import { formatDate, formatTime } from "@/lib/time";
 import { isSessionOpen, lessonTimes, schoolNow, todayRange } from "@/lib/attendance/server";
+import { onTimeDeadline } from "@/lib/attendance/rules";
 import { getEventsOn } from "@/lib/attendance/calendar";
 import { includesClass, sessionClasses, sessionHours } from "@/lib/attendance/source";
 
@@ -110,6 +111,7 @@ export default async function StudentHomePage() {
                   </CardTitle>
                   <CardDescription>Penanggung jawab: {s.teacher.name}</CardDescription>
                 </CardHeader>
+                <OnTimeNote openedAt={s.openedAt} attendance={attendance} open={open} />
               </Card>
             );
           })}
@@ -146,8 +148,8 @@ export default async function StudentHomePage() {
                 <CardDescription>{s.teacher.name}</CardDescription>
               </CardHeader>
               {attendance && (
-                <CardContent className="text-sm text-muted-foreground" data-testid="lesson-checkout">
-                  <p className="rounded-lg bg-muted/60 px-3 py-2">
+                <CardContent className="text-sm text-muted-foreground">
+                  <p className="rounded-lg bg-muted/60 px-3 py-2" data-testid="lesson-checkout">
                     Masuk {formatTime(attendance.checkInAt!, tz)}
                     {attendance.method === "MANUAL"
                       ? " · dicatat manual oleh guru"
@@ -159,10 +161,50 @@ export default async function StudentHomePage() {
                   </p>
                 </CardContent>
               )}
+              {session && <OnTimeNote openedAt={session.openedAt} attendance={attendance} open={open} />}
             </Card>
           );
         })}
       </section>
     </div>
+  );
+}
+
+/**
+ * PU-04: jam batas tepat waktu, agar siswa tahu kapan harus absen dan kenapa tercatat Terlambat.
+ * Batasnya dihitung sampai detik dari jam sesi dibuka, sama dengan aturan saat absen disimpan.
+ */
+function OnTimeNote({
+  openedAt,
+  attendance,
+  open,
+}: {
+  openedAt: Date;
+  attendance?: { status: string; method: string; checkInAt: Date | null };
+  open: boolean;
+}) {
+  const tz = config.timezone;
+  const until = formatTime(onTimeDeadline(openedAt, config.lateAfterMinutes), tz, { seconds: true });
+
+  if (!attendance) {
+    if (!open) return null;
+    return (
+      <CardContent className="text-sm">
+        <p className="rounded-lg bg-warning/10 px-3 py-2" data-testid="on-time-hint">
+          Absen paling lambat pukul <strong className="tabular-nums">{until}</strong> agar tidak terlambat.
+        </p>
+      </CardContent>
+    );
+  }
+  // Status dari absen manual ditentukan guru, jadi batas jam tidak berlaku.
+  if (attendance.status !== "TERLAMBAT" || attendance.method === "MANUAL" || !attendance.checkInAt) return null;
+  return (
+    <CardContent className="text-sm text-muted-foreground">
+      <p className="rounded-lg bg-warning/10 px-3 py-2" data-testid="on-time-hint">
+        Anda absen masuk pukul <span className="tabular-nums">{formatTime(attendance.checkInAt, tz, { seconds: true })}</span>, lewat dari
+        batas tepat waktu <strong className="tabular-nums">{until}</strong> ({config.lateAfterMinutes} menit setelah sesi dibuka pukul{" "}
+        <span className="tabular-nums">{formatTime(openedAt, tz, { seconds: true })}</span>).
+      </p>
+    </CardContent>
   );
 }

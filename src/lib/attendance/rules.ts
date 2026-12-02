@@ -1,10 +1,17 @@
 // Aturan kehadiran yang murni (tanpa database), agar mudah diuji.
 import type { AttendanceStatus } from "@/generated/prisma/enums";
 
+/**
+ * Batas absen masuk tepat waktu: `lateAfterMinutes` setelah sesi dibuka. Absen masuk sampai
+ * saat ini (termasuk tepat pada saat ini) tercatat Hadir, setelahnya Terlambat.
+ */
+export function onTimeDeadline(openedAt: Date, lateAfterMinutes: number) {
+  return new Date(openedAt.getTime() + lateAfterMinutes * 60_000);
+}
+
 /** FR-08: Terlambat jika check-in lebih dari `lateAfterMinutes` setelah sesi dibuka. */
 export function attendanceStatus(openedAt: Date, checkInAt: Date, lateAfterMinutes: number): AttendanceStatus {
-  const diffMs = checkInAt.getTime() - openedAt.getTime();
-  return diffMs > lateAfterMinutes * 60_000 ? "TERLAMBAT" : "HADIR";
+  return checkInAt > onTimeDeadline(openedAt, lateAfterMinutes) ? "TERLAMBAT" : "HADIR";
 }
 
 export type SessionWindow =

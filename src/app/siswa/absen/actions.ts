@@ -15,7 +15,7 @@ import { logAudit } from "@/lib/audit";
 import { config } from "@/lib/config";
 import { formatTime } from "@/lib/time";
 import { checkLocation } from "@/lib/attendance/geo";
-import { attendancePhase, attendanceStatus } from "@/lib/attendance/rules";
+import { attendancePhase, attendanceStatus, onTimeDeadline } from "@/lib/attendance/rules";
 import { getSessionLocation, isSessionOpen, lessonTimes } from "@/lib/attendance/server";
 import { classLabel, includesClass, sessionClasses, sessionTitle } from "@/lib/attendance/source";
 
@@ -42,7 +42,15 @@ export type ErrorCode =
   | "ALREADY_CHECKED_OUT";
 
 export type AttendanceResult =
-  | { kind: "checked_in"; status: "HADIR" | "TERLAMBAT"; time: string; subject: string; checkoutOpensAt: string }
+  | {
+      kind: "checked_in";
+      status: "HADIR" | "TERLAMBAT";
+      time: string;
+      subject: string;
+      checkoutOpensAt: string;
+      /** Batas tepat waktu (jam:menit:detik), untuk menjelaskan status Terlambat (PU-04). */
+      onTimeUntil: string;
+    }
   | { kind: "already_checked_in"; status: "HADIR" | "TERLAMBAT"; time: string; subject: string; checkoutOpensAt: string }
   | { kind: "checkout_not_yet"; checkInTime: string; subject: string; checkoutOpensAt: string }
   | { kind: "confirm_checkout"; checkInTime: string; subject: string }
@@ -202,5 +210,8 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
   }
 
   revalidatePath("/siswa", "layout");
-  return { kind: "checked_in", status, time: formatTime(now, tz), subject, checkoutOpensAt };
+  const onTimeUntil = formatTime(onTimeDeadline(session.openedAt, config.lateAfterMinutes), tz, { seconds: true });
+  // Jam absen ditampilkan sampai detik jika Terlambat, agar bisa dibandingkan dengan batasnya.
+  const time = formatTime(now, tz, { seconds: status === "TERLAMBAT" });
+  return { kind: "checked_in", status, time, subject, checkoutOpensAt, onTimeUntil };
 }

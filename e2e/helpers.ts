@@ -6,7 +6,8 @@ import { E2E_DATABASE_URL, PASSWORD } from "./env";
 export async function login(page: Page, username: string, password = PASSWORD, expectedPath?: string) {
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(password);
+  // `exact`: tombol mata di sebelahnya berlabel "Tampilkan password".
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Masuk" }).click();
   if (expectedPath) await expect(page).toHaveURL(expectedPath);
 }

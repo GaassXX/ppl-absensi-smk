@@ -1,22 +1,22 @@
 # Iterasi Perbaikan Hasil Uji
 
-> **Status: backlog, belum dikerjakan.** Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
+> **Status: iterasi 1 sedang dikerjakan** di branch `fix/iterasi-1-hasil-uji` (PU-01 sampai PU-06 dalam satu branch). Iterasi 2 sampai 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
 
 Dokumen ini berisi tiket perbaikan dari hasil uji tim. Sumbernya ada lima:
 
 | Sumber | Bagian yang diuji |
 |---|---|
-| `docs/testing/testing-1-login-keamanan.txt` | 1. Login dan Keamanan |
-| `docs/testing/TcAdminTu.txt` | 2. Admin TU, ditambah 3 catatan bug di awal file |
-| `docs/testing/Hasil Testing Guru.txt` | 3. Guru |
-| `docs/testing/testing siswa.txt` | 4. Siswa |
+| `docs/testing/hasil/2026-12-03/testing-1-login-keamanan.txt` | 1. Login dan Keamanan |
+| `docs/testing/hasil/2026-12-03/TcAdminTu.txt` | 2. Admin TU, ditambah 3 catatan bug di awal file |
+| `docs/testing/hasil/2026-12-03/Hasil Testing Guru.txt` | 3. Guru |
+| `docs/testing/hasil/2026-12-03/testing siswa.txt` | 4. Siswa |
 | `docs/testing/panduan-uji-semua-fitur.md` bagian 8 | Masalah yang sudah diketahui sebelum pengujian |
 
 Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 masalah konsistensi angka izin, beberapa saran UI/UX, dan 4 hal yang perlu diputuskan tim. Bagian 5 (Orang Tua) sampai 8 (Angka Widget) belum diuji.
 
 ## 1. Cara Memakai
 
-- Satu tiket dikerjakan di satu branch, misalnya `fix/pu-01-logout-tab-lain` atau `feat/pu-13-ganti-password`. Sebut ID tiket di judul Pull Request.
+- Satu tiket dikerjakan di satu branch, misalnya `fix/pu-01-logout-tab-lain` atau `feat/pu-12-ganti-password`. Sebut ID tiket di judul Pull Request.
 - Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah di-merge.
 - Jenis: **Bug** (perilaku salah), **UX** (perilaku benar tetapi membingungkan), **Fitur** (kemampuan baru), **Dok** (dokumen), **Uji** (pengujian yang belum jalan).
 - Prioritas: **M** Must, **S** Should, **C** Could. Artinya sama dengan di `docs/planning.md`.
@@ -27,12 +27,12 @@ Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 m
 
 | ID | Judul | Jenis | Prioritas | Iterasi | Bergantung | PIC | Status |
 |---|---|---|---|---|---|---|---|
-| PU-01 | Error saat Keluar atau menekan tombol setelah sesi berubah di tab lain | Bug | M | 1 | | | [ ] |
-| PU-02 | Login macet di "Memproses..." saat berganti akun | Bug | M | 1 | | | [ ] |
-| PU-03 | Ikon mata untuk melihat password | UX | S | 1 | | | [ ] |
-| PU-04 | Tampilkan jam batas tepat waktu, bukan hanya "5 menit" | UX | S | 1 | | | [ ] |
-| PU-05 | Pesan jika `?kelas=` bukan kelas wali | UX | C | 1 | | | [ ] |
-| PU-06 | Rapikan panduan uji sesuai temuan | Dok | S | 1 | | | [ ] |
+| PU-01 | Error saat Keluar atau menekan tombol setelah sesi berubah di tab lain | Bug | M | 1 | | | [~] |
+| PU-02 | Login macet di "Memproses..." saat berganti akun | Bug | M | 1 | | | [~] |
+| PU-03 | Ikon mata untuk melihat password | UX | S | 1 | | | [~] |
+| PU-04 | Tampilkan jam batas tepat waktu, bukan hanya "5 menit" | UX | S | 1 | | | [~] |
+| PU-05 | Pesan jika `?kelas=` bukan kelas wali | UX | C | 1 | | | [~] |
+| PU-06 | Rapikan panduan uji sesuai temuan | Dok | S | 1 | | | [~] |
 | PU-07 | Angka Izin/Sakit di dashboard admin dan beranda guru | Bug | M | 2 | | | [ ] |
 | PU-08 | Beranda siswa menampilkan "Tidak hadir" walaupun izin disetujui | Bug | M | 2 | | | [ ] |
 | PU-09 | Riwayat siswa menghitung pengajuan, bukan sesi | Bug | S | 2 | | | [ ] |
@@ -74,7 +74,8 @@ Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Denga
   - Skenario dua tab di atas berakhir di `/login` tanpa error.
   - Tab B (guru) menekan tombol aksi setelah tab A login sebagai siswa, dan diarahkan ke `/siswa` tanpa error.
   - Ada tes E2E untuk skenario dua tab.
-- **Uji ulang:** 1.6, 1.7, 2.5.1.
+- **Uji ulang:** 1.6, 1.7, 2.5.1, ditambah butir baru 1.10 dan 1.11.
+- **Dikerjakan:** `src/proxy.ts` meloloskan request ber-header `next-action`. Sudah dicek bahwa semua Server Action selain `login` memanggil `requireRole`/`requireTeacher`. Tes E2E: `e2e/16-hasil-uji-iterasi-1.spec.ts` (PU-01).
 
 #### PU-02 Login macet di "Memproses..." saat berganti akun (Bug, M)
 
@@ -89,7 +90,12 @@ Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Denga
   3. Hilangkan peringatan "Instant" di layout peran (`/guru`, `/admin`, dan lainnya) dengan `<Suspense>` yang tepat. Alternatifnya, beri `export const instant = false` pada layout yang memang harus memeriksa sesi.
   4. Jika ternyata berkaitan dengan proxy, gabungkan perbaikannya dengan PU-01.
 - **Selesai jika:** berganti akun 5 kali berturut-turut (admin, guru, siswa, ortu, bk) di satu browser selalu berhasil, dan tidak ada overlay "Instant" di mode dev.
-- **Uji ulang:** 1.4, 1.6.
+- **Uji ulang:** 1.4, 1.6, ditambah butir baru 1.12.
+- **Hasil pemeriksaan (3 Desember 2026):**
+  - Peringatan "Instant" muncul di **semua** 46 halaman peran, bukan hanya `/guru`. Penyebabnya, setiap page memanggil `requireRole` tanpa `<Suspense>` di antara layout dan page, jadi navigasi antarhalaman menunggu server. Stack-nya menunjuk ke layout karena `getCurrentUser` di-cache React dan pertama kali dipanggil dari layout.
+  - `export const instant = false` di layout tidak berlaku untuk page di bawahnya (sudah dicoba). `loading.tsx` harus ada di setiap folder halaman agar peringatan hilang.
+  - Dipilih: `experimental.instantInsights.validationLevel: "manual-warning"` di `next.config.ts`. Pemeriksaan hanya jalan untuk halaman yang memakai `export const instant`. Tidak mengubah perilaku production.
+  - Login macet **belum bisa direproduksi**. Di `npm run dev`, berganti akun 9 kali dengan Keluar, 9 kali tanpa Keluar, dengan form login lama di tab lain, dan dengan tombol Back, semuanya berhasil. Di build production, tes E2E berganti 5 akun (dengan dan tanpa Keluar) juga lulus. Dugaan: kompilasi pertama halaman di mode dev yang lambat, atau overlay "Instant" yang menutupi layar. Langkah 1 (tanya penguji) masih perlu dilakukan. Tes E2E untuk berganti akun 5 kali sudah ditambahkan.
 
 #### PU-03 Ikon mata untuk melihat password (UX, S)
 
@@ -100,7 +106,8 @@ Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Denga
   - form impor CSV;
   - form ganti password (PU-12).
 - **Selesai jika:** tombolnya punya `aria-label` yang berganti ("Tampilkan password" / "Sembunyikan password"), bisa dipakai dengan keyboard, dan tidak mengganggu isi otomatis password manager.
-- **Uji ulang:** 1.1 sampai 1.4.
+- **Uji ulang:** 1.1 sampai 1.4, ditambah butir baru 1.9 dan 2.2.7.
+- **Dikerjakan:** komponen `src/components/form/password-input.tsx`, dipakai di form login dan otomatis di semua `TextField type="password"`. Password yang sedang terlihat disembunyikan lagi saat form dikirim. Form ganti password (PU-12) tinggal memakai `TextField type="password"`.
 
 #### PU-04 Tampilkan jam batas tepat waktu (UX, S)
 
@@ -111,14 +118,17 @@ Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Denga
   - Beranda siswa: saat sesi aktif dan siswa belum absen, tampilkan "Absen sebelum pukul 21.05 agar tidak terlambat".
   - Siswa yang berstatus Terlambat melihat "Sesi dibuka 21.00, batas tepat waktu 21.05".
 - **Selesai jika:** jam batas tampil di halaman sesi guru, halaman sesi admin, dan beranda siswa, dan nilainya cocok dengan status yang tercatat.
-- **Uji ulang:** 3.1.3, 3.1.4, 4.2.1, 4.2.2.
+- **Uji ulang:** 3.1.3, 3.1.4, 4.2.1, 4.2.2, ditambah butir baru 4.1.6 dan 4.1.7.
+- **Dikerjakan:** jam batas ditampilkan sampai detik (misalnya "21:05:12"), karena aturannya memang dihitung sampai detik dari jam sesi dibuka. Jika hanya jam dan menit, siswa yang absen 21:05:40 dengan batas 21:05:12 akan melihat "21:05" dan bingung kenapa Terlambat. Helper `onTimeDeadline` di `src/lib/attendance/rules.ts` dipakai juga oleh `attendanceStatus`, jadi angka di layar dan status yang tersimpan berasal dari rumus yang sama. Jam batas juga muncul di hasil scan siswa yang Terlambat.
+- **Catatan untuk tim (dari audit log data dev):** sesi Basis Data XI RPL 1 tanggal 2 Desember dibuka pukul 20:40:23, ditutup, lalu dibuka lagi pukul 20:48 dan 20:54. Jadwalnya juga diubah beberapa kali sesudah itu, terakhir menjadi 21:11 sampai 21:20. **Buka sesi lagi** tidak mengubah jam sesi dibuka, jadi batas Terlambat sesi itu tetap 20:45:23, dan siswa yang absen 21:18 tercatat Terlambat. Ini kemungkinan besar penjelasan temuan 3.1.3. Sistem berjalan sesuai aturan FR-08, tetapi tim perlu memutuskan apakah membuka sesi lagi atau mengubah jadwal seharusnya menggeser batas Terlambat. Jika ya, itu perubahan aturan dan perlu tiket terpisah.
 
 #### PU-05 Pesan jika `?kelas=` bukan kelas wali (UX, C)
 
 - **Sumber:** `Hasil Testing Guru.txt` butir 3.4.2.
 - **Yang terjadi:** penguji mengganti `?kelas=` di alamat `/guru/kelas`, dan halaman diam-diam tetap menampilkan kelas walinya sendiri (`src/app/guru/kelas/page.tsx`). Tidak ada data yang bocor. Halaman riwayat siswa kelas lain (`/guru/kelas/siswa/[id]`) juga sudah benar menolak.
 - **Usulan:** jika `kelas` diisi tetapi bukan kelas wali, tampilkan pemberitahuan "Anda bukan wali kelas X. Ditampilkan kelas Y." Alternatifnya, tampilkan "Halaman tidak ditemukan" agar sama dengan halaman riwayat siswa.
-- **Uji ulang:** 3.4.2 (dengan kalimat baru dari PU-06).
+- **Uji ulang:** 3.4.2 (dengan kalimat baru dari PU-06), ditambah butir baru 3.4.6.
+- **Dikerjakan:** pilihan pertama, pemberitahuan "Anda bukan wali kelas X. Ditampilkan kelas wali Anda, Y." Data kelas X tetap tidak ditampilkan.
 
 #### PU-06 Rapikan panduan uji sesuai temuan (Dok, S)
 
@@ -129,6 +139,7 @@ Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Denga
   - Kotak "Masalah yang sudah diketahui" di bagian 8: kalimat "Di daftar hadir ia masuk 'Belum absen'" sudah tidak sesuai. Daftar hadir sekarang menampilkan badge **Izin menunggu** (`src/lib/attendance/roster.ts`). Cek ulang, lalu perbarui kotak itu setiap kali tiket iterasi 2 selesai.
   - Tambah butir uji untuk fitur baru dari tiket ini: ikon mata, ganti password, dan lainnya.
   - Pindahkan file `.txt` hasil uji ke subfolder, misalnya `docs/testing/hasil/2026-12-03/`, supaya hasil putaran berikutnya tidak bercampur.
+- **Dikerjakan:** semua butir di atas. Butir uji baru: 1.9 sampai 1.12, 2.2.7, 3.4.6, 4.1.6, dan 4.1.7. Butir 2.1.5, 3.2.1, dan 4.2.2 diperjelas. Butir untuk ganti password ditambahkan bersama PU-12.
 
 #### PU-18 Jalankan butir uji yang belum diuji (Uji, M)
 
