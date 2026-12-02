@@ -51,3 +51,8 @@ next-env.d.ts
 
 # backup database
 /backups/
+
+# AI agent / editor skills (lokal)
+/.agents/
+/.claude/
+/.windsurf/
