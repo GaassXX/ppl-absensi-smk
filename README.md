@@ -215,6 +215,7 @@ Untuk pengujian lengkap, termasuk langkah uji manual per skenario, data uji, has
 
 | Dokumen | Cakupan |
 |---|---|
+| [`docs/testing/panduan-uji-semua-fitur.md`](docs/testing/panduan-uji-semua-fitur.md) | **Mulai dari sini.** Semua fitur dalam satu checklist sederhana per peran, termasuk cek kecocokan angka widget |
 | [`docs/testing/testing-sprint-1.md`](docs/testing/testing-sprint-1.md) | Akun, login, hak akses, dan data master |
 | [`docs/testing/testing-sprint-2.md`](docs/testing/testing-sprint-2.md) | Absensi QR Code dan GPS, status Hadir/Terlambat, check-out, izin/sakit, dan riwayat |
 | [`docs/testing/testing-sprint-3.md`](docs/testing/testing-sprint-3.md) | Dashboard real-time, rekap dan ekspor Excel, halaman orang tua, absen selesai pelajaran, PWA, dan backup |
