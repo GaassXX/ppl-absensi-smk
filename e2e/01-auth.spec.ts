@@ -1,4 +1,4 @@
-// Login dan logout (S1-01). Nomor uji mengacu ke docs/testing-sprint-1.md.
+// Login dan logout (S1-01). Nomor uji mengacu ke docs/arsip/uji-sprint-1.md.
 import { expect, test } from "@playwright/test";
 import { db, login, logout, uniqueDigits } from "./helpers";
 

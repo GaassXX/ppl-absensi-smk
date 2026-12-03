@@ -1,5 +1,5 @@
 // Aturan bisnis yang bisa diatur lewat environment tanpa mengubah kode.
-// Nilai default mengikuti keputusan tim (lihat docs/planning.md bagian 10).
+// Nilai default mengikuti keputusan tim (lihat docs/3-keputusan.md).
 
 function intEnv(name: string, fallback: number) {
   const value = Number(process.env[name]);

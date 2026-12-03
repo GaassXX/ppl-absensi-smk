@@ -1,4 +1,4 @@
-// Iterasi 4 langkah 1 (docs/rencana-iterasi-4.md): tahun ajaran, kelas, mapel, riwayat kelas siswa,
+// Iterasi 4 langkah 1 (docs/arsip/iterasi-4-langkah-1.md): tahun ajaran, kelas, mapel, riwayat kelas siswa,
 // kenaikan kelas, kalender per kelas, salin jadwal, dan kartu persiapan di dashboard (I4-02 s.d. I4-10).
 // Tes di file ini berurutan: tahun ajaran berikutnya dibuat di I4-02 lalu dipakai kenaikan kelas.
 import { expect, test, type Page } from "@playwright/test";

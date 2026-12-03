@@ -1,4 +1,4 @@
-// Tahun ajaran, semester, kelas, dan mapel (iterasi 4, docs/rencana-iterasi-4.md bagian 5).
+// Tahun ajaran, semester, kelas, dan mapel (iterasi 4, docs/arsip/iterasi-4-langkah-1.md bagian 3).
 // Fungsi di sini murni (tanpa database) agar mudah diuji dan bisa dipakai seed.
 // Query database ada di src/lib/queries/academic.ts.
 

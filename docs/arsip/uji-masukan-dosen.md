@@ -1,6 +1,8 @@
-# Panduan Pengujian Masukan Dosen
+# Arsip: Uji Masukan Dosen
 
-Pengujian hasil pengerjaan masukan dosen penguji (`docs/masukan-dosen.md`): absen manual, wali kelas, konfirmasi izin oleh wali kelas, dispensasi, kalender sekolah, sesi kegiatan, dan Guru BK.
+> **Arsip.** Panduan ini dipakai untuk menguji pengerjaan masukan dosen (akhir November 2026). Sejak itu aturan dan tampilan aplikasi sudah berubah, jadi untuk menguji aplikasi sekarang pakai `../pengujian/panduan-uji.md`. File ini disimpan karena nomor ujinya (misalnya `L-01`) dipakai di nama tes otomatis di folder `e2e/`. Kode seperti `D-01` di sini adalah nomor uji, bukan kode keputusan di `../3-keputusan.md`.
+
+Pengujian hasil pengerjaan masukan dosen penguji (`masukan-dosen.md` di folder ini): absen manual, wali kelas, konfirmasi izin oleh wali kelas, dispensasi, kalender sekolah, sesi kegiatan, dan Guru BK.
 
 **Hasil pengujian otomatis (30 November 2026):**
 - `npm test`: 76 unit test lulus.

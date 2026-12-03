@@ -1,4 +1,4 @@
-// Perbaikan iterasi 1 dari hasil uji (docs/iterasi-perbaikan-hasil-uji.md): PU-01 sampai PU-05.
+// Perbaikan iterasi 1 dari hasil uji (docs/arsip/perbaikan-hasil-uji.md): PU-01 sampai PU-05.
 import { expect, test, type Browser } from "@playwright/test";
 import { formatTime } from "../src/lib/time";
 import { SCHOOL, db, ensureLiveSchedule, field, latestSessionToken, login, loginAdmin, logout, today, tooCloseToMidnight } from "./helpers";

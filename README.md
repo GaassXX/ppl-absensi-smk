@@ -37,7 +37,7 @@ Status pengerjaan mengikuti rencana sprint di bawah. Centang diperbarui seiring 
 - [x] Absen selesai pelajaran (validasi lokasi menjelang akhir pelajaran, pengganti deteksi keluar area berkala)
 - [x] Pencatatan aktivitas pengguna (audit log)
 
-Tambahan dari masukan dosen penguji (lihat [`docs/masukan-dosen.md`](docs/masukan-dosen.md)):
+Tambahan dari masukan dosen penguji (lihat [`docs/arsip/masukan-dosen.md`](docs/arsip/masukan-dosen.md)):
 
 - [x] Absen manual oleh guru saat QR Code, HP, kamera, atau GPS siswa bermasalah (dengan alasan, tanda "Manual", dan audit log)
 - [x] Wali kelas: rekap kehadiran kelas dan konfirmasi izin/sakit siswanya (Admin TU tetap bisa sebagai cadangan)
@@ -45,13 +45,13 @@ Tambahan dari masukan dosen penguji (lihat [`docs/masukan-dosen.md`](docs/masuka
 - [x] Dispensasi untuk siswa yang mengikuti kegiatan sekolah (lomba, OSIS, paskibra, PKL)
 - [x] Kalender sekolah (hari libur dan kegiatan) dan sesi absensi kegiatan dengan lokasi opsional
 
-Tambahan dari hasil uji tim (lihat [`docs/iterasi-perbaikan-hasil-uji.md`](docs/iterasi-perbaikan-hasil-uji.md)):
+Tambahan dari hasil uji tim (lihat [`docs/arsip/perbaikan-hasil-uji.md`](docs/arsip/perbaikan-hasil-uji.md)):
 
 - [x] Ganti password sendiri untuk semua peran (menu **Ganti password** di header)
 - [x] Impor siswa per kelas dengan template CSV dan pratinjau. Password awal = NIS, wajib diganti saat login pertama
 - [x] Input jam jadwal dengan dropdown dan tombol durasi 1-4 JP (lama 1 JP diatur di Pengaturan)
 
-Iterasi 4 langkah 1, data master (lihat [`docs/rencana-iterasi-4.md`](docs/rencana-iterasi-4.md)):
+Iterasi 4 langkah 1, data master (lihat [`docs/arsip/iterasi-4-langkah-1.md`](docs/arsip/iterasi-4-langkah-1.md)):
 
 - [x] Tahun ajaran dan semester. Semester berjalan ditentukan otomatis dari tanggal dan tampil di header admin
 - [x] Jurusan, kelas, dan wali kelas per tahun ajaran, termasuk tambah beberapa kelas sekaligus
@@ -211,7 +211,7 @@ Menguji fungsi murni tanpa database: rumus Haversine dan validasi lokasi, penent
 
 ### Pengujian end-to-end (E2E) otomatis
 
-Pengujian E2E memakai [Playwright](https://playwright.dev/). Playwright membuka browser sungguhan, login, mengisi form, dan mengklik tombol seperti pengguna, lalu memeriksa hasilnya. Skenarionya sama dengan checklist manual di folder `docs/testing/` (nomor uji seperti `L-01` dan `D-03` tercantum di nama tes).
+Pengujian E2E memakai [Playwright](https://playwright.dev/). Playwright membuka browser sungguhan, login, mengisi form, dan mengklik tombol seperti pengguna, lalu memeriksa hasilnya. Sebagian skenarionya berasal dari panduan uji lama per sprint di folder `docs/arsip/` (nomor uji seperti `L-01` dan `D-03` tercantum di nama tes).
 
 Persiapan satu kali (mengunduh browser Chromium, sekitar 120 MB):
 
@@ -239,15 +239,9 @@ Jalankan `npm run test:e2e` sebelum membuat Pull Request. Saat menambah fitur ba
 
 ### Panduan pengujian lengkap
 
-Untuk pengujian lengkap, termasuk langkah uji manual per skenario, data uji, hasil yang diharapkan, dan status lulus, buka panduan di folder [`docs/testing/`](docs/testing/):
+Untuk uji manual semua fitur, termasuk data uji dan hasil yang diharapkan, buka [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-uji.md). Panduan ini berisi satu checklist sederhana per peran, termasuk cek kecocokan angka di dashboard. Hasil uji disimpan per putaran di `docs/pengujian/hasil/`.
 
-| Dokumen | Cakupan |
-|---|---|
-| [`docs/testing/panduan-uji-semua-fitur.md`](docs/testing/panduan-uji-semua-fitur.md) | **Mulai dari sini.** Semua fitur dalam satu checklist sederhana per peran, termasuk cek kecocokan angka widget |
-| [`docs/testing/testing-sprint-1.md`](docs/testing/testing-sprint-1.md) | Akun, login, hak akses, dan data master |
-| [`docs/testing/testing-sprint-2.md`](docs/testing/testing-sprint-2.md) | Absensi QR Code dan GPS, status Hadir/Terlambat, check-out, izin/sakit, dan riwayat |
-| [`docs/testing/testing-sprint-3.md`](docs/testing/testing-sprint-3.md) | Dashboard real-time, rekap dan ekspor Excel, halaman orang tua, absen selesai pelajaran, PWA, dan backup |
-| [`docs/testing/testing-masukan-dosen.md`](docs/testing/testing-masukan-dosen.md) | Absen manual, wali kelas, konfirmasi izin oleh wali kelas, dispensasi, kalender sekolah, sesi kegiatan, dan Guru BK |
+Panduan uji lama per sprint ada di [`docs/arsip/`](docs/arsip/) (`uji-sprint-1.md` sampai `uji-sprint-3.md` dan `uji-masukan-dosen.md`), hanya sebagai catatan sejarah.
 
 Sebaiknya uji manual dilakukan oleh anggota selain pembuat fitur. Uji manual juga penting untuk menilai tampilan dan kenyamanan pemakaian di HP sungguhan, karena hal itu tidak bisa dinilai oleh tes otomatis.
 
@@ -289,7 +283,7 @@ absensi-smk/
 │   ├── app/                 # Halaman dan route handler (App Router)
 │   ├── components/          # Komponen UI (shadcn/ui)
 │   └── lib/                 # Helper: prisma client, geofencing, auth, dll
-├── docs/                    # Perencanaan dan dokumentasi database
+├── docs/                    # Rencana, pekerjaan, keputusan, riset, database, panduan uji (mulai dari docs/README.md)
 ├── e2e/                     # Pengujian end-to-end (Playwright)
 ├── scripts/                 # Backup database
 ├── docker-compose.yml       # PostgreSQL lokal
@@ -315,14 +309,17 @@ absensi-smk/
 
 ## Metode dan Rencana Pengembangan
 
-Metode pengembangan: **Agile Scrum** (3 sprint, tiap sprint 2 pertemuan).
+Metode pengembangan: **Agile Scrum** (3 sprint, tiap sprint 2 pertemuan), dilanjutkan dengan perbaikan dari masukan dosen, hasil uji tim, dan iterasi 4.
 
-| Sprint | Pertemuan | Cakupan |
+| Fase | Pertemuan | Cakupan |
 |---|---|---|
 | Sprint 1 | 8–9 | Akun, login, role, data master |
 | Sprint 2 | 10–11 | Absensi QR Code dan GPS, validasi, status, izin/sakit |
 | Sprint 3 | 12–13 | Dashboard, rekap, absen selesai, pengujian akhir |
+| Masukan dosen, perbaikan hasil uji, iterasi 4 | setelah pengujian | Absen manual, wali kelas, Guru BK, dispensasi, kalender, data master, rekap rapor |
 | Presentasi | 14 | Demo dan presentasi |
+
+Rencana lengkap ada di [`docs/1-rencana.md`](docs/1-rencana.md), pekerjaan yang belum selesai di [`docs/2-pekerjaan.md`](docs/2-pekerjaan.md), dan keputusan tim di [`docs/3-keputusan.md`](docs/3-keputusan.md).
 
 ## Alur Kerja Git (Tim)
 

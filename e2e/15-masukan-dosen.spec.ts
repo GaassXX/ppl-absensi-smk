@@ -1,6 +1,6 @@
-// Masukan dosen setelah pengujian (docs/masukan-dosen.md): absen manual (MD-01), wali kelas
+// Masukan dosen setelah pengujian (docs/arsip/masukan-dosen.md): absen manual (MD-01), wali kelas
 // (MD-03 s.d. MD-05), dispensasi (MD-06), kalender sekolah (MD-07), Guru BK (MD-08, MD-10),
-// dan sesi kegiatan (MD-09). Nomor uji mengacu ke docs/testing/testing-masukan-dosen.md.
+// dan sesi kegiatan (MD-09). Nomor uji mengacu ke docs/arsip/uji-masukan-dosen.md.
 import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {

@@ -1,4 +1,4 @@
-// Perbaikan iterasi 2 dari hasil uji (docs/iterasi-perbaikan-hasil-uji.md): PU-07 sampai PU-11,
+// Perbaikan iterasi 2 dari hasil uji (docs/arsip/perbaikan-hasil-uji.md): PU-07 sampai PU-11,
 // angka izin sama di semua halaman (bagian 8 panduan uji).
 //
 // Skenario hari ini (kelas XII ITERASI 2, jadwal guru2, wali kelas guru1, satu sesi sudah ditutup):

@@ -1,4 +1,6 @@
-# Panduan Pengujian Sprint 1
+# Arsip: Uji Sprint 1
+
+> **Arsip.** Panduan ini dipakai untuk menguji Sprint 1 (November 2026). Sejak itu aturan dan tampilan aplikasi sudah berubah, jadi untuk menguji aplikasi sekarang pakai `../pengujian/panduan-uji.md`. File ini disimpan karena nomor ujinya (misalnya `L-01`) dipakai di nama tes otomatis di folder `e2e/`. Kode seperti `D-01` di sini adalah nomor uji, bukan kode keputusan di `../3-keputusan.md`.
 
 Panduan ini dipakai untuk menguji hasil Sprint 1 (akun, login, hak akses, dan data master) secara manual. Pengujian sebaiknya dilakukan oleh anggota **selain pembuat fitur** (Definition of Done poin 4).
 
@@ -24,7 +26,7 @@ Status cakupan saat ini:
 
 ## 1. Persiapan
 
-Ikuti langkah "Cara Menjalankan" di `README.md` sampai aplikasi berjalan. Ringkasnya:
+Ikuti langkah "Cara Menjalankan" di `README.md` di folder utama project sampai aplikasi berjalan. Ringkasnya:
 
 ```bash
 git checkout <branch-yang-diuji>
@@ -73,7 +75,7 @@ Pastikan `AUTH_SECRET` di `.env` sudah diisi (minimal 32 karakter). Jika kosong,
 |---|---|---|---|
 | A-01 | Tanpa login, buka `/admin`, `/guru`, `/siswa`, `/orang-tua` | Semua diarahkan ke `/login` | [x] |
 | A-02 | Tanpa login, buka `/` | Diarahkan ke `/login` | [x] |
-| A-03 | Login sebagai siswa, buka `/admin` dan `/admin/siswa` | Ditolak, diarahkan kembali ke `/siswa` (skenario uji no. 2 di `planning.md`) | [x] |
+| A-03 | Login sebagai siswa, buka `/admin` dan `/admin/siswa` | Ditolak, diarahkan kembali ke `/siswa` (skenario uji no. 2 di `../1-rencana.md` bagian 5) | [x] |
 | A-04 | Login sebagai guru, buka `/siswa` dan `/orang-tua` | Ditolak, diarahkan ke `/guru` | [x] |
 | A-05 | Login sebagai admin, buka `/guru` | Ditolak, diarahkan ke `/admin` | [x] |
 | A-06 | Setelah login, buka `/` | Diarahkan ke halaman awal peran masing-masing | [x] |
