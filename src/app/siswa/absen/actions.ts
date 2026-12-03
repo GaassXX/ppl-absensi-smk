@@ -17,7 +17,9 @@ import { formatTime } from "@/lib/time";
 import { checkLocation } from "@/lib/attendance/geo";
 import { attendancePhase, attendanceStatus, onTimeDeadline } from "@/lib/attendance/rules";
 import { getSessionLocation, isSessionOpen, lessonTimes } from "@/lib/attendance/server";
-import { classLabel, includesClass, sessionClasses, sessionTitle } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, classLabel, includesClass, sessionClasses, sessionTitle } from "@/lib/attendance/source";
+import { isoDate } from "@/lib/academic";
+import { getStudentClassOn } from "@/lib/queries/academic";
 
 const inputSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{20,100}$/),
@@ -71,7 +73,7 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
 
   const student = await prisma.student.findUnique({
     where: { userId: user.id },
-    select: { id: true, className: true },
+    select: { id: true },
   });
   if (!student) return fail("INVALID_INPUT", "Data siswa tidak ditemukan.", "none");
 
@@ -85,15 +87,17 @@ export async function submitAttendance(raw: AttendanceInput): Promise<Attendance
   // 1. Token QR dan sesi
   const session = await prisma.attendanceSession.findUnique({
     where: { qrToken: input.token },
-    include: { schedule: true, event: true },
+    include: SESSION_SOURCE_INCLUDE,
   });
   if (!session) return reject("INVALID_QR", "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.", "scan");
   const sessionInfo = { sessionId: session.id };
   const classes = sessionClasses(session);
 
-  // 2. Kelas siswa harus termasuk peserta sesi (kelas pada jadwal, atau kelas yang ikut kegiatan)
-  if (!includesClass(classes, student.className)) {
-    return reject("WRONG_CLASS", `QR Code ini untuk kelas ${classLabel(classes)}, sedangkan Anda terdaftar di ${student.className}.`, "none", sessionInfo);
+  // 2. Kelas siswa pada tanggal sesi harus termasuk peserta sesi (kelas pada jadwal, atau kelas yang ikut kegiatan)
+  const studentClass = await getStudentClassOn(student.id, isoDate(session.sessionDate));
+  if (!studentClass || !includesClass(classes, studentClass.id)) {
+    const mine = studentClass ? `Anda terdaftar di ${studentClass.name}` : "Anda belum terdaftar di kelas mana pun";
+    return reject("WRONG_CLASS", `QR Code ini untuk kelas ${classLabel(classes)}, sedangkan ${mine}.`, "none", sessionInfo);
   }
 
   // 3. Sesi masih berlaku (dicek terhadap waktu server)

@@ -1,12 +1,12 @@
-// Daftar kehadiran satu sesi (FR-13): semua siswa aktif peserta sesi beserta statusnya.
-// Peserta sesi pelajaran = kelas pada jadwal; peserta sesi kegiatan = kelas yang terdampak (MD-09).
+// Daftar kehadiran satu sesi (FR-13): semua siswa peserta sesi beserta statusnya.
+// Peserta sesi pelajaran = siswa yang terdaftar di kelas jadwal pada tanggal sesi; peserta sesi
+// kegiatan = siswa yang terdaftar di kelas yang terdampak pada tanggal itu (MD-09, iterasi 4).
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { config } from "@/lib/config";
-import { zonedParts } from "@/lib/time";
-import { dateOnly, isSessionOpen } from "./server";
+import { compareClassNames, enrolledOn, isoDate } from "@/lib/academic";
+import { isSessionOpen } from "./server";
 import { isCheckoutMissing, rosterStatus, type RosterStatus } from "./report-rules";
-import { sessionClasses, studentClassFilter, type SessionSource } from "./source";
+import { participantWhere, sessionClasses, type SessionSource } from "./source";
 
 export type { RosterStatus } from "./report-rules";
 
@@ -27,20 +27,21 @@ export type RosterRow = {
 };
 
 export async function getSessionRoster(
-  session: { id: number; openedAt: Date; status: string; expiresAt: Date } & SessionSource,
+  session: { id: number; sessionDate: Date; status: string; expiresAt: Date } & SessionSource,
 ) {
   const open = isSessionOpen(session);
-  const sessionDate = dateOnly(zonedParts(session.openedAt, config.timezone).date);
+  const date = isoDate(session.sessionDate);
+  const sessionDate = session.sessionDate;
   const classes = sessionClasses(session);
 
-  const students = await prisma.student.findMany({
-    where: { ...studentClassFilter(classes), user: { isActive: true } },
-    orderBy: [{ className: "asc" }, { name: "asc" }],
+  const found = await prisma.student.findMany({
+    where: participantWhere(classes, date),
+    orderBy: { name: "asc" },
     select: {
       id: true,
       nis: true,
       name: true,
-      className: true,
+      enrollments: { where: enrolledOn(date), select: { class: { select: { name: true } } }, take: 1 },
       attendances: {
         where: { sessionId: session.id },
         select: { id: true, status: true, checkInAt: true, checkOutAt: true, method: true, manualReason: true },
@@ -51,6 +52,10 @@ export async function getSessionRoster(
       },
     },
   });
+
+  const students = found
+    .map(({ enrollments, ...s }) => ({ ...s, className: enrollments[0]?.class.name ?? "-" }))
+    .sort((a, b) => compareClassNames(a.className, b.className) || a.name.localeCompare(b.name, "id"));
 
   const rows: RosterRow[] = students.map((s) => {
     const attendance = s.attendances[0];

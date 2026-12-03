@@ -11,18 +11,6 @@ const name = z
   .min(3, "Nama minimal 3 karakter.")
   .max(100, "Nama maksimal 100 karakter.");
 
-const className = z
-  .string({ error: "Kelas wajib diisi." })
-  .trim()
-  .transform((v) => v.replace(/\s+/g, " ").toUpperCase())
-  .pipe(
-    z
-      .string()
-      .min(1, "Kelas wajib diisi.")
-      .max(30, "Kelas maksimal 30 karakter.")
-      .regex(/^[A-Z0-9 -]+$/, "Kelas hanya berisi huruf, angka, spasi, atau tanda hubung. Contoh: XI RPL 1."),
-  );
-
 const username = z
   .string({ error: "Username wajib diisi." })
   .trim()
@@ -41,6 +29,23 @@ const nis = z
   .string({ error: "NIS wajib diisi." })
   .trim()
   .regex(/^\d{4,20}$/, "NIS hanya berisi angka, 4-20 digit.");
+
+/** NISN 10 digit (Dapodik). Boleh dikosongkan dulu (I4-05). */
+export const nisn = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, "NISN harus 10 digit angka. Kosongkan jika belum ada.")
+    .optional(),
+);
+
+export const gender = z.preprocess(emptyToUndefined, z.enum(["L", "P"], { error: "Pilih L atau P." }).optional());
+
+export const entryYear = z.preprocess(
+  emptyToUndefined,
+  z.coerce.number({ error: "Angkatan berupa tahun, contoh 2026." }).int("Angkatan berupa tahun, contoh 2026.").min(2000, "Angkatan tidak valid.").max(2100, "Angkatan tidak valid.").optional(),
+);
 
 const nip = z
   .string({ error: "NIP wajib diisi." })
@@ -62,17 +67,34 @@ const time = z
   .string({ error: "Jam wajib diisi." })
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format jam HH:MM, contoh 07:30.");
 
-// ---------- Siswa ----------
+// ---------- Siswa (I4-05) ----------
 
-export const studentCreateSchema = z.object({
-  nis,
-  name,
-  className,
-  parentId: optionalId,
-  password,
+const studentBase = z.object({ nis, nisn, name, gender, entryYear, parentId: optionalId });
+
+/** Satu baris file impor siswa (S1-11, PU-14, I4-05). Kelas dicocokkan terpisah. */
+export const studentImportRowSchema = z.object({ nis, nisn, name, gender, entryYear });
+
+/** Password awal boleh dikosongkan: NIS dipakai sebagai password awal dan wajib diganti saat login pertama (D-02). */
+export const studentCreateSchema = studentBase.extend({ classId: requiredId("Kelas"), password: optionalPassword });
+
+export const studentUpdateSchema = studentBase.extend({ password: optionalPassword });
+
+const isoDay = (label: string) =>
+  z
+    .string({ error: `${label} wajib diisi.` })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} wajib diisi.`)
+    .refine((v) => !Number.isNaN(Date.parse(v)), `${label} tidak valid.`);
+
+/** Pindah kelas mulai tanggal tertentu. */
+export const studentMoveSchema = z.object({ classId: requiredId("Kelas tujuan"), date: isoDay("Tanggal mulai") });
+
+export const STUDENT_STATUS_LABEL = { AKTIF: "Aktif", LULUS: "Lulus", PINDAH: "Pindah sekolah", KELUAR: "Keluar" } as const;
+
+/** Keluar, pindah sekolah, atau lulus pada tanggal tertentu (hari terakhir di sekolah). */
+export const studentExitSchema = z.object({
+  status: z.enum(["LULUS", "PINDAH", "KELUAR"], { error: "Pilih status." }),
+  date: isoDay("Tanggal"),
 });
-
-export const studentUpdateSchema = studentCreateSchema.extend({ password: optionalPassword });
 
 // ---------- Guru ----------
 
@@ -95,17 +117,14 @@ export const parentCreateSchema = z.object({
 
 export const parentUpdateSchema = parentCreateSchema.extend({ password: optionalPassword });
 
-// ---------- Jadwal ----------
+// ---------- Jadwal (I4-07) ----------
 
 export const scheduleSchema = z
   .object({
+    semesterId: requiredId("Semester"),
+    classId: requiredId("Kelas"),
+    subjectId: requiredId("Mata pelajaran"),
     teacherId: requiredId("Guru"),
-    className,
-    subject: z
-      .string({ error: "Mata pelajaran wajib diisi." })
-      .trim()
-      .min(2, "Mata pelajaran minimal 2 karakter.")
-      .max(100, "Mata pelajaran maksimal 100 karakter."),
     day: z.coerce
       .number({ error: "Hari wajib dipilih." })
       .int()

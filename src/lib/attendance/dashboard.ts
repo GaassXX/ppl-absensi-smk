@@ -2,9 +2,10 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { dateOnly, isSessionOpen, schoolNow, todayRange } from "./server";
+import { enrolledOn } from "@/lib/academic";
+import { dateOnly, isSessionOpen, schoolNow } from "./server";
 import { leaveFor, rosterStatus, type RosterStatus } from "./report-rules";
-import { classLabel, includesClass, sessionClasses, sessionTitle } from "./source";
+import { SESSION_SOURCE_INCLUDE, classLabel, includesClass, sessionClasses, sessionTitle } from "./source";
 
 export type SessionOverview = {
   id: number;
@@ -32,41 +33,49 @@ export type SessionOverview = {
 
 /** Ringkasan semua sesi hari ini; `where` untuk membatasi, misalnya hanya sesi milik satu guru. */
 export async function getTodayOverview(where: Prisma.AttendanceSessionWhereInput = {}) {
-  const { start, end } = todayRange();
   const now = new Date();
   const today = schoolNow().date;
 
   const sessions = await prisma.attendanceSession.findMany({
-    where: { ...where, openedAt: { gte: start, lt: end } },
+    where: { ...where, sessionDate: dateOnly(today) },
     orderBy: { openedAt: "desc" },
     include: {
-      schedule: true,
-      event: true,
+      ...SESSION_SOURCE_INCLUDE,
       teacher: { select: { name: true } },
       attendances: { select: { studentId: true, status: true, checkOutAt: true, method: true } },
     },
   });
 
-  // Izin/sakit/dispensasi hari ini (disetujui atau menunggu) dari siswa aktif, untuk dihitung per sesi
-  // dengan aturan yang sama seperti daftar hadir.
+  // Izin/sakit/dispensasi hari ini (disetujui atau menunggu) dari siswa yang terdaftar di kelas hari ini,
+  // untuk dihitung per sesi dengan aturan yang sama seperti daftar hadir.
   const leaves = sessions.length
-    ? await prisma.leaveRequest.findMany({
-        where: {
-          status: { in: ["APPROVED", "PENDING"] },
-          dateFrom: { lte: dateOnly(today) },
-          dateTo: { gte: dateOnly(today) },
-          student: { user: { isActive: true } },
-        },
-        select: { studentId: true, type: true, status: true, dateFrom: true, dateTo: true, student: { select: { className: true } } },
-      })
+    ? (
+        await prisma.leaveRequest.findMany({
+          where: {
+            status: { in: ["APPROVED", "PENDING"] },
+            dateFrom: { lte: dateOnly(today) },
+            dateTo: { gte: dateOnly(today) },
+            student: { enrollments: { some: enrolledOn(today) } },
+          },
+          select: {
+            studentId: true,
+            type: true,
+            status: true,
+            dateFrom: true,
+            dateTo: true,
+            student: { select: { enrollments: { where: enrolledOn(today), select: { classId: true }, take: 1 } } },
+          },
+        })
+      ).map(({ student, ...l }) => ({ ...l, classId: student.enrollments[0]?.classId ?? 0 }))
     : [];
 
-  const classCounts = await prisma.student.groupBy({
-    by: ["className"],
-    where: { user: { isActive: true } },
+  // Jumlah siswa per kelas hari ini, dari riwayat kelas yang memuat hari ini.
+  const classCounts = await prisma.classEnrollment.groupBy({
+    by: ["classId"],
+    where: enrolledOn(today),
     _count: { _all: true },
   });
-  const studentsInClass = new Map(classCounts.map((c) => [c.className, c._count._all]));
+  const studentsInClass = new Map(classCounts.map((c) => [c.classId, c._count._all]));
   const allStudents = classCounts.reduce((n, c) => n + c._count._all, 0);
 
   const overview: SessionOverview[] = sessions.map((s) => {
@@ -74,7 +83,7 @@ export async function getTodayOverview(where: Prisma.AttendanceSessionWhereInput
     const classes = sessionClasses(s);
     // Siswa peserta sesi yang tidak absen tetapi punya izin hari ini. Catatan hadir lebih kuat daripada izin.
     const attended = new Set(s.attendances.map((a) => a.studentId));
-    const onLeave = new Set(leaves.filter((l) => !attended.has(l.studentId) && includesClass(classes, l.student.className)).map((l) => l.studentId));
+    const onLeave = new Set(leaves.filter((l) => !attended.has(l.studentId) && includesClass(classes, l.classId)).map((l) => l.studentId));
     const leaveStatuses = [...onLeave].map((id) => rosterStatus(undefined, leaveFor(leaves, id, today)));
     const countLeave = (...statuses: RosterStatus[]) => leaveStatuses.filter((st) => statuses.includes(st)).length;
     return {
@@ -86,7 +95,7 @@ export async function getTodayOverview(where: Prisma.AttendanceSessionWhereInput
       openedAt: s.openedAt,
       expiresAt: s.expiresAt,
       open,
-      totalStudents: classes === null ? allStudents : classes.reduce((n, c) => n + (studentsInClass.get(c) ?? 0), 0),
+      totalStudents: classes === null ? allStudents : classes.reduce((n, c) => n + (studentsInClass.get(c.id) ?? 0), 0),
       hadir: s.attendances.filter((a) => a.status === "HADIR").length,
       terlambat: s.attendances.filter((a) => a.status === "TERLAMBAT").length,
       izin: countLeave("IZIN", "SAKIT"),

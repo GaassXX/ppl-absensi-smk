@@ -133,13 +133,59 @@ export function addToCounts(c: ReportCounts, status: ReportStatus, attendance: A
   if (attendance?.method === "MANUAL") c.manual++;
 }
 
+/** Bagian riwayat kelas (class_enrollments) yang berada di dalam periode, tanggal inklusif. */
+export type Segment = { from: string; to: string };
+
+/** Memotong satu riwayat kelas ke periode [from, to]. `leftAt = null` berarti masih di kelas itu. */
+export function clipEnrollment(enrollment: { joinedAt: Date; leftAt: Date | null }, from: string, to: string): Segment {
+  const joined = enrollment.joinedAt.toISOString().slice(0, 10);
+  const left = enrollment.leftAt ? enrollment.leftAt.toISOString().slice(0, 10) : to;
+  return { from: joined > from ? joined : from, to: left < to ? left : to };
+}
+
+export const inSegments = (segments: Segment[], date: string) => segments.some((s) => s.from <= date && date <= s.to);
+
+/**
+ * Iterasi 4 (rencana bagian 5.3): hitungan satu siswa di satu kelas. Hanya sesi pelajaran kelas itu
+ * pada tanggal siswa terdaftar di sana yang dihitung, jadi siswa yang pindah kelas tidak alpa di kelas
+ * baru sebelum tanggal masuknya, dan sesi di kelas lamanya tetap terhitung.
+ */
+export function countClassSessions({
+  studentId,
+  segments,
+  sessions,
+  attendanceFor,
+  leaves,
+}: {
+  studentId: number;
+  segments: Segment[];
+  sessions: { id: number; date: string; open: boolean }[];
+  attendanceFor: (sessionId: number) => AttendanceRecord | undefined;
+  leaves: LeaveRecord[];
+}) {
+  const counts = emptyCounts();
+  const attendedDates = new Set<string>();
+  for (const session of sessions) {
+    if (!inSegments(segments, session.date)) continue;
+    const attendance = attendanceFor(session.id);
+    if (attendance) attendedDates.add(session.date);
+    addToCounts(counts, statusFor(attendance, leaveFor(leaves, studentId, session.date), session.open), attendance, session.open);
+  }
+  return { counts, attendedDates };
+}
+
 /**
  * Hari efektif sebuah kelas (PU-11): hari yang ada jadwal pelajarannya dan bukan hari libur, atau
  * hari yang memang ada sesi pelajaran dibuka (misalnya jadwal pengganti).
  */
 export type SchoolDays = {
-  /** Hari jadwal kelas, 1 = Senin ... 7 = Minggu. */
+  /** Hari jadwal kelas, 1 = Senin ... 7 = Minggu. Diabaikan jika `periods` diisi. */
   weekdays: Set<number>;
+  /**
+   * Iterasi 4: hari jadwal per semester, karena jadwal terikat semester. Tanggal di luar semua
+   * rentang bukan hari efektif (kecuali ada sesi dibuka).
+   */
+  periods?: { from: string; to: string; weekdays: Set<number> }[];
   /** Tanggal libur ("YYYY-MM-DD") yang berlaku untuk kelas. */
   holidays: Set<string>;
   /** Tanggal ada sesi pelajaran kelas itu dibuka. */
@@ -148,7 +194,9 @@ export type SchoolDays = {
 
 export function isSchoolDay(date: string, days: SchoolDays) {
   if (days.sessionDates.has(date)) return true;
-  return days.weekdays.has(weekdayOf(date)) && !days.holidays.has(date);
+  if (days.holidays.has(date)) return false;
+  const weekdays = days.periods ? days.periods.find((p) => p.from <= date && date <= p.to)?.weekdays : days.weekdays;
+  return !!weekdays?.has(weekdayOf(date));
 }
 
 /** Tanggal libur ("YYYY-MM-DD") dari kalender sekolah, dipotong ke periode. */

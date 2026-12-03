@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { eventSchema } from "./calendar";
 
-const base = { name: "Class Meeting", type: "KEGIATAN", dateFrom: "2026-12-14", dateTo: "2026-12-16", classNames: [] };
+const base = { name: "Class Meeting", type: "KEGIATAN", dateFrom: "2026-12-14", dateTo: "2026-12-16", classIds: [] };
 const errors = (input: Record<string, unknown>) => {
   const r = eventSchema.safeParse(input);
   return r.success ? [] : r.error.issues.map((i) => i.path.join("."));

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
 import { fieldError, invalidForm, type FormState } from "@/lib/forms";
+import { setFlash } from "@/lib/flash";
 import { counselorCreateSchema, counselorUpdateSchema } from "@/lib/validation/master-data";
 
 function readForm(formData: FormData) {
@@ -54,6 +55,7 @@ export async function createCounselor(_prev: FormState, formData: FormData): Pro
     detail: { nip: counselor.nip, name: counselor.name, username: data.username },
   });
 
+  await setFlash(`Guru BK ${data.name} ditambahkan dan bisa login dengan username ${data.username}.`);
   revalidatePath("/admin/bk");
   redirect("/admin/bk");
 }
@@ -88,6 +90,7 @@ export async function updateCounselor(counselorId: number, _prev: FormState, for
     },
   });
 
+  await setFlash(`Data ${data.name} disimpan.${passwordHash ? " Password diganti." : ""}`);
   revalidatePath("/admin/bk", "layout");
   redirect("/admin/bk");
 }

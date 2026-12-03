@@ -2,6 +2,8 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addToCounts,
+  clipEnrollment,
+  countClassSessions,
   emptyCounts,
   finalize,
   holidayDates,
@@ -139,6 +141,23 @@ describe("hari efektif dan hari izin/sakit (PU-11, D-04 pilihan c)", () => {
   test("weekdayOf: 1 = Senin ... 7 = Minggu", () => {
     assert.deepEqual(["2026-10-05", "2026-10-07", "2026-10-11"].map(weekdayOf), [1, 3, 7]);
   });
+  test("isSchoolDay per semester (iterasi 4): hari jadwal mengikuti semester tanggal itu", () => {
+    const perSemester = {
+      weekdays: new Set<number>(),
+      periods: [
+        { from: "2026-07-13", to: "2026-12-18", weekdays: new Set([1, 3]) },
+        { from: "2027-01-04", to: "2027-06-18", weekdays: new Set([2]) },
+      ],
+      holidays: new Set<string>(),
+      sessionDates: new Set(["2026-12-21"]),
+    };
+    assert.equal(isSchoolDay("2026-10-05", perSemester), true); // Senin, semester Ganjil
+    assert.equal(isSchoolDay("2026-10-06", perSemester), false); // Selasa, bukan hari jadwal Ganjil
+    assert.equal(isSchoolDay("2027-01-05", perSemester), true); // Selasa, semester Genap
+    assert.equal(isSchoolDay("2027-01-04", perSemester), false); // Senin, bukan hari jadwal Genap
+    assert.equal(isSchoolDay("2026-12-28", perSemester), false); // libur antarsemester
+    assert.equal(isSchoolDay("2026-12-21", perSemester), true); // di luar semester, tetapi ada sesi dibuka
+  });
   test("isSchoolDay: hari jadwal, bukan libur, atau ada sesi dibuka", () => {
     assert.equal(isSchoolDay("2026-10-05", schoolDays), true); // Senin
     assert.equal(isSchoolDay("2026-10-08", schoolDays), false); // Kamis tanpa jadwal
@@ -179,4 +198,69 @@ describe("needsAttention (MD-08)", () => {
   test("tepat di batas alpa", () => assert.deepEqual(needsAttention({ ALPA: 3, TERLAMBAT: 0 }, t), ["ALPA"]));
   test("terlambat melewati batas", () => assert.deepEqual(needsAttention({ ALPA: 0, TERLAMBAT: 6 }, t), ["TERLAMBAT"]));
   test("keduanya", () => assert.deepEqual(needsAttention({ ALPA: 4, TERLAMBAT: 5 }, t), ["ALPA", "TERLAMBAT"]));
+});
+
+describe("riwayat kelas dalam rekap (iterasi 4, rencana bagian 5.3)", () => {
+  const STUDENT = 1;
+  const hadir = { status: "HADIR" as const, checkOutAt: d("2026-10-01"), method: "QR" as const };
+  const count = (
+    enrollment: { joinedAt: Date; leftAt: Date | null },
+    sessions: { id: number; date: string }[],
+    attended: number[],
+    period: [string, string],
+  ) =>
+    finalize(
+      countClassSessions({
+        studentId: STUDENT,
+        segments: [clipEnrollment(enrollment, ...period)],
+        sessions: sessions.map((s) => ({ ...s, open: false })),
+        attendanceFor: (id) => (attended.includes(id) ? hadir : undefined),
+        leaves: [],
+      }).counts,
+    );
+
+  test("clipEnrollment: riwayat kelas dipotong ke periode, leftAt kosong berarti sampai akhir periode", () => {
+    assert.deepEqual(clipEnrollment({ joinedAt: d("2026-07-13"), leftAt: d("2026-10-14") }, "2026-10-01", "2026-10-31"), {
+      from: "2026-10-01",
+      to: "2026-10-14",
+    });
+    assert.deepEqual(clipEnrollment({ joinedAt: d("2026-10-15"), leftAt: null }, "2026-10-01", "2026-10-31"), { from: "2026-10-15", to: "2026-10-31" });
+  });
+
+  test("pindah kelas di tengah semester: tidak alpa di kelas baru sebelum tanggal masuk, sesi di kelas lama tetap terhitung", () => {
+    const period: [string, string] = ["2026-10-01", "2026-10-31"];
+    // Pindah dari XI RPL 1 ke XI RPL 2 mulai 15 Oktober.
+    const oldClass = { joinedAt: d("2026-07-13"), leftAt: d("2026-10-14") };
+    const newClass = { joinedAt: d("2026-10-15"), leftAt: null };
+    const oldSessions = [
+      { id: 1, date: "2026-10-01" }, // hadir
+      { id: 2, date: "2026-10-14" }, // tidak absen: alpa
+      { id: 3, date: "2026-10-20" }, // sudah pindah: tidak dihitung
+    ];
+    const newSessions = [
+      { id: 11, date: "2026-10-01" }, // belum masuk: tidak dihitung
+      { id: 12, date: "2026-10-15" }, // hadir
+      { id: 13, date: "2026-10-20" }, // tidak absen: alpa
+    ];
+    const attended = [1, 12];
+
+    const old = count(oldClass, oldSessions, attended, period);
+    assert.deepEqual([old.HADIR, old.ALPA, old.total, old.percent], [1, 1, 2, 50]);
+    const now = count(newClass, newSessions, attended, period);
+    assert.deepEqual([now.HADIR, now.ALPA, now.total, now.percent], [1, 1, 2, 50]);
+  });
+
+  test("kenaikan kelas: rekap tahun lalu tidak berubah setelah riwayat kelasnya ditutup", () => {
+    const lastYear: [string, string] = ["2026-07-01", "2027-06-30"];
+    const sessions = [
+      { id: 1, date: "2026-08-03" },
+      { id: 2, date: "2027-03-01" },
+      { id: 3, date: "2027-06-14" },
+    ];
+    const before = count({ joinedAt: d("2026-07-01"), leftAt: null }, sessions, [1, 3], lastYear);
+    // Kenaikan: riwayat XI ditutup 30 Juni 2027, kelas XII dimulai 1 Juli 2027 (kelas lain).
+    const after = count({ joinedAt: d("2026-07-01"), leftAt: d("2027-06-30") }, sessions, [1, 3], lastYear);
+    assert.deepEqual(after, before);
+    assert.deepEqual([after.HADIR, after.ALPA, after.total], [2, 1, 3]);
+  });
 });

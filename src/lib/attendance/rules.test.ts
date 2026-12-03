@@ -8,7 +8,10 @@ import {
   checkoutWindow,
   extractToken,
   holidayFor,
+  isSessionOpen,
+  isUniqueViolation,
   onTimeDeadline,
+  planSessionOpen,
   sessionWindow,
 } from "./rules";
 
@@ -128,15 +131,44 @@ describe("canRecordManual (MD-01, hanya hari yang sama)", () => {
 });
 
 describe("holidayFor (MD-07)", () => {
+  // Kelas sebagai relasi (iterasi 4): XI RPL 1 = 11, XII RPL 1 = 12, X TKJ 1 = 10.
+  const cls = (...ids: number[]) => ids.map((id) => ({ class: { id } }));
   const events = [
-    { id: 1, type: "KEGIATAN", classNames: [] as string[] },
-    { id: 2, type: "LIBUR", classNames: ["XII RPL 1"] },
+    { id: 1, type: "KEGIATAN", classes: cls() },
+    { id: 2, type: "LIBUR", classes: cls(12) },
   ];
-  test("kegiatan bukan libur", () => assert.equal(holidayFor(events, "XI RPL 1"), undefined));
+  test("kegiatan bukan libur", () => assert.equal(holidayFor(events, 11), undefined));
   test("libur hanya untuk kelas yang terdampak", () => {
-    assert.equal(holidayFor(events, "XII RPL 1")?.id, 2);
+    assert.equal(holidayFor(events, 12)?.id, 2);
+    assert.equal(holidayFor(events, 11), undefined);
   });
   test("libur untuk semua kelas", () => {
-    assert.equal(holidayFor([{ id: 3, type: "LIBUR", classNames: [] }], "X TKJ 1")?.id, 3);
+    assert.equal(holidayFor([{ id: 3, type: "LIBUR", classes: cls() }], 10)?.id, 3);
+  });
+});
+
+describe("pembukaan sesi ganda (I4-09, rencana bagian 5.3)", () => {
+  const now = new Date("2026-11-02T01:00:00Z");
+  const later = new Date("2026-11-02T02:00:00Z");
+  const earlier = new Date("2026-11-02T00:30:00Z");
+
+  test("belum ada sesi untuk jadwal dan tanggal itu: buat baru", () => {
+    assert.deepEqual(planSessionOpen(null, now), { kind: "create" });
+  });
+  test("sesi hari itu sudah dibuka dan masih berjalan: pakai sesi yang sama tanpa membuka ulang", () => {
+    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: later }, now), { kind: "reuse", sessionId: 7, reopen: false });
+  });
+  test("sesi hari itu sudah ditutup guru: sesi yang sama dibuka kembali, bukan sesi kedua", () => {
+    assert.deepEqual(planSessionOpen({ id: 7, status: "CLOSED", expiresAt: later }, now), { kind: "reuse", sessionId: 7, reopen: true });
+  });
+  test("sesi aktif tetapi sudah lewat jam selesai: dibuka kembali", () => {
+    assert.equal(isSessionOpen({ status: "ACTIVE", expiresAt: earlier }, now), false);
+    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: earlier }, now), { kind: "reuse", sessionId: 7, reopen: true });
+  });
+  test("tombol ditekan dua kali bersamaan: error unique dari database dikenali, error lain tidak", () => {
+    assert.equal(isUniqueViolation({ code: "P2002", meta: { target: ["schedule_id", "session_date"] } }), true);
+    assert.equal(isUniqueViolation({ code: "P2025" }), false);
+    assert.equal(isUniqueViolation(new Error("koneksi putus")), false);
+    assert.equal(isUniqueViolation(null), false);
   });
 });

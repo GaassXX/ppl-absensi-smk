@@ -11,30 +11,28 @@ import { config } from "@/lib/config";
 import { parseId } from "@/lib/params";
 import { dateToTime } from "@/lib/schedule-time";
 import { formatDate, formatTime } from "@/lib/time";
-import { getClassNames, getTeacherOptions } from "@/lib/queries/master-data";
 import { isSessionOpen, schoolNow } from "@/lib/attendance/server";
 import { deleteEvent, updateEvent } from "../actions";
 import { EventForm } from "../event-form";
+import { getEventFormData } from "../form-data";
 
 export default async function EditEventPage({ params }: PageProps<"/admin/kalender/[id]">) {
   await requireRole("ADMIN");
   const id = parseId((await params).id);
   if (!id) notFound();
 
-  const [event, classNames, teacherOptions] = await Promise.all([
-    prisma.schoolEvent.findUnique({
-      where: { id },
-      include: {
-        sessions: {
-          orderBy: { openedAt: "desc" },
-          include: { teacher: { select: { name: true } }, _count: { select: { attendances: true } } },
-        },
+  const event = await prisma.schoolEvent.findUnique({
+    where: { id },
+    include: {
+      classes: { select: { classId: true } },
+      sessions: {
+        orderBy: { openedAt: "desc" },
+        include: { teacher: { select: { name: true } }, _count: { select: { attendances: true } } },
       },
-    }),
-    getClassNames(),
-    getTeacherOptions(),
-  ]);
+    },
+  });
   if (!event) notFound();
+  const { years, teacherOptions } = await getEventFormData(event.teacherId);
   const tz = config.timezone;
   const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -82,7 +80,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/kalend
 
         <EventForm
           action={updateEvent.bind(null, id)}
-          classNames={[...new Set([...classNames, ...event.classNames])]}
+          years={years}
           teacherOptions={teacherOptions}
           today={schoolNow().date}
           event={{
@@ -90,7 +88,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/kalend
             type: event.type,
             dateFrom: iso(event.dateFrom),
             dateTo: iso(event.dateTo),
-            classNames: event.classNames,
+            classIds: event.classes.map((c) => c.classId),
             teacherId: event.teacherId,
             startTime: event.startTime ? dateToTime(event.startTime) : null,
             endTime: event.endTime ? dateToTime(event.endTime) : null,

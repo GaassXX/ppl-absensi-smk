@@ -27,12 +27,12 @@ export function StudentHistory({ report }: { report: Report }) {
     <div className="flex flex-col gap-5">
       <div className={`grid grid-cols-3 gap-2 ${c.MENUNGGU > 0 ? "sm:grid-cols-8" : "sm:grid-cols-7"}`} data-testid="student-summary">
         <div className="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 sm:order-last sm:col-span-1 sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:p-3">
-          <p className="text-xs font-medium text-accent-foreground">Kehadiran</p>
+          <p className="text-sm font-medium text-accent-foreground">Kehadiran</p>
           <p className="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p>
         </div>
         {summary.map(([label, value, color]) => (
           <div key={label} className="surface p-3">
-            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
             <p className={`text-2xl font-bold tabular-nums ${value > 0 ? color : ""}`}>{value}</p>
           </div>
         ))}
@@ -112,7 +112,7 @@ function SessionList({ items }: { items: Item[] }) {
               {item.checkInAt && ` · masuk ${formatTime(item.checkInAt, tz)}`}
               {item.checkOutAt && ` · selesai ${formatTime(item.checkOutAt, tz)}`}
             </p>
-            {item.manualReason && <p className="text-xs text-muted-foreground">Absen manual: {item.manualReason}</p>}
+            {item.manualReason && <p className="text-sm text-muted-foreground">Absen manual: {item.manualReason}</p>}
           </div>
           <div className="flex flex-wrap gap-1">
             <ReportBadge status={item.status} />

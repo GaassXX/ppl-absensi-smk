@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { dateToTime } from "@/lib/schedule-time";
-import { classLabel } from "@/lib/attendance/source";
+import { classLabel, EVENT_SOURCE_INCLUDE } from "@/lib/attendance/source";
 import { addDays } from "@/lib/attendance/report-rules";
 import { schoolNow } from "@/lib/attendance/server";
 
@@ -21,7 +21,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/k
     where: showPast ? {} : { dateTo: { gte: new Date(`${addDays(today, -30)}T00:00:00Z`) } },
     orderBy: [{ dateFrom: showPast ? "desc" : "asc" }, { id: "asc" }],
     take: 200,
-    include: { teacher: { select: { name: true } }, _count: { select: { sessions: true } } },
+    include: { ...EVENT_SOURCE_INCLUDE, teacher: { select: { name: true } }, _count: { select: { sessions: true } } },
   });
 
   return (
@@ -67,7 +67,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/k
                 <TableCell>
                   <Badge variant={e.type === "LIBUR" ? "secondary" : "info"}>{EVENT_TYPE_LABEL[e.type]}</Badge>
                 </TableCell>
-                <TableCell className="max-w-56 whitespace-normal">{classLabel(e.classNames.length ? e.classNames : null)}</TableCell>
+                <TableCell className="max-w-56 whitespace-normal">{classLabel(e.classes.length ? e.classes.map((c) => c.class) : null)}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {e.teacher && e.startTime && e.endTime
                     ? `${e.teacher.name} · ${dateToTime(e.startTime)}-${dateToTime(e.endTime)} · ${e._count.sessions} sesi`

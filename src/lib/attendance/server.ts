@@ -44,10 +44,7 @@ export async function getAppOrigin() {
   return `${proto}://${host}`;
 }
 
-/** Sesi masih bisa dipakai untuk absen: status aktif dan belum melewati jam selesai. */
-export function isSessionOpen(session: { status: string; expiresAt: Date }, now = new Date()) {
-  return session.status === "ACTIVE" && session.expiresAt > now;
-}
+export { isSessionOpen } from "./rules";
 
 /** "YYYY-MM-DD" -> Date untuk kolom @db.Date (tengah malam UTC). */
 export function dateOnly(date: string) {

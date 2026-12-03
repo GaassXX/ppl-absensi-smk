@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { parseId } from "@/lib/params";
+import { currentClassNames } from "@/lib/queries/academic";
+import { STUDENT_STATUS_LABEL } from "@/lib/validation/master-data";
 import { updateParent } from "../actions";
 import { ParentForm } from "../parent-form";
 
@@ -20,10 +22,11 @@ export default async function EditParentPage({ params }: PageProps<"/admin/orang
     select: {
       name: true,
       user: { select: { id: true, username: true, isActive: true } },
-      students: { select: { id: true, name: true, nis: true, className: true }, orderBy: { name: "asc" } },
+      students: { select: { id: true, name: true, nis: true, status: true }, orderBy: { name: "asc" } },
     },
   });
   if (!parent) notFound();
+  const classOf = await currentClassNames(parent.students.map((s) => s.id));
 
   return (
     <>
@@ -48,7 +51,7 @@ export default async function EditParentPage({ params }: PageProps<"/admin/orang
                       {s.name}
                     </Link>{" "}
                     <span className="text-muted-foreground">
-                      NIS {s.nis} · {s.className}
+                      NIS {s.nis} · {classOf.get(s.id) ?? (s.status === "AKTIF" ? "belum ada kelas" : STUDENT_STATUS_LABEL[s.status])}
                     </span>
                   </li>
                 ))}

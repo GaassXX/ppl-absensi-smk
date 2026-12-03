@@ -5,7 +5,8 @@ import { requireRole } from "@/lib/dal";
 export async function GET(request: NextRequest) {
   await requireRole("ADMIN");
   const multiClass = request.nextUrl.searchParams.get("kolom") === "kelas";
-  const header = multiClass ? "nis,nama,kelas" : "nis,nama";
+  // nisn, jk (L/P), dan angkatan boleh dikosongkan (I4-05).
+  const header = multiClass ? "nis,nama,kelas,nisn,jk" : "nis,nama,nisn,jk";
   const fileName = multiClass ? "template-impor-siswa-banyak-kelas.csv" : "template-impor-siswa.csv";
 
   // BOM agar Excel membaca file sebagai UTF-8 (nama dengan huruf khusus tetap utuh).

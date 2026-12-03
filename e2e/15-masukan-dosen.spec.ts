@@ -1,8 +1,24 @@
 // Masukan dosen setelah pengujian (docs/masukan-dosen.md): absen manual (MD-01), wali kelas
 // (MD-03 s.d. MD-05), dispensasi (MD-06), kalender sekolah (MD-07), Guru BK (MD-08, MD-10),
 // dan sesi kegiatan (MD-09). Nomor uji mengacu ke docs/testing/testing-masukan-dosen.md.
+import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { SCHOOL, db, ensureLiveSchedule, field, jakartaNow, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
+import {
+  SCHOOL,
+  db,
+  ensureClass,
+  ensureLiveSchedule,
+  ensureStudent,
+  field,
+  insertSchedule,
+  insertSession,
+  jakartaNow,
+  login,
+  loginAdmin,
+  logout,
+  setHomeroom,
+  tooCloseToMidnight,
+} from "./helpers";
 
 test.skip(tooCloseToMidnight(), "Tes ini memakai jam pelajaran hari ini; jalankan di luar 22:50-00:20 WIB.");
 test.describe.configure({ mode: "serial" });
@@ -16,6 +32,7 @@ let scheduleId: number;
 let sessionId: number;
 let studentIds: number[] = [];
 
+const newToken = () => randomBytes(32).toString("base64url");
 const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 
@@ -64,15 +81,10 @@ test.beforeAll(async () => {
   await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [scheduleId]);
   await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
   await db("DELETE FROM leave_requests WHERE student_id = ANY($1::int[])", [studentIds]);
-  await db("DELETE FROM homerooms WHERE class_name = ANY($1::text[])", [[CLASS, BK_CLASS]]);
+  // W-01 menetapkan wali kelas lewat halaman Kelas, jadi mulai tanpa wali kelas.
+  await setHomeroom(await ensureClass(CLASS), null);
 
-  const [row] = await db<{ id: number }>(
-    `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at)
-     SELECT teacher_id, id, md5(random()::text) || md5(random()::text), now(), now() + interval '1 hour' FROM schedules WHERE id = $1
-     RETURNING id`,
-    [scheduleId],
-  );
-  sessionId = row.id;
+  sessionId = await insertSession(scheduleId, { token: newToken(), expiresAt: "now() + interval '1 hour'" });
 });
 
 test.afterAll(async () => {
@@ -127,19 +139,19 @@ test("M-02 absen manual yang salah bisa dibatalkan", async ({ page }) => {
 });
 
 test("M-03 sesi hari sebelumnya tidak bisa diisi absen manual", async ({ page }) => {
-  const [old] = await db<{ id: number }>(
-    `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at, status)
-     SELECT teacher_id, id, md5(random()::text) || md5(random()::text), now() - interval '1 day', now() - interval '23 hours', 'CLOSED' FROM schedules WHERE id = $1
-     RETURNING id`,
-    [scheduleId],
-  );
+  const oldId = await insertSession(scheduleId, {
+    token: newToken(),
+    openedAt: "now() - interval '1 day'",
+    expiresAt: "now() - interval '23 hours'",
+    status: "CLOSED",
+  });
   try {
     await login(page, "guru1", undefined, "/guru");
-    await page.goto(`/guru/sesi/${old.id}`);
+    await page.goto(`/guru/sesi/${oldId}`);
     await expect(page.getByTestId("roster-summary")).toBeVisible();
     await expect(page.getByRole("button", { name: /Absen manual/ })).toHaveCount(0);
   } finally {
-    await db("DELETE FROM attendance_sessions WHERE id = $1", [old.id]);
+    await db("DELETE FROM attendance_sessions WHERE id = $1", [oldId]);
   }
 });
 
@@ -165,17 +177,20 @@ test("M-05 laporan dan detail siswa menandai absen manual", async ({ page }) => 
 
 // ---------- MD-03 s.d. MD-05: wali kelas ----------
 
-test("W-01 admin menetapkan wali kelas", async ({ page }) => {
+test("W-01 admin menetapkan wali kelas dari daftar kelas", async ({ page }) => {
+  // I4-03: wali kelas diatur langsung di daftar kelas tahun ajaran berjalan.
   await loginAdmin(page);
-  await page.goto("/admin/wali-kelas");
+  await page.goto("/admin/kelas");
   const row = page.getByRole("row", { name: new RegExp(CLASS) });
   await row.getByLabel(`Wali kelas ${CLASS}`).selectOption({ label: "Siti Rahmawati (199002022015022002)" });
   await row.getByRole("button", { name: "Simpan" }).click();
-  await expect(row).toContainText(`Wali kelas ${CLASS} disimpan.`);
+  await expect(row).toContainText(`Wali kelas ${CLASS} disimpan: Siti Rahmawati.`);
+  // guru2 juga wali kelas XI RPL 2 (seed); boleh, tetapi diberi tahu agar tidak terjadi tanpa sengaja.
+  await expect(row).toContainText(/Siti Rahmawati juga wali kelas .*XI RPL 2/);
 
   const [homeroom] = await db<{ username: string }>(
-    "SELECT u.username FROM homerooms h JOIN teachers t ON t.id = h.teacher_id JOIN users u ON u.id = t.user_id WHERE h.class_name = $1",
-    [CLASS],
+    "SELECT u.username FROM classes c JOIN teachers t ON t.id = c.homeroom_teacher_id JOIN users u ON u.id = t.user_id WHERE c.id = $1",
+    [await ensureClass(CLASS)],
   );
   expect(homeroom.username).toBe("guru2");
 });
@@ -362,34 +377,21 @@ test.describe("Guru BK", () => {
   let bkStudentId: number;
 
   test.beforeAll(async () => {
-    await db(
-      `INSERT INTO users (username, password_hash, role) SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin' ON CONFLICT (username) DO NOTHING`,
-      [BK_NIS],
-    );
-    await db(`INSERT INTO students (user_id, nis, name, class_name) SELECT id, $1::text, 'Siswa BK', $2::text FROM users WHERE username = $1::text ON CONFLICT (nis) DO NOTHING`, [BK_NIS, BK_CLASS]);
-    [{ id: bkStudentId }] = await db<{ id: number }>("SELECT id FROM students WHERE nis = $1", [BK_NIS]);
+    const bkClass = await ensureClass(BK_CLASS, { homeroom: "guru2" });
+    bkStudentId = await ensureStudent(BK_NIS, "Siswa BK", bkClass);
     await db("DELETE FROM counseling_notes WHERE student_id = $1", [bkStudentId]);
-    await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_name = $1)", [BK_CLASS]);
-    await db("DELETE FROM schedules WHERE class_name = $1", [BK_CLASS]);
-    const [schedule] = await db<{ id: number; teacher_id: number }>(
-      `INSERT INTO schedules (teacher_id, class_name, subject, day, start_time, end_time)
-       SELECT t.id, $1, 'Uji BK', 1, '07:00', '08:00' FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru2'
-       RETURNING id, teacher_id`,
-      [BK_CLASS],
-    );
+    await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_id = $1)", [bkClass]);
+    await db("DELETE FROM schedules WHERE class_id = $1", [bkClass]);
+    const scheduleId = await insertSchedule({ classId: bkClass, subject: "Uji BK", day: 1, start: "07:00", end: "08:00", teacher: "guru2" });
     // Tiga sesi yang sudah ditutup dalam 30 hari terakhir tanpa kehadiran: alpa 3 kali.
     for (const days of [2, 3, 4]) {
-      await db(
-        `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at, status)
-         VALUES ($1, $2, md5(random()::text) || md5(random()::text), now() - make_interval(days => $3::int), now() - make_interval(days => $3::int) + interval '1 hour', 'CLOSED')`,
-        [schedule.teacher_id, schedule.id, days],
-      );
+      await insertSession(scheduleId, {
+        token: newToken(),
+        openedAt: `now() - interval '${days} days'`,
+        expiresAt: `now() - interval '${days} days' + interval '1 hour'`,
+        status: "CLOSED",
+      });
     }
-    await db(
-      `INSERT INTO homerooms (class_name, teacher_id) SELECT $1, t.id FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru2'
-       ON CONFLICT (class_name) DO NOTHING`,
-      [BK_CLASS],
-    );
     await db("DELETE FROM app_settings WHERE key = 'attention'");
   });
 
@@ -465,6 +467,7 @@ test.describe("Guru BK", () => {
     await field(page, "Password awal").fill("password123");
     await page.getByRole("button", { name: "Tambah Guru BK" }).click();
     await expect(page).toHaveURL("/admin/bk");
+    await expect(page.getByTestId("flash-message")).toContainText(`Guru BK Guru BK Uji ditambahkan dan bisa login dengan username bk.uji${suffix}.`);
     await expect(page.getByRole("row", { name: new RegExp(`bk.uji${suffix}`) })).toContainText("Aktif");
     await logout(page);
 

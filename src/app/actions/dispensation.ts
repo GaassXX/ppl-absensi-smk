@@ -52,7 +52,7 @@ export async function createDispensation(_prev: FormState, formData: FormData): 
 
   const ids = [...new Set(data.studentIds)];
   const students = await prisma.student.findMany({
-    where: { id: { in: ids }, user: { isActive: true } },
+    where: { id: { in: ids }, status: "AKTIF", user: { isActive: true } },
     select: { id: true, name: true, leaveRequests: { where: { status: { in: ["PENDING", "APPROVED"] }, dateFrom: { lte: to }, dateTo: { gte: from } }, select: { id: true } } },
   });
   if (students.length === 0) return fieldError("studentIds", "Siswa yang dipilih tidak ditemukan atau sudah nonaktif.", formData);
@@ -73,6 +73,8 @@ export async function createDispensation(_prev: FormState, formData: FormData): 
       dateTo: to,
       reason: data.reason,
       status: "APPROVED" as const,
+      // DB-14: pembuat dicatat di created_by. Dispensasi langsung disetujui oleh pembuatnya.
+      createdBy: user.id,
       reviewedBy: user.id,
       reviewedAt: now,
     })),
@@ -96,7 +98,7 @@ export async function cancelDispensation(leaveId: number): Promise<FormState> {
   const user = await requireRole("TEACHER", "ADMIN");
   const leave = await prisma.leaveRequest.findUnique({ where: { id: leaveId }, include: { student: { select: { nis: true } } } });
   if (!leave || leave.type !== "DISPENSASI") return { message: "Dispensasi tidak ditemukan." };
-  if (user.role !== "ADMIN" && leave.reviewedBy !== user.id) return { message: "Hanya pembuat dispensasi atau Admin TU yang bisa membatalkan." };
+  if (user.role !== "ADMIN" && leave.createdBy !== user.id) return { message: "Hanya pembuat dispensasi atau Admin TU yang bisa membatalkan." };
 
   await prisma.leaveRequest.delete({ where: { id: leaveId } });
   await logAudit({

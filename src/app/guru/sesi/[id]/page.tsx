@@ -14,7 +14,7 @@ import { formatDate, formatTime, zonedParts } from "@/lib/time";
 import { attendanceStatus, buildAttendanceUrl, canRecordManual, onTimeDeadline } from "@/lib/attendance/rules";
 import { getAppOrigin, isSessionOpen, lessonTimes, schoolNow } from "@/lib/attendance/server";
 import { getSessionRoster } from "@/lib/attendance/roster";
-import { classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
 import { closeSession } from "../../actions";
 
 export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]">) {
@@ -24,7 +24,7 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
 
   const session = await prisma.attendanceSession.findUnique({
     where: { id },
-    include: { schedule: true, event: true, teacher: { select: { userId: true } } },
+    include: { ...SESSION_SOURCE_INCLUDE, teacher: { select: { userId: true } } },
   });
   // Guru hanya bisa melihat sesinya sendiri.
   if (!session || session.teacher.userId !== user.id) notFound();
@@ -65,15 +65,15 @@ export default async function SessionPage({ params }: PageProps<"/guru/sesi/[id]
           </div>
           <div className="grid w-full max-w-md grid-cols-2 gap-2 text-center text-sm">
             <div className="col-span-2 rounded-lg bg-warning/10 p-2.5" data-testid="on-time-until">
-              <p className="text-xs text-muted-foreground">Tepat waktu (Hadir)</p>
+              <p className="text-sm text-muted-foreground">Tepat waktu (Hadir)</p>
               <p className="font-semibold tabular-nums">sampai {onTimeUntil}</p>
             </div>
             <div className="rounded-lg bg-success/10 p-2.5">
-              <p className="text-xs text-muted-foreground">Absen masuk</p>
+              <p className="text-sm text-muted-foreground">Absen masuk</p>
               <p className="font-semibold text-success tabular-nums">sampai {formatTime(times.end, tz)}</p>
             </div>
             <div className="rounded-lg bg-info/10 p-2.5">
-              <p className="text-xs text-muted-foreground">Absen selesai</p>
+              <p className="text-sm text-muted-foreground">Absen selesai</p>
               <p className="font-semibold text-info tabular-nums">
                 {formatTime(times.opensAt, tz)}-{formatTime(times.closesAt, tz)}
               </p>

@@ -60,6 +60,7 @@ export async function scheduleTimeValue(page: Page, label: "Jam mulai" | "Jam se
 // ---------- Data uji Sprint 2 (absensi) ----------
 
 import { zonedParts } from "../src/lib/time";
+import { defaultYearDates } from "../src/lib/academic";
 
 export const SCHOOL = { latitude: -6.17511, longitude: 106.865039 }; // lokasi seed, radius 100 m
 export const E2E_CLASS = "XII E2E";
@@ -78,6 +79,192 @@ export const tooCloseToMidnight = () => {
   return minutes < 20 || minutes > 22 * 60 + 50;
 };
 
+// ---------- Data master uji (iterasi 4) ----------
+// Siswa, jadwal, dan sesi sekarang terhubung ke tahun ajaran, semester, dan kelas, jadi data uji
+// dibuat lewat helper berikut. Semua aman dipanggil berulang kali.
+
+/** Tanggal sekolah hari ini, "YYYY-MM-DD". */
+export const today = () => jakartaNow().date;
+
+export type Term = { semesterId: number; yearId: number; yearStart: string; yearEnd: string };
+
+/**
+ * Semester yang memuat tanggal `date` ("YYYY-MM-DD", default hari ini) beserta tahun ajarannya.
+ * Seed hanya membuat tahun ajaran berjalan; tes dengan tanggal tetap yang dijalankan di tahun ajaran
+ * lain mendapat tahun ajaran Juli–Juni baru lengkap dengan kedua semesternya.
+ */
+export async function termOn(date = today()): Promise<Term> {
+  const find = () =>
+    db<Term>(
+      `SELECT s.id AS "semesterId", y.id AS "yearId",
+              to_char(y.start_date, 'YYYY-MM-DD') AS "yearStart", to_char(y.end_date, 'YYYY-MM-DD') AS "yearEnd"
+       FROM semesters s JOIN academic_years y ON y.id = s.academic_year_id
+       WHERE s.start_date <= $1::date AND s.end_date >= $1::date`,
+      [date],
+    );
+  const [found] = await find();
+  if (found) return found;
+  const [y, m] = date.split("-").map(Number);
+  const d = defaultYearDates(m >= 7 ? y : y - 1);
+  const [year] = await db<{ id: number }>(
+    `INSERT INTO academic_years (name, start_date, end_date) VALUES ($1, $2::date, $3::date)
+     ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+    [d.name, d.startDate, d.endDate],
+  );
+  for (const s of d.semesters) {
+    await db(
+      `INSERT INTO semesters (academic_year_id, number, start_date, end_date) VALUES ($1, $2, $3::date, $4::date)
+       ON CONFLICT (academic_year_id, number) DO NOTHING`,
+      [year.id, s.number, s.startDate, s.endDate],
+    );
+  }
+  const [created] = await find();
+  return created;
+}
+
+/**
+ * Kelas uji di tahun ajaran yang memuat `date` (default hari ini). Memakai jurusan pertama (RPL) dan
+ * rombel 99 agar tidak tertukar dengan kelas seed. `homeroom` = username guru wali kelas.
+ */
+export async function ensureClass(
+  name: string,
+  { grade = 12, section = 99, date, homeroom }: { grade?: number; section?: number; date?: string; homeroom?: string | null } = {},
+) {
+  const { yearId } = await termOn(date);
+  const [row] = await db<{ id: number }>(
+    `INSERT INTO classes (academic_year_id, grade, major_id, section, name)
+     VALUES ($1, $2, (SELECT id FROM majors ORDER BY code LIMIT 1), $3, $4)
+     ON CONFLICT (academic_year_id, name) DO UPDATE SET name = EXCLUDED.name
+     RETURNING id`,
+    [yearId, grade, section, name],
+  );
+  if (homeroom !== undefined) await setHomeroom(row.id, homeroom);
+  return row.id;
+}
+
+/** Id kelas berdasarkan nama di tahun ajaran yang memuat `date` (default hari ini), misalnya kelas seed. */
+export async function classId(name: string, date = today()) {
+  const [row] = await db<{ id: number }>(
+    `SELECT c.id FROM classes c JOIN academic_years y ON y.id = c.academic_year_id
+     WHERE c.name = $1 AND y.start_date <= $2::date AND y.end_date >= $2::date`,
+    [name, date],
+  );
+  if (!row) throw new Error(`Kelas ${name} tidak ada di tahun ajaran yang memuat ${date}`);
+  return row.id;
+}
+
+/** Wali kelas sebuah kelas (username guru), atau `null` untuk mengosongkan. */
+export async function setHomeroom(classId: number, username: string | null) {
+  await db(
+    `UPDATE classes SET homeroom_teacher_id = (SELECT t.id FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = $2::text)
+     WHERE id = $1`,
+    [classId, username],
+  );
+}
+
+/** Mata pelajaran berdasarkan nama; dibuat jika belum ada. */
+export async function ensureSubject(name: string) {
+  const [row] = await db<{ id: number }>(
+    `INSERT INTO subjects (name, name_key) VALUES ($1::text, lower($1::text))
+     ON CONFLICT (name_key) DO UPDATE SET name_key = EXCLUDED.name_key RETURNING id`,
+    [name],
+  );
+  return row.id;
+}
+
+/**
+ * Siswa uji (username = NIS, password sama dengan akun seed). Siswa baru didaftarkan di kelas
+ * `classId` sejak awal tahun ajaran kelas itu; siswa yang sudah punya riwayat kelas tetap di kelasnya
+ * (riwayat kelas satu siswa tidak boleh tumpang tindih).
+ */
+export async function ensureStudent(nis: string, name: string, classId: number) {
+  await db(
+    `INSERT INTO users (username, password_hash, role)
+     SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin'
+     ON CONFLICT (username) DO NOTHING`,
+    [nis],
+  );
+  const [student] = await db<{ id: number }>(
+    `INSERT INTO students (user_id, nis, name) SELECT id, $1::text, $2::text FROM users WHERE username = $1::text
+     ON CONFLICT (nis) DO UPDATE SET nis = EXCLUDED.nis RETURNING id`,
+    [nis, name],
+  );
+  await db(
+    `INSERT INTO class_enrollments (student_id, class_id, joined_at)
+     SELECT $1::int, c.id, y.start_date FROM classes c JOIN academic_years y ON y.id = c.academic_year_id
+     WHERE c.id = $2::int AND NOT EXISTS (SELECT 1 FROM class_enrollments WHERE student_id = $1::int)`,
+    [student.id, classId],
+  );
+  return student.id;
+}
+
+/** Jadwal pelajaran di semester yang memuat `date` (default hari ini). `day`: 1 = Senin ... 7 = Minggu. */
+export async function insertSchedule(v: {
+  classId: number;
+  subject: string;
+  day: number;
+  start: string;
+  end: string;
+  teacher?: string;
+  date?: string;
+}) {
+  const { semesterId } = await termOn(v.date);
+  const subjectId = await ensureSubject(v.subject);
+  const [row] = await db<{ id: number }>(
+    `INSERT INTO schedules (semester_id, class_id, subject_id, teacher_id, day, start_time, end_time)
+     SELECT $1::int, $2::int, $3::int, t.id, $4::int, $5::time, $6::time
+     FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = $7::text
+     RETURNING id`,
+    [semesterId, v.classId, subjectId, v.day, v.start, v.end, v.teacher ?? "guru1"],
+  );
+  return row.id;
+}
+
+/**
+ * Sesi absensi untuk sebuah jadwal, dibuka oleh guru jadwal itu. `openedAt`/`expiresAt` adalah
+ * ekspresi SQL waktu UTC (kolom timestamp disimpan dalam UTC), misalnya `"now() - interval '5 minutes'"`
+ * atau `"'2026-10-05 00:30:00'"`. Tanggal sesi dihitung dari `openedAt` menurut jam sekolah.
+ */
+export async function insertSession(
+  scheduleId: number,
+  { token, openedAt = "now()", expiresAt = "now() + interval '10 minutes'", status = "ACTIVE" }: { token: string; openedAt?: string; expiresAt?: string; status?: "ACTIVE" | "CLOSED" },
+) {
+  const [row] = await db<{ id: number }>(
+    `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, session_date, opened_at, expires_at, status)
+     SELECT teacher_id, id, $2::text, ((${openedAt})::timestamp AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta')::date,
+            ${openedAt}, ${expiresAt}, $3::"SessionStatus"
+     FROM schedules WHERE id = $1
+     RETURNING id`,
+    [scheduleId, token, status],
+  );
+  return row.id;
+}
+
+/** Pengajuan izin/sakit atas nama siswanya sendiri (`created_by` = akun siswa). Tanggal "YYYY-MM-DD". */
+export async function insertLeave(
+  studentId: number,
+  v: { type: "IZIN" | "SAKIT"; from: string; to?: string; reason: string; status: "PENDING" | "APPROVED" | "REJECTED" },
+) {
+  await db(
+    `INSERT INTO leave_requests (student_id, type, date_from, date_to, reason, status, created_by)
+     SELECT id, $2::"LeaveType", $3::date, $4::date, $5::text, $6::"LeaveStatus", user_id FROM students WHERE id = $1`,
+    [studentId, v.type, v.from, v.to ?? v.from, v.reason, v.status],
+  );
+}
+
+/** Siswa yang pernah terdaftar di kelas uji. */
+const CLASS_STUDENTS = "SELECT student_id FROM class_enrollments WHERE class_id = $1";
+
+/** Mengosongkan absensi, izin, jadwal, acara kalender, dan wali kelas sebuah kelas uji, agar tes bisa diulang. */
+export async function clearClassData(classId: number) {
+  await db(`DELETE FROM attendance WHERE student_id IN (${CLASS_STUDENTS})`, [classId]);
+  await db(`DELETE FROM leave_requests WHERE student_id IN (${CLASS_STUDENTS})`, [classId]);
+  await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_id = $1)", [classId]);
+  await db("DELETE FROM schedules WHERE class_id = $1", [classId]);
+  await db("DELETE FROM school_events WHERE id IN (SELECT event_id FROM school_event_classes WHERE class_id = $1)", [classId]);
+  await setHomeroom(classId, null);
+}
+
 /**
  * Menyiapkan kelas XII E2E: siswa uji dan jadwal guru1 yang sedang berlangsung
  * (mulai 10 menit lalu, selesai 60 menit lagi). Aman dipanggil berulang kali.
@@ -89,34 +276,17 @@ export async function ensureLiveSchedule(
   namePrefix = "Siswa E2E",
 ) {
   const { weekday, minutes } = jakartaNow();
-  for (const [i, nis] of students.entries()) {
-    await db(
-      `INSERT INTO users (username, password_hash, role)
-       SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin'
-       ON CONFLICT (username) DO NOTHING`,
-      [nis],
-    );
-    await db(
-      `INSERT INTO students (user_id, nis, name, class_name)
-       SELECT id, $1::text, $2::text, $3::text FROM users WHERE username = $1::text
-       ON CONFLICT (nis) DO NOTHING`,
-      [nis, `${namePrefix} ${i + 1}`, className],
-    );
-  }
+  const id = await ensureClass(className);
+  for (const [i, nis] of students.entries()) await ensureStudent(nis, `${namePrefix} ${i + 1}`, id);
   const start = toHhmm(minutes - 10);
   const end = toHhmm(Math.min(minutes + 60, 23 * 60 + 59));
-  const existing = await db<{ id: number }>("SELECT id FROM schedules WHERE class_name = $1 AND subject = $2", [className, subject]);
-  if (existing.length) {
-    await db("UPDATE schedules SET day = $1, start_time = $2, end_time = $3 WHERE id = $4", [weekday, start, end, existing[0].id]);
-    return existing[0].id;
+  const subjectId = await ensureSubject(subject);
+  const [existing] = await db<{ id: number }>("SELECT id FROM schedules WHERE class_id = $1 AND subject_id = $2", [id, subjectId]);
+  if (existing) {
+    await db("UPDATE schedules SET day = $1, start_time = $2, end_time = $3, is_active = true WHERE id = $4", [weekday, start, end, existing.id]);
+    return existing.id;
   }
-  const [row] = await db<{ id: number }>(
-    `INSERT INTO schedules (teacher_id, class_name, subject, day, start_time, end_time)
-     SELECT t.id, $1::text, $5::text, $2::int, $3::time, $4::time FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru1'
-     RETURNING id`,
-    [className, weekday, start, end, subject],
-  );
-  return row.id;
+  return insertSchedule({ classId: id, subject, day: weekday, start, end });
 }
 
 /** Token QR sesi terbaru untuk jadwal tertentu. */

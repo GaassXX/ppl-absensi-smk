@@ -10,26 +10,29 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { dateToTime } from "@/lib/schedule-time";
 import { formatDate, formatTime } from "@/lib/time";
-import { dateOnly, isSessionOpen, lessonTimes, schoolNow, todayRange } from "@/lib/attendance/server";
+import { dateOnly, isSessionOpen, lessonTimes, schoolNow } from "@/lib/attendance/server";
 import { onTimeDeadline } from "@/lib/attendance/rules";
 import { leaveFor, rosterStatus } from "@/lib/attendance/report-rules";
 import { LEAVE_TYPE_LABEL } from "@/components/attendance/leave-badge";
 import { getEventsOn } from "@/lib/attendance/calendar";
-import { includesClass, sessionClasses, sessionHours } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, SCHEDULE_SOURCE_INCLUDE, includesClass, sessionClasses, sessionHours } from "@/lib/attendance/source";
+import { getStudentClassOn } from "@/lib/queries/academic";
 
 export default async function StudentHomePage() {
   const user = await requireRole("STUDENT");
-  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true, className: true } });
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
   const now = schoolNow();
-  const { start, end } = todayRange();
+  const sessionDate = dateOnly(now.date);
   const tz = config.timezone;
+  // Iterasi 4: kelas siswa hari ini dari riwayat kelas.
+  const cls = await getStudentClassOn(student.id, now.date);
 
-  const [events, eventSessions, leaves] = await Promise.all([
-    getEventsOn(now.date, student.className),
+  const [allEvents, eventSessions, leaves] = await Promise.all([
+    getEventsOn(now.date, cls?.id),
     prisma.attendanceSession.findMany({
-      where: { eventId: { not: null }, openedAt: { gte: start, lt: end } },
+      where: { eventId: { not: null }, sessionDate },
       orderBy: { openedAt: "asc" },
-      include: { schedule: true, event: true, teacher: { select: { name: true } }, attendances: { where: { studentId: student.id } } },
+      include: { ...SESSION_SOURCE_INCLUDE, teacher: { select: { name: true } }, attendances: { where: { studentId: student.id } } },
     }),
     prisma.leaveRequest.findMany({
       where: { studentId: student.id, status: { in: ["APPROVED", "PENDING"] }, dateFrom: { lte: dateOnly(now.date) }, dateTo: { gte: dateOnly(now.date) } },
@@ -38,22 +41,32 @@ export default async function StudentHomePage() {
   ]);
   // PU-08: izin/sakit/dispensasi hari ini, dengan urutan yang sama seperti daftar hadir guru.
   const leave = leaveFor(leaves, student.id, now.date);
-  const myEventSessions = eventSessions.filter((s) => includesClass(sessionClasses(s), student.className));
+  // Tanpa kelas, hanya kegiatan untuk semua kelas yang relevan.
+  const events = cls ? allEvents : allEvents.filter((e) => e.classes.length === 0);
+  const myEventSessions = cls ? eventSessions.filter((s) => includesClass(sessionClasses(s), cls.id)) : [];
   const holiday = events.find((e) => e.type === "LIBUR");
 
-  const schedules = await prisma.schedule.findMany({
-    where: { className: student.className, day: now.weekday },
-    orderBy: { startTime: "asc" },
-    include: {
-      teacher: { select: { name: true } },
-      sessions: {
-        where: { openedAt: { gte: start, lt: end } },
-        orderBy: { openedAt: "desc" },
-        take: 1,
-        include: { attendances: { where: { studentId: student.id } } },
-      },
-    },
-  });
+  // Jadwal aktif kelasnya hari ini, di semester yang memuat hari ini (D-07).
+  const schedules = cls
+    ? await prisma.schedule.findMany({
+        where: {
+          classId: cls.id,
+          day: now.weekday,
+          isActive: true,
+          semester: { startDate: { lte: sessionDate }, endDate: { gte: sessionDate } },
+        },
+        orderBy: { startTime: "asc" },
+        include: {
+          ...SCHEDULE_SOURCE_INCLUDE,
+          teacher: { select: { name: true } },
+          sessions: {
+            where: { sessionDate },
+            take: 1,
+            include: { attendances: { where: { studentId: student.id } } },
+          },
+        },
+      })
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -64,7 +77,7 @@ export default async function StudentHomePage() {
           <div>
             <p className="text-sm text-primary-foreground/75">{formatDate(now.now, tz)}</p>
             <h1 className="mt-1 text-2xl font-bold">Halo, {user.name}</h1>
-            <p className="mt-0.5 text-sm text-primary-foreground/80">Kelas {student.className}</p>
+            <p className="mt-0.5 text-sm text-primary-foreground/80">{cls ? `Kelas ${cls.name}` : "Belum terdaftar di kelas"}</p>
           </div>
           <Link
             href="/siswa/absen"
@@ -119,7 +132,7 @@ export default async function StudentHomePage() {
             return (
               <Card key={s.id} size="sm" className={open && status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
                 <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
-                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-sm leading-tight tabular-nums">
                     <span className="font-semibold">{hours.start}</span>
                     <span className="text-muted-foreground">{hours.end}</span>
                   </div>
@@ -146,7 +159,9 @@ export default async function StudentHomePage() {
         <h2 className="font-semibold">Pelajaran hari ini</h2>
         {holiday && schedules.length > 0 && <Badge variant="secondary">Libur: {holiday.name}</Badge>}
         {schedules.length === 0 && (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tidak ada jadwal pelajaran hari ini.</p>
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {cls ? "Tidak ada jadwal pelajaran hari ini." : "Anda belum terdaftar di kelas mana pun. Hubungi Admin TU atau wali kelas."}
+          </p>
         )}
         {schedules.map((s) => {
           const session = s.sessions[0];
@@ -156,12 +171,12 @@ export default async function StudentHomePage() {
           return (
             <Card key={s.id} size="sm" className={open && status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
               <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
-                <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-sm leading-tight tabular-nums">
                   <span className="font-semibold">{dateToTime(s.startTime)}</span>
                   <span className="text-muted-foreground">{dateToTime(s.endTime)}</span>
                 </div>
                 <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-                  {s.subject}
+                  {s.subject.name}
                   {status !== "BELUM" ? (
                     <AttendanceBadge status={status} />
                   ) : open ? (

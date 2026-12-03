@@ -38,3 +38,10 @@ export function fieldError(field: string, message: string, formData: FormData): 
     values: formValues(formData),
   };
 }
+
+/** Beberapa pesan error per isian (misalnya dari aturan yang dicek di luar zod). */
+export function fieldErrors(issues: [string, string][], formData: FormData): FormState {
+  const errors: Record<string, string[]> = {};
+  for (const [field, message] of issues) (errors[field] ??= []).push(message);
+  return { message: "Periksa kembali isian yang ditandai.", fieldErrors: errors, values: formValues(formData) };
+}

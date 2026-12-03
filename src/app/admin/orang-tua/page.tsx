@@ -4,6 +4,8 @@ import { AddButton, EditLink, EmptyRow, SearchBar, StatusBadge } from "@/compone
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { currentClassNames } from "@/lib/queries/academic";
+import { STUDENT_STATUS_LABEL } from "@/lib/validation/master-data";
 
 export default async function ParentsPage({ searchParams }: PageProps<"/admin/orang-tua">) {
   await requireRole("ADMIN");
@@ -27,9 +29,12 @@ export default async function ParentsPage({ searchParams }: PageProps<"/admin/or
       id: true,
       name: true,
       user: { select: { username: true, isActive: true } },
-      students: { select: { name: true, className: true }, orderBy: { name: "asc" } },
+      students: { select: { id: true, name: true, status: true }, orderBy: { name: "asc" } },
     },
   });
+  const classOf = await currentClassNames(parents.flatMap((p) => p.students.map((s) => s.id)));
+  const childLabel = (s: { id: number; name: string; status: keyof typeof STUDENT_STATUS_LABEL }) =>
+    `${s.name} (${classOf.get(s.id) ?? (s.status === "AKTIF" ? "belum ada kelas" : STUDENT_STATUS_LABEL[s.status])})`;
 
   return (
     <>
@@ -59,7 +64,7 @@ export default async function ParentsPage({ searchParams }: PageProps<"/admin/or
                 <TableCell className="whitespace-normal">
                   {p.students.length === 0
                     ? <span className="text-muted-foreground">Belum terhubung</span>
-                    : p.students.map((s) => `${s.name} (${s.className})`).join(", ")}
+                    : p.students.map(childLabel).join(", ")}
                 </TableCell>
                 <TableCell>
                   <StatusBadge active={p.user.isActive} />

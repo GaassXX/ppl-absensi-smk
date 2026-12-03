@@ -50,7 +50,7 @@ export default async function AccountPage() {
         <TextField name="confirmPassword" label="Ulangi password baru" type="password" autoComplete="new-password" required />
       </ActionForm>
 
-      <p className="max-w-xl text-xs text-muted-foreground">
+      <p className="max-w-xl text-sm text-muted-foreground">
         Perangkat lain yang sedang login dengan akun ini tetap masuk sampai sesinya berakhir (paling lama 8 jam). Jika password Anda
         diketahui orang lain, ganti password lalu hubungi Admin TU.
       </p>

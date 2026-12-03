@@ -4,7 +4,11 @@ import {
   E2E_STUDENTS,
   SCHOOL,
   db,
+  ensureClass,
   ensureLiveSchedule,
+  ensureSubject,
+  insertSchedule,
+  jakartaNow,
   latestSessionToken,
   login,
   setLessonWindow,
@@ -54,14 +58,11 @@ test("G-01 guru membuka sesi dan QR tampil", async ({ page }) => {
 
 test("G-02 guru tidak bisa membuka sesi untuk jadwal yang sudah selesai", async ({ page }) => {
   // Jadwal guru1 lain hari ini yang sudah lewat
-  const { weekday } = await import("./helpers").then((h) => h.jakartaNow());
-  await db(
-    `INSERT INTO schedules (teacher_id, class_name, subject, day, start_time, end_time)
-     SELECT t.id, 'XII E2E LAMA', 'Sudah Selesai', $1, '00:00', '00:10' FROM teachers t JOIN users u ON u.id = t.user_id
-     WHERE u.username = 'guru1' AND NOT EXISTS (SELECT 1 FROM schedules WHERE subject = 'Sudah Selesai')`,
-    [weekday],
-  );
-  await db("UPDATE schedules SET day = $1 WHERE subject = 'Sudah Selesai'", [weekday]);
+  const { weekday } = jakartaNow();
+  const subjectId = await ensureSubject("Sudah Selesai");
+  const [existing] = await db<{ id: number }>("SELECT id FROM schedules WHERE subject_id = $1", [subjectId]);
+  if (existing) await db("UPDATE schedules SET day = $1 WHERE id = $2", [weekday, existing.id]);
+  else await insertSchedule({ classId: await ensureClass("XII E2E LAMA"), subject: "Sudah Selesai", day: weekday, start: "00:00", end: "00:10" });
   await login(page, "guru1", undefined, "/guru");
   const card = page.locator("[data-slot=card]", { hasText: "Sudah Selesai" });
   await expect(card).toContainText("Jam pelajaran sudah selesai.");

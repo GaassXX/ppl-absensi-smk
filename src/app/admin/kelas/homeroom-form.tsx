@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { initialFormState, type FormState } from "@/lib/forms";
 import { selectClassName } from "@/lib/styles";
 
-/** Pilihan wali kelas untuk satu kelas. */
+/** Pilihan wali kelas untuk satu kelas, langsung di daftar kelas (I4-03). */
 export function HomeroomForm({
   action,
   className,
@@ -35,12 +35,12 @@ export function HomeroomForm({
             </option>
           ))}
         </select>
-        <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending}>
           {pending ? "Menyimpan..." : "Simpan"}
         </Button>
       </div>
       {state.message && (
-        <p className={state.success ? "text-xs text-muted-foreground" : "text-xs text-destructive"} aria-live="polite">
+        <p className={state.success ? "text-sm text-muted-foreground" : "text-sm text-destructive"} aria-live="polite">
           {state.message}
         </p>
       )}

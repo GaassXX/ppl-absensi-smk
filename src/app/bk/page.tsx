@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { selectClassName } from "@/lib/styles";
-import { getClassNames } from "@/lib/queries/master-data";
+import { getClasses } from "@/lib/queries/academic";
 import { getAttentionSettings } from "@/lib/settings";
 import { addDays, getAttentionList } from "@/lib/attendance/report";
 import { schoolNow } from "@/lib/attendance/server";
@@ -17,12 +17,13 @@ import { formatLeaveRange } from "@/components/attendance/leave-badge";
 export default async function AttentionPage({ searchParams }: PageProps<"/bk">) {
   const user = await requireRole("COUNSELOR");
   const sp = await searchParams;
-  const [settings, classNames] = await Promise.all([getAttentionSettings(), getClassNames()]);
-  const className = typeof sp.kelas === "string" && classNames.includes(sp.kelas) ? sp.kelas : "";
+  const [settings, classes] = await Promise.all([getAttentionSettings(), getClasses()]);
+  const selected = typeof sp.kelas === "string" ? classes.find((c) => c.name === sp.kelas) : undefined;
+  const className = selected?.name ?? "";
   const to = schoolNow().date;
   const from = addDays(to, -(settings.periodDays - 1));
 
-  const rows = await getAttentionList(className ? [className] : null, from, to, settings);
+  const rows = await getAttentionList(selected ? [selected.id] : null, from, to, settings);
   const openNotes = await prisma.counselingNote.groupBy({
     by: ["studentId"],
     where: { studentId: { in: rows.map((r) => r.id) }, status: "DIPROSES" },
@@ -40,9 +41,9 @@ export default async function AttentionPage({ searchParams }: PageProps<"/bk">) 
       <form method="get" className="mb-4 flex flex-wrap gap-2">
         <select name="kelas" defaultValue={className} aria-label="Filter kelas" className={`${selectClassName} w-auto`}>
           <option value="">Kelas: semua</option>
-          {classNames.map((c) => (
-            <option key={c} value={c}>
-              {c}
+          {classes.map((c) => (
+            <option key={c.id} value={c.name}>
+              {c.name}
             </option>
           ))}
         </select>
@@ -69,12 +70,12 @@ export default async function AttentionPage({ searchParams }: PageProps<"/bk">) 
           <TableBody>
             {rows.length === 0 && <EmptyRow colSpan={7}>Tidak ada siswa yang melewati batas pada periode ini.</EmptyRow>}
             {rows.map((r) => (
-              <TableRow key={r.id}>
+              <TableRow key={`${r.id}-${r.classId}`}>
                 <TableCell>
                   <Link href={`/bk/siswa/${r.id}?${period}`} className="font-medium underline-offset-4 hover:underline">
                     {r.name}
                   </Link>
-                  <span className="block font-mono text-xs text-muted-foreground">{r.nis}</span>
+                  <span className="block text-sm text-muted-foreground">NIS {r.nis}</span>
                 </TableCell>
                 <TableCell>{r.className}</TableCell>
                 <TableCell className={`text-right tabular-nums ${r.reasons.includes("ALPA") ? "font-semibold text-destructive" : ""}`}>{r.counts.ALPA}</TableCell>

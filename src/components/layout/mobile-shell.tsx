@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 import type { CurrentUser } from "@/lib/dal";
 import { ROLE_LABEL } from "@/lib/roles";
+import { Flash } from "@/components/flash";
 import { visibleNavItems, type NavFeature } from "./nav-config";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
@@ -29,7 +30,10 @@ export function MobileShell({
         <UserMenu user={user} compact />
       </header>
 
-      <main className={hasBottomNav ? "flex-1 px-4 py-6 pb-28" : "flex-1 px-4 py-6"}>{children}</main>
+      <main className={hasBottomNav ? "flex-1 px-4 py-6 pb-28" : "flex-1 px-4 py-6"}>
+        <Flash />
+        {children}
+      </main>
 
       {hasBottomNav && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.08)] backdrop-blur-md">

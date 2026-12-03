@@ -52,7 +52,7 @@ export function ClassReportTable({
               <TableRow key={r.id}>
                 <TableCell className="font-mono">{r.nis}</TableCell>
                 <TableCell>
-                  <Link href={studentHref(r.id)} className="font-medium underline-offset-4 hover:underline">
+                  <Link href={studentHref(r.id)} className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline md:min-h-0">
                     {r.name}
                   </Link>
                   {flagged && (

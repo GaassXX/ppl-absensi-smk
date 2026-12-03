@@ -1,6 +1,8 @@
 import {
+  BookOpen,
   BookOpenCheck,
   BarChart3,
+  CalendarClock,
   CalendarRange,
   ClipboardList,
   FileText,
@@ -31,23 +33,27 @@ export type NavItem = {
   icon: LucideIcon;
   /** Menu hanya tampil jika pengguna memiliki fitur ini. */
   requires?: NavFeature;
+  /** Judul kelompok di sidebar (I4-10). Menu tanpa kelompok tampil paling bawah. */
+  group?: string;
 };
 
 // Tambahkan menu baru di sini saat halamannya dibuat.
 export const NAV_ITEMS: Record<Role, NavItem[]> = {
   ADMIN: [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/admin/siswa", label: "Siswa", icon: GraduationCap },
-    { href: "/admin/guru", label: "Guru", icon: BookOpenCheck },
-    { href: "/admin/wali-kelas", label: "Wali Kelas", icon: School },
-    { href: "/admin/bk", label: "Konselor BK", icon: HeartHandshake },
-    { href: "/admin/orang-tua", label: "Orang Tua", icon: Users },
-    { href: "/admin/jadwal", label: "Jadwal", icon: CalendarDays },
-    { href: "/admin/kalender", label: "Kalender", icon: CalendarRange },
-    { href: "/admin/lokasi", label: "Lokasi Sekolah", icon: MapPin },
-    { href: "/admin/izin", label: "Izin & Sakit", icon: FileText },
-    { href: "/admin/dispensasi", label: "Dispensasi", icon: Trophy },
-    { href: "/admin/laporan", label: "Laporan", icon: BarChart3 },
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, group: "Kehadiran" },
+    { href: "/admin/izin", label: "Izin & Sakit", icon: FileText, group: "Kehadiran" },
+    { href: "/admin/dispensasi", label: "Dispensasi", icon: Trophy, group: "Kehadiran" },
+    { href: "/admin/laporan", label: "Laporan", icon: BarChart3, group: "Kehadiran" },
+    { href: "/admin/tahun-ajaran", label: "Tahun Ajaran", icon: CalendarClock, group: "Data Sekolah" },
+    { href: "/admin/kelas", label: "Kelas", icon: School, group: "Data Sekolah" },
+    { href: "/admin/mapel", label: "Mapel", icon: BookOpen, group: "Data Sekolah" },
+    { href: "/admin/jadwal", label: "Jadwal", icon: CalendarDays, group: "Data Sekolah" },
+    { href: "/admin/kalender", label: "Kalender", icon: CalendarRange, group: "Data Sekolah" },
+    { href: "/admin/lokasi", label: "Lokasi Sekolah", icon: MapPin, group: "Data Sekolah" },
+    { href: "/admin/siswa", label: "Siswa", icon: GraduationCap, group: "Pengguna" },
+    { href: "/admin/guru", label: "Guru", icon: BookOpenCheck, group: "Pengguna" },
+    { href: "/admin/bk", label: "Konselor BK", icon: HeartHandshake, group: "Pengguna" },
+    { href: "/admin/orang-tua", label: "Orang Tua", icon: Users, group: "Pengguna" },
     { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
   ],
   TEACHER: [

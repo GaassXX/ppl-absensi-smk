@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { formatDate, formatTime } from "@/lib/time";
 import { isSessionOpen } from "@/lib/attendance/server";
-import { sessionHeading } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, sessionHeading } from "@/lib/attendance/source";
 
 export default async function TeacherSessionsPage() {
   const user = await requireRole("TEACHER");
@@ -13,7 +13,7 @@ export default async function TeacherSessionsPage() {
     where: { teacher: { userId: user.id } },
     orderBy: { openedAt: "desc" },
     take: 50,
-    include: { schedule: true, event: true, _count: { select: { attendances: true } } },
+    include: { ...SESSION_SOURCE_INCLUDE, _count: { select: { attendances: true } } },
   });
 
   return (

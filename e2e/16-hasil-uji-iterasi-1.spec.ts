@@ -1,7 +1,7 @@
 // Perbaikan iterasi 1 dari hasil uji (docs/iterasi-perbaikan-hasil-uji.md): PU-01 sampai PU-05.
 import { expect, test, type Browser } from "@playwright/test";
 import { formatTime } from "../src/lib/time";
-import { SCHOOL, db, ensureLiveSchedule, field, latestSessionToken, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
+import { SCHOOL, db, ensureLiveSchedule, field, latestSessionToken, login, loginAdmin, logout, today, tooCloseToMidnight } from "./helpers";
 
 const TZ = "Asia/Jakarta";
 const LATE_AFTER_MINUTES = 5;
@@ -96,9 +96,9 @@ test.describe("PU-03 ikon mata password", () => {
   test("ada juga di form password akun yang diisi Admin TU", async ({ page }) => {
     await loginAdmin(page);
     await page.goto("/admin/siswa/baru");
-    await expect(field(page, "Password awal")).toHaveAttribute("type", "password");
+    await expect(field(page, "Password awal (boleh kosong)")).toHaveAttribute("type", "password");
     await page.getByRole("button", { name: "Tampilkan password" }).click();
-    await expect(field(page, "Password awal")).toHaveAttribute("type", "text");
+    await expect(field(page, "Password awal (boleh kosong)")).toHaveAttribute("type", "text");
   });
 });
 
@@ -179,8 +179,14 @@ test.describe("PU-04 jam batas tepat waktu", () => {
 
 test.describe("PU-05 ?kelas= bukan kelas wali", () => {
   test("guru diberi tahu dan tetap melihat kelas walinya sendiri", async ({ page }) => {
+    // Kelas wali guru1 di tahun ajaran berjalan, urut tingkat lalu nama seperti di halaman Kelas Saya.
     const homerooms = await db<{ class_name: string }>(
-      "SELECT h.class_name FROM homerooms h JOIN teachers t ON t.id = h.teacher_id JOIN users u ON u.id = t.user_id WHERE u.username = 'guru1' ORDER BY h.class_name",
+      `SELECT c.name AS class_name FROM classes c
+       JOIN academic_years y ON y.id = c.academic_year_id
+       JOIN teachers t ON t.id = c.homeroom_teacher_id JOIN users u ON u.id = t.user_id
+       WHERE u.username = 'guru1' AND y.start_date <= $1::date AND y.end_date >= $1::date
+       ORDER BY c.grade, c.name`,
+      [today()],
     );
     expect(homerooms.map((h) => h.class_name)).not.toContain("XI RPL 2");
 

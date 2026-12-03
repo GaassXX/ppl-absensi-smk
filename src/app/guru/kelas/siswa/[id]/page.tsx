@@ -8,6 +8,7 @@ import { parseId } from "@/lib/params";
 import { requireTeacher } from "@/lib/homeroom";
 import { getStudentReport, parsePeriod } from "@/lib/attendance/report";
 import { schoolNow } from "@/lib/attendance/server";
+import { enrolledBetween } from "@/lib/academic";
 
 /** MD-04: riwayat satu siswa untuk wali kelasnya, termasuk catatan tindak lanjut BK (MD-10). */
 export default async function HomeroomStudentPage({ params, searchParams }: PageProps<"/guru/kelas/siswa/[id]">) {
@@ -17,9 +18,13 @@ export default async function HomeroomStudentPage({ params, searchParams }: Page
   const sp = await searchParams;
   const { from, to } = parsePeriod(sp.dari, sp.sampai, schoolNow().date);
 
+  // Wali kelas hanya bisa membuka siswa yang terdaftar di kelas walinya dalam periode ini.
+  const inHomeroom = await prisma.classEnrollment.count({
+    where: { studentId: id, classId: { in: homeroomClasses.map((c) => c.id) }, ...enrolledBetween(from, to) },
+  });
+  if (!inHomeroom) notFound();
   const report = await getStudentReport(id, from, to);
-  // Wali kelas hanya bisa membuka siswa di kelas walinya.
-  if (!report || !homeroomClasses.includes(report.student.className)) notFound();
+  if (!report) notFound();
 
   const notes = await prisma.counselingNote.findMany({
     where: { studentId: id },

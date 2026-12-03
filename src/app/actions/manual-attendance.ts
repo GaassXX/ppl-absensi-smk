@@ -9,23 +9,22 @@ import { Prisma } from "@/generated/prisma/client";
 import { requireRole, type CurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
-import { config } from "@/lib/config";
 import { invalidForm, type FormState } from "@/lib/forms";
-import { zonedParts } from "@/lib/time";
+import { isoDate } from "@/lib/academic";
 import { manualAttendanceSchema } from "@/lib/validation/attendance";
 import { canRecordManual } from "@/lib/attendance/rules";
 import { schoolNow } from "@/lib/attendance/server";
-import { includesClass, sessionClasses } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, participantWhere, sessionClasses } from "@/lib/attendance/source";
 
 /** Sesi yang boleh diubah pengguna ini: Admin TU semua sesi, guru hanya sesinya sendiri. */
 async function manageableSession(user: CurrentUser, sessionId: number) {
   const session = await prisma.attendanceSession.findUnique({
     where: { id: sessionId },
-    include: { schedule: true, event: true, teacher: { select: { userId: true } } },
+    include: { ...SESSION_SOURCE_INCLUDE, teacher: { select: { userId: true } } },
   });
   if (!session) return { error: "Sesi tidak ditemukan." } as const;
   if (user.role !== "ADMIN" && session.teacher.userId !== user.id) return { error: "Anda bukan guru pemilik sesi ini." } as const;
-  if (!canRecordManual(zonedParts(session.openedAt, config.timezone).date, schoolNow().date)) {
+  if (!canRecordManual(isoDate(session.sessionDate), schoolNow().date)) {
     return { error: "Absen manual hanya bisa dilakukan pada hari yang sama dengan sesi." } as const;
   }
   return { session } as const;
@@ -51,12 +50,13 @@ export async function recordManualAttendance(sessionId: number, studentId: numbe
   }
   const { session } = result;
 
-  const student = await prisma.student.findUnique({
-    where: { id: studentId },
-    select: { id: true, nis: true, name: true, className: true, user: { select: { isActive: true } } },
+  // Peserta sesi: siswa yang pada tanggal sesi terdaftar di kelas peserta.
+  const student = await prisma.student.findFirst({
+    where: { id: studentId, ...participantWhere(sessionClasses(session), isoDate(session.sessionDate)) },
+    select: { id: true, nis: true, name: true },
   });
-  if (!student || !student.user.isActive || !includesClass(sessionClasses(session), student.className)) {
-    return { message: "Siswa tidak terdaftar di sesi ini." };
+  if (!student) {
+    return { message: "Siswa tidak terdaftar di kelas peserta sesi ini." };
   }
 
   try {

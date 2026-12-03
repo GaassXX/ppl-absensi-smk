@@ -5,6 +5,7 @@ import { LEAVE_TYPE_LABEL, LeaveStatusBadge, formatLeaveRange } from "@/componen
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getHomeroomTeacher } from "@/lib/homeroom";
+import { getStudentClassOn } from "@/lib/queries/academic";
 import { schoolNow } from "@/lib/attendance/server";
 import { cancelLeaveRequest, createLeaveRequest } from "./actions";
 import { ReasonField } from "./reason-field";
@@ -12,14 +13,15 @@ import { ReasonField } from "./reason-field";
 export default async function StudentLeavePage() {
   const user = await requireRole("STUDENT");
   const today = schoolNow().date;
-  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { className: true } });
+  const student = await prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+  const studentClass = await getStudentClassOn(student.id, today);
   const [leaves, homeroom] = await Promise.all([
     prisma.leaveRequest.findMany({
       where: { student: { userId: user.id } },
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
-    getHomeroomTeacher(student.className),
+    studentClass ? getHomeroomTeacher(studentClass.id) : Promise.resolve(null),
   ]);
 
   return (

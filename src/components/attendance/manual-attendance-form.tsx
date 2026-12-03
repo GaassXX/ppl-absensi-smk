@@ -21,7 +21,7 @@ export function ManualAttendanceForm({
 
   if (!open) {
     return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} aria-label={`Absen manual ${studentName}`}>
+      <Button type="button" variant="outline" onClick={() => setOpen(true)} aria-label={`Absen manual ${studentName}`}>
         Absen manual
       </Button>
     );
@@ -34,7 +34,7 @@ export function ManualAttendanceForm({
         name="status"
         defaultValue={state.values?.status ?? defaultStatus}
         aria-label={`Status ${studentName}`}
-        className={`${selectClassName} h-8`}
+        className={selectClassName}
       >
         <option value="HADIR">Hadir</option>
         <option value="TERLAMBAT">Terlambat</option>
@@ -46,19 +46,18 @@ export function ManualAttendanceForm({
         aria-label={`Alasan absen manual ${studentName}`}
         aria-invalid={!!errors.reason}
         maxLength={200}
-        className="h-8"
       />
-      {errors.reason && <p className="text-xs text-destructive">{errors.reason[0]}</p>}
+      {errors.reason && <p className="text-sm text-destructive">{errors.reason[0]}</p>}
       {state.message && !errors.reason && (
-        <p className={state.success ? "text-xs text-muted-foreground" : "text-xs text-destructive"} aria-live="polite">
+        <p className={state.success ? "text-sm text-muted-foreground" : "text-sm text-destructive"} aria-live="polite">
           {state.message}
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" disabled={pending}>
           {pending ? "Menyimpan..." : "Simpan"}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Batal
         </Button>
       </div>

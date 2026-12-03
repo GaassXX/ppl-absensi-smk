@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
 import { fieldError, invalidForm, type FormState } from "@/lib/forms";
+import { setFlash } from "@/lib/flash";
 import { parentCreateSchema, parentUpdateSchema } from "@/lib/validation/master-data";
 
 function readForm(formData: FormData) {
@@ -48,6 +49,9 @@ export async function createParent(_prev: FormState, formData: FormData): Promis
     detail: { name: parent.name, username: data.username },
   });
 
+  await setFlash(
+    `Orang tua ${data.name} ditambahkan dan bisa login dengan username ${data.username}. Hubungkan ke anaknya lewat halaman siswa, isian Orang tua / wali.`,
+  );
   revalidatePath("/admin/orang-tua");
   redirect("/admin/orang-tua");
 }
@@ -91,6 +95,7 @@ export async function updateParent(parentId: number, _prev: FormState, formData:
     },
   });
 
+  await setFlash(`Data ${data.name} disimpan.${passwordHash ? " Password diganti." : ""}`);
   revalidatePath("/admin/orang-tua", "layout");
   redirect("/admin/orang-tua");
 }

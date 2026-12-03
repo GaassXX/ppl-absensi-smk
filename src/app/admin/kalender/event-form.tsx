@@ -1,13 +1,24 @@
+"use client";
+
+import { useState } from "react";
 import { ActionForm } from "@/components/form/action-form";
-import { FieldError, FormSection, SelectField, TextField } from "@/components/form/fields";
+import { FormSection, SelectField, TextField } from "@/components/form/fields";
 import type { FormState } from "@/lib/forms";
+import { ClassPicker, type PickerClass } from "./class-picker";
+
+/** Kelas per tahun ajaran; kelas yang ditampilkan mengikuti tahun ajaran tanggal mulai. */
+export type YearClasses = { id: number; name: string; startDate: string; endDate: string; classes: PickerClass[] };
+
+function yearFor(years: YearClasses[], date: string) {
+  return years.find((y) => y.startDate <= date && date <= y.endDate) ?? null;
+}
 
 export type EventFormValues = {
   name: string;
   type: "LIBUR" | "KEGIATAN";
   dateFrom: string;
   dateTo: string;
-  classNames: string[];
+  classIds: number[];
   teacherId: number | null;
   startTime: string | null;
   endTime: string | null;
@@ -19,16 +30,18 @@ export type EventFormValues = {
 export function EventForm({
   action,
   event,
-  classNames,
+  years,
   teacherOptions,
   today,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   event?: EventFormValues;
-  classNames: string[];
+  years: YearClasses[];
   teacherOptions: { value: number; label: string }[];
   today: string;
 }) {
+  const [dateFrom, setDateFrom] = useState(event?.dateFrom ?? today);
+  const year = yearFor(years, dateFrom);
   return (
     <ActionForm action={action} submitLabel={event ? "Simpan perubahan" : "Tambah ke kalender"} className="flex max-w-2xl flex-col gap-5">
       <FormSection title="Kalender">
@@ -44,22 +57,23 @@ export function EventForm({
           hint="Pada hari libur, guru tidak bisa membuka sesi pelajaran untuk kelas yang terdampak."
         />
         <div className="grid grid-cols-2 gap-3">
-          <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={event?.dateFrom ?? today} required />
+          <TextField
+            name="dateFrom"
+            label="Dari tanggal"
+            type="date"
+            defaultValue={event?.dateFrom ?? today}
+            onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && setDateFrom(e.target.value)}
+            required
+          />
           <TextField name="dateTo" label="Sampai tanggal" type="date" defaultValue={event?.dateTo ?? today} required />
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Kelas yang terdampak</legend>
-          <p className="text-xs text-muted-foreground">Kosongkan semua pilihan untuk seluruh kelas.</p>
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-            {classNames.map((c) => (
-              <label key={c} className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted">
-                <input type="checkbox" name="classNames" value={c} defaultChecked={event?.classNames.includes(c)} className="size-4 accent-primary" />
-                {c}
-              </label>
-            ))}
-          </div>
-          <FieldError name="classNames" />
-        </fieldset>
+        <ClassPicker
+          // Tahun ajaran berganti (tanggal diubah): pilihan kelas tahun lain tidak berlaku lagi.
+          key={year?.id ?? "none"}
+          yearName={year?.name ?? null}
+          classes={year?.classes ?? []}
+          defaultSelected={event?.classIds ?? []}
+        />
       </FormSection>
 
       <FormSection title="Absensi kegiatan (opsional)">
@@ -74,7 +88,7 @@ export function EventForm({
           <TextField name="endTime" label="Jam selesai" type="time" defaultValue={event?.endTime} />
         </div>
         <p className="text-sm font-medium">Lokasi kegiatan di luar sekolah</p>
-        <p className="-mt-3 text-xs text-muted-foreground">
+        <p className="-mt-3 text-sm text-muted-foreground">
           Kosongkan untuk memakai lokasi sekolah yang aktif. Jika GPS tidak memungkinkan, guru pendamping bisa memakai absen manual.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">

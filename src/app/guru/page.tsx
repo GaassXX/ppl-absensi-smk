@@ -13,49 +13,62 @@ import { config } from "@/lib/config";
 import { DAY_LABELS, dateToTime } from "@/lib/schedule-time";
 import { formatDate, hhmmToMinutes } from "@/lib/time";
 import { holidayFor, sessionWindow } from "@/lib/attendance/rules";
-import { isSessionOpen, schoolNow, todayRange } from "@/lib/attendance/server";
+import { dateOnly, isSessionOpen, schoolNow } from "@/lib/attendance/server";
 import { getTodayOverview } from "@/lib/attendance/dashboard";
 import { getEventsOn } from "@/lib/attendance/calendar";
 import { classLabel } from "@/lib/attendance/source";
+import { enrolledOn, formatDay, rangeCovers, semesterLabel } from "@/lib/academic";
+import { getCurrentSemester } from "@/lib/queries/academic";
 import { openEventSession, openSession } from "./actions";
 
 export default async function TeacherHomePage() {
   const { user, teacherId, homeroomClasses } = await requireTeacher();
   const teacher = { id: teacherId };
   const now = schoolNow();
-  const { start, end } = todayRange();
+  const sessionDate = dateOnly(now.date);
+  const homeroomIds = homeroomClasses.map((c) => c.id);
 
-  const [events, pendingLeaves] = await Promise.all([
+  const [events, pendingLeaves, semester] = await Promise.all([
     getEventsOn(now.date),
-    homeroomClasses.length
-      ? prisma.leaveRequest.count({ where: { status: "PENDING", student: { className: { in: homeroomClasses } } } })
+    homeroomIds.length
+      ? prisma.leaveRequest.count({
+          where: { status: "PENDING", student: { enrollments: { some: { classId: { in: homeroomIds }, ...enrolledOn(now.date) } } } },
+        })
       : Promise.resolve(0),
+    getCurrentSemester(),
   ]);
+  // Hari ini di dalam semester berjalan? Di luar itu (libur antarsemester) sesi pelajaran tidak bisa dibuka.
+  const inSemester = !!semester && rangeCovers(semester, now.date);
   const myEvents = events.filter((e) => e.type === "KEGIATAN" && e.teacherId === teacherId && e.startTime && e.endTime);
   const myEventSessions = myEvents.length
     ? await prisma.attendanceSession.findMany({
-        where: { eventId: { in: myEvents.map((e) => e.id) }, openedAt: { gte: start, lt: end } },
+        where: { eventId: { in: myEvents.map((e) => e.id) }, sessionDate },
         orderBy: { openedAt: "desc" },
       })
     : [];
 
-  const schedules = await prisma.schedule.findMany({
-    where: { teacherId: teacher.id },
-    orderBy: [{ day: "asc" }, { startTime: "asc" }],
-    include: {
-      sessions: { where: { openedAt: { gte: start, lt: end } }, orderBy: { openedAt: "desc" }, take: 1 },
-    },
-  });
-  const today = schedules.filter((s) => s.day === now.weekday);
-  const otherClasses = [...new Set(today.map((s) => s.className))].filter((c) => !homeroomClasses.includes(c));
-  const [overview, homerooms] = await Promise.all([
+  // Iterasi 4 (D-07): hanya jadwal aktif di semester berjalan.
+  const schedules = semester
+    ? await prisma.schedule.findMany({
+        where: { teacherId: teacher.id, semesterId: semester.id, isActive: true },
+        orderBy: [{ day: "asc" }, { startTime: "asc" }],
+        include: {
+          class: { select: { id: true, name: true } },
+          subject: { select: { name: true } },
+          sessions: { where: { sessionDate }, take: 1 },
+        },
+      })
+    : [];
+  const today = inSemester ? schedules.filter((s) => s.day === now.weekday) : [];
+  const otherClassIds = [...new Set(today.map((s) => s.classId))].filter((id) => !homeroomIds.includes(id));
+  const [overview, otherClasses] = await Promise.all([
     getTodayOverview({ teacherId: teacher.id }),
-    otherClasses.length
-      ? prisma.homeroom.findMany({ where: { className: { in: otherClasses } }, select: { className: true, teacher: { select: { name: true } } } })
+    otherClassIds.length
+      ? prisma.schoolClass.findMany({ where: { id: { in: otherClassIds } }, select: { id: true, homeroomTeacher: { select: { name: true } } } })
       : Promise.resolve([]),
   ]);
   const statsBySession = new Map(overview.sessions.map((s) => [s.id, s]));
-  const homeroomName = new Map(homerooms.map((h) => [h.className, h.teacher.name]));
+  const homeroomName = new Map(otherClasses.flatMap((c) => (c.homeroomTeacher ? [[c.id, c.homeroomTeacher.name] as const] : [])));
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,7 +80,7 @@ export default async function TeacherHomePage() {
           <p className="text-sm text-primary-foreground/75">{formatDate(now.now, config.timezone)}</p>
           <h1 className="mt-1 text-2xl font-bold">Halo, {user.name}</h1>
           <p className="mt-0.5 text-sm text-primary-foreground/80">
-            {today.length === 0 ? "Tidak ada jadwal mengajar hari ini." : `${today.length} jadwal mengajar hari ini`}
+            {!inSemester ? "Di luar semester berjalan." : today.length === 0 ? "Tidak ada jadwal mengajar hari ini." : `${today.length} jadwal mengajar hari ini`}
             {overview.totals.activeSessions > 0 && ` · ${overview.totals.activeSessions} sesi aktif`}
           </p>
         </div>
@@ -93,7 +106,7 @@ export default async function TeacherHomePage() {
                   <strong>
                     {e.type === "LIBUR" ? "Libur" : "Kegiatan"}: {e.name}
                   </strong>{" "}
-                  · {classLabel(e.classNames.length ? e.classNames : null)}
+                  · {classLabel(e.classes.length ? e.classes.map((c) => c.class) : null)}
                   {e.type === "LIBUR" && " · sesi pelajaran tidak bisa dibuka"}
                 </span>
               </p>
@@ -118,7 +131,7 @@ export default async function TeacherHomePage() {
             return (
               <Card key={e.id} className={open ? "ring-2 ring-primary/40" : undefined}>
                 <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
-                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                  <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-sm leading-tight tabular-nums">
                     <span className="font-semibold">{startTime}</span>
                     <span className="text-muted-foreground">{endTime}</span>
                   </div>
@@ -128,7 +141,7 @@ export default async function TeacherHomePage() {
                     {session && !open && <Badge variant="secondary">Sesi selesai</Badge>}
                   </CardTitle>
                   <CardDescription>
-                    Peserta: {classLabel(e.classNames.length ? e.classNames : null)}
+                    Peserta: {classLabel(e.classes.length ? e.classes.map((c) => c.class) : null)}
                     {e.latitude != null && " · lokasi kegiatan sendiri"}
                   </CardDescription>
                 </CardHeader>
@@ -161,8 +174,20 @@ export default async function TeacherHomePage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Jadwal hari ini</h2>
-        {today.length === 0 && (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tidak ada jadwal mengajar hari ini.</p>
+        {!semester ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            Belum ada semester yang diatur. Hubungi Admin TU.
+          </p>
+        ) : !inSemester ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground" data-testid="outside-semester">
+            {now.date > semester.endDate.toISOString().slice(0, 10)
+              ? `${semesterLabel(semester)} sudah berakhir pada ${formatDay(semester.endDate)}. Sesi pelajaran bisa dibuka lagi setelah semester berikutnya dimulai.`
+              : `${semesterLabel(semester)} dimulai pada ${formatDay(semester.startDate)}.`}
+          </p>
+        ) : (
+          today.length === 0 && (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Tidak ada jadwal mengajar hari ini.</p>
+          )
         )}
         {today.map((s) => {
           const startTime = dateToTime(s.startTime);
@@ -174,16 +199,16 @@ export default async function TeacherHomePage() {
             now,
             config.openSessionEarlyMinutes,
           );
-          const holiday = holidayFor(events, s.className);
+          const holiday = holidayFor(events, s.classId);
           return (
             <Card key={s.id} className={open ? "ring-2 ring-primary/40" : undefined}>
               <CardHeader className="grid-cols-[auto_1fr] gap-x-3">
-                <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-xs leading-tight tabular-nums">
+                <div className="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-sm leading-tight tabular-nums">
                   <span className="font-semibold">{startTime}</span>
                   <span className="text-muted-foreground">{endTime}</span>
                 </div>
                 <CardTitle className="flex flex-wrap items-center gap-2">
-                  {s.subject} · {s.className}
+                  {s.subject.name} · {s.class.name}
                   {open && <LiveBadge label="Sesi aktif" />}
                   {session && !open && <Badge variant="secondary">Sesi selesai</Badge>}
                 </CardTitle>
@@ -208,10 +233,10 @@ export default async function TeacherHomePage() {
                         </div>
                         <LeaveNote session={st} className="text-sm" />
                         {/* PU-07: guru mapel melihat izin, tetapi konfirmasinya tugas wali kelas. */}
-                        {!homeroomClasses.includes(s.className) && st.izin + st.menungguIzin > 0 && (
-                          <p className="text-xs text-muted-foreground" data-testid="homeroom-note">
-                            Izin/sakit kelas {s.className} dikonfirmasi oleh wali kelas
-                            {homeroomName.has(s.className) ? `, ${homeroomName.get(s.className)}` : " (belum diatur Admin TU)"}.
+                        {!homeroomIds.includes(s.classId) && st.izin + st.menungguIzin > 0 && (
+                          <p className="text-sm text-muted-foreground" data-testid="homeroom-note">
+                            Izin/sakit kelas {s.class.name} dikonfirmasi oleh wali kelas
+                            {homeroomName.has(s.classId) ? `, ${homeroomName.get(s.classId)}` : " (belum diatur Admin TU)"}.
                           </p>
                         )}
                         <ProgressBar value={st.totalStudents ? Math.round((present / st.totalStudents) * 100) : 0} className="bg-background" />
@@ -249,7 +274,10 @@ export default async function TeacherHomePage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Jadwal mengajar minggu ini</h2>
+        <h2 className="font-semibold">
+          Jadwal mengajar minggu ini
+          {semester && <span className="font-normal text-muted-foreground"> · {semesterLabel(semester)}</span>}
+        </h2>
         {schedules.length === 0 && <p className="text-sm text-muted-foreground">Belum ada jadwal. Hubungi Admin TU.</p>}
         <ul className="surface divide-y text-sm">
           {schedules.map((s) => (
@@ -261,7 +289,7 @@ export default async function TeacherHomePage() {
                 <span className="inline-block w-16 font-semibold">{DAY_LABELS[s.day]}</span> {dateToTime(s.startTime)}-{dateToTime(s.endTime)}
               </span>
               <span className="text-muted-foreground">
-                {s.subject} · {s.className}
+                {s.subject.name} · {s.class.name}
               </span>
             </li>
           ))}

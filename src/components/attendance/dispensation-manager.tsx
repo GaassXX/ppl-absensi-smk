@@ -13,7 +13,8 @@ type Dispensation = {
   dateFrom: Date;
   dateTo: Date;
   reason: string;
-  reviewedBy: number | null;
+  /** Pembuat dispensasi (DB-14). */
+  createdBy: number;
   student: { name: string; nis: string; className: string };
   /** Nama guru/Admin TU pembuat dispensasi. */
   createdByName: string | null;
@@ -49,7 +50,7 @@ export function DispensationManager({
   isAdmin: boolean;
 }) {
   // Pembuat atau Admin TU yang bisa membatalkan (aturan di cancelDispensation).
-  const canCancel = (d: Dispensation) => isAdmin || d.reviewedBy === currentUserId;
+  const canCancel = (d: Dispensation) => isAdmin || d.createdBy === currentUserId;
 
   return (
     <div className="flex flex-col gap-6">
@@ -82,13 +83,13 @@ export function DispensationManager({
                   <label key={s.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                     <input type="checkbox" name="studentIds" value={s.id} className="size-4 accent-primary" />
                     <span>
-                      {s.name} <span className="font-mono text-xs text-muted-foreground">{s.nis}</span>
+                      {s.name} <span className="font-mono text-sm text-muted-foreground">{s.nis}</span>
                     </span>
                   </label>
                 ))}
               </div>
               <FieldError name="studentIds" />
-              <p className="text-xs text-muted-foreground">Siswa dari kelas lain bisa ditambahkan dengan menyimpan lagi setelah memilih kelasnya.</p>
+              <p className="text-sm text-muted-foreground">Siswa dari kelas lain bisa ditambahkan dengan menyimpan lagi setelah memilih kelasnya.</p>
             </fieldset>
             <div className="grid grid-cols-2 gap-3">
               <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={today} required />
@@ -154,7 +155,7 @@ function DispensationTable({
             <TableRow key={d.id}>
               <TableCell>
                 <span className="font-medium">{d.student.name}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-sm text-muted-foreground">
                   {d.student.nis} · {d.student.className}
                 </span>
               </TableCell>
@@ -163,7 +164,7 @@ function DispensationTable({
                 {d.reason}
                 {/* Di bawah kegiatan, bukan kolom sendiri, agar tetap terlihat di layar HP tanpa digeser. */}
                 {showCreator && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
                 )}
               </TableCell>
               <TableCell>

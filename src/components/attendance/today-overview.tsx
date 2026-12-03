@@ -116,7 +116,7 @@ export function LeaveNote({
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <span className={cn("text-xs text-muted-foreground tabular-nums", className)} data-testid="leave-note">
+    <span className={cn("text-sm text-muted-foreground tabular-nums", className)} data-testid="leave-note">
       {parts.join(" · ")}
     </span>
   );

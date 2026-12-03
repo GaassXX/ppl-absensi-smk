@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
 import { fieldError, invalidForm, type FormState } from "@/lib/forms";
+import { setFlash } from "@/lib/flash";
 import { teacherCreateSchema, teacherUpdateSchema } from "@/lib/validation/master-data";
 
 function readForm(formData: FormData) {
@@ -56,6 +57,9 @@ export async function createTeacher(_prev: FormState, formData: FormData): Promi
     detail: { nip: teacher.nip, name: teacher.name, username: data.username },
   });
 
+  await setFlash(
+    `Guru ${data.name} ditambahkan dan bisa login dengan username ${data.username}. Atur jadwal mengajarnya di menu Jadwal, dan wali kelas di menu Kelas.`,
+  );
   revalidatePath("/admin/guru");
   redirect("/admin/guru");
 }
@@ -99,6 +103,7 @@ export async function updateTeacher(teacherId: number, _prev: FormState, formDat
     },
   });
 
+  await setFlash(`Data ${data.name} disimpan.${passwordHash ? " Password diganti." : ""}`);
   revalidatePath("/admin/guru", "layout");
   redirect("/admin/guru");
 }
