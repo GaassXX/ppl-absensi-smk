@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
+import { currentClassNames } from "@/lib/queries/academic";
 
 const TABS: { value: CounselingStatus | "SEMUA"; label: string }[] = [
   { value: "DIPROSES", label: "Dalam proses" },
@@ -26,8 +27,9 @@ export default async function CounselingNotesPage({ searchParams }: PageProps<"/
     where: current === "SEMUA" ? {} : { status: current },
     orderBy: [{ date: "desc" }, { id: "desc" }],
     take: 200,
-    include: { student: { select: { id: true, name: true, nis: true, className: true } }, counselor: { select: { name: true } } },
+    include: { student: { select: { id: true, name: true, nis: true } }, counselor: { select: { name: true } } },
   });
+  const classNames = await currentClassNames([...new Set(notes.map((n) => n.studentId))]);
 
   return (
     <>
@@ -67,8 +69,8 @@ export default async function CounselingNotesPage({ searchParams }: PageProps<"/
                   <Link href={`/bk/siswa/${n.student.id}`} className="font-medium underline-offset-4 hover:underline">
                     {n.student.name}
                   </Link>
-                  <span className="block text-xs text-muted-foreground">
-                    {n.student.nis} · {n.student.className}
+                  <span className="block text-sm text-muted-foreground">
+                    NIS {n.student.nis} · {classNames.get(n.studentId) ?? "tidak terdaftar di kelas"}
                   </span>
                 </TableCell>
                 <TableCell className="max-w-md whitespace-normal">{n.note}</TableCell>

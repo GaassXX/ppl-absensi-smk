@@ -1,38 +1,57 @@
 // Sumber sesi absensi (MD-09): jadwal pelajaran (KBM) atau kegiatan sekolah.
 // Fungsi di sini murni (tanpa database) agar mudah diuji.
+//
+// Iterasi 4: kelas adalah tabel (`classes`), dan peserta sesi adalah siswa yang riwayat kelasnya
+// (`class_enrollments`) memuat tanggal sesi, bukan kelas siswa saat ini.
+import { enrolledOn } from "@/lib/academic";
 import { dateToTime } from "@/lib/schedule-time";
 
+export type ClassRef = { id: number; name: string };
+
 export type SessionSource = {
-  schedule: { className: string; subject: string; startTime: Date; endTime: Date } | null;
-  event: { name: string; classNames: string[]; startTime: Date | null; endTime: Date | null } | null;
+  schedule: { class: ClassRef; subject: { name: string }; startTime: Date; endTime: Date } | null;
+  event: { name: string; classes: { class: ClassRef }[]; startTime: Date | null; endTime: Date | null } | null;
 };
 
+const CLASS_REF = { select: { id: true, name: true } } as const;
+
+/** Include Prisma untuk jadwal beserta kelas dan mapelnya. */
+export const SCHEDULE_SOURCE_INCLUDE = { class: CLASS_REF, subject: { select: { name: true } } } as const;
+
+/** Include Prisma untuk kegiatan beserta kelas yang terdampak. */
+export const EVENT_SOURCE_INCLUDE = {
+  classes: { select: { class: CLASS_REF }, orderBy: { class: { name: "asc" } } },
+} as const;
+
 /** Include Prisma yang dibutuhkan fungsi-fungsi di file ini. */
-export const SESSION_SOURCE_INCLUDE = { schedule: true, event: true } as const;
+export const SESSION_SOURCE_INCLUDE = {
+  schedule: { include: SCHEDULE_SOURCE_INCLUDE },
+  event: { include: EVENT_SOURCE_INCLUDE },
+} as const;
 
 /** Kelas peserta sesi. `null` berarti semua kelas. */
-export function sessionClasses(s: SessionSource): string[] | null {
-  if (s.schedule) return [s.schedule.className];
-  const classes = s.event?.classNames ?? [];
+export function sessionClasses(s: SessionSource): ClassRef[] | null {
+  if (s.schedule) return [s.schedule.class];
+  const classes = s.event?.classes.map((c) => c.class) ?? [];
   return classes.length ? classes : null;
 }
 
 /** Kelas yang terdampak kegiatan. Daftar kosong berarti semua kelas. */
-export function eventAffects(event: { classNames: string[] }, className: string) {
-  return event.classNames.length === 0 || event.classNames.includes(className);
+export function eventAffects(event: { classes: { class: { id: number } }[] }, classId: number) {
+  return event.classes.length === 0 || event.classes.some((c) => c.class.id === classId);
 }
 
-export function includesClass(classes: string[] | null, className: string) {
-  return classes === null || classes.includes(className);
+export function includesClass(classes: { id: number }[] | null, classId: number) {
+  return classes === null || classes.some((c) => c.id === classId);
 }
 
-export function classLabel(classes: string[] | null) {
-  return classes === null ? "Semua kelas" : classes.join(", ");
+export function classLabel(classes: { name: string }[] | null) {
+  return classes === null ? "Semua kelas" : classes.map((c) => c.name).join(", ");
 }
 
 /** Nama pelajaran atau nama kegiatan. */
 export function sessionTitle(s: SessionSource) {
-  if (s.schedule) return s.schedule.subject;
+  if (s.schedule) return s.schedule.subject.name;
   return `Kegiatan: ${s.event?.name ?? "-"}`;
 }
 
@@ -49,7 +68,14 @@ export function sessionHours(s: SessionSource) {
   return { start: dateToTime(start), end: dateToTime(end) };
 }
 
-/** Filter Prisma untuk siswa peserta sesi. */
-export function studentClassFilter(classes: string[] | null) {
-  return classes === null ? {} : { className: { in: classes } };
+/**
+ * Filter Prisma untuk siswa peserta sesi pada tanggal "YYYY-MM-DD": terdaftar di salah satu kelas
+ * peserta pada tanggal itu. `classes = null` berarti semua kelas (semua siswa yang terdaftar).
+ */
+export function participantWhere(classes: { id: number }[] | null, date: string) {
+  return {
+    enrollments: {
+      some: { ...enrolledOn(date), ...(classes !== null && { classId: { in: classes.map((c) => c.id) } }) },
+    },
+  };
 }

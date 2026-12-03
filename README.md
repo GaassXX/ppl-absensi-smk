@@ -51,6 +51,18 @@ Tambahan dari hasil uji tim (lihat [`docs/iterasi-perbaikan-hasil-uji.md`](docs/
 - [x] Impor siswa per kelas dengan template CSV dan pratinjau. Password awal = NIS, wajib diganti saat login pertama
 - [x] Input jam jadwal dengan dropdown dan tombol durasi 1-4 JP (lama 1 JP diatur di Pengaturan)
 
+Iterasi 4 langkah 1, data master (lihat [`docs/rencana-iterasi-4.md`](docs/rencana-iterasi-4.md)):
+
+- [x] Tahun ajaran dan semester. Semester berjalan ditentukan otomatis dari tanggal dan tampil di header admin
+- [x] Jurusan, kelas, dan wali kelas per tahun ajaran, termasuk tambah beberapa kelas sekaligus
+- [x] Mata pelajaran dipilih dari daftar, tanpa nama kembar
+- [x] Riwayat kelas siswa: pindah kelas, pindah sekolah/keluar/lulus, dan NISN. Rekap lama tidak berubah saat siswa pindah atau naik kelas
+- [x] Kenaikan kelas dan kelulusan per kelas, dengan pratinjau dan bisa dibatalkan sebelum tahun ajaran baru dimulai
+- [x] Jadwal per semester: salin dari semester lain dengan pratinjau, dan jadwal yang sudah dipakai dinonaktifkan, bukan dihapus
+- [x] Kalender sekolah: kelas yang terdampak dicentang dari daftar per tingkat
+- [x] Kartu "Persiapan tahun ajaran" di dashboard admin
+- [x] Teks isian minimal 16px dan tombol minimal 44px di halaman HP, agar nyaman untuk semua umur
+
 ## Tech Stack
 
 | Lapisan | Teknologi |
@@ -121,6 +133,15 @@ npx prisma migrate dev   # menjalankan migrasi yang sudah ada di prisma/migratio
 npx prisma db seed       # mengisi data contoh untuk development
 ```
 
+**Sudah punya database dari sebelum iterasi 4?** Migrasi `iterasi_4_data_master` mengganti kolom teks kelas dan mapel dengan tabel baru tanpa memindahkan data lama, jadi hanya bisa dijalankan di database kosong. Kosongkan database development lalu isi ulang seed (semua data dev hilang):
+
+```bash
+npx prisma migrate reset   # menghapus semua data, lalu menjalankan semua migrasi
+npx prisma db seed
+```
+
+Seed membuat tahun ajaran yang memuat tanggal hari ini (1 Juli sampai 30 Juni), lengkap dengan jurusan, kelas, mapel, dan jadwal contoh di semester berjalan.
+
 Akun hasil seed (password semua akun: `password123`, **hanya untuk development**):
 
 | Peran | Username |
@@ -167,10 +188,11 @@ Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi
 | `npm run build` | Build untuk production |
 | `npm run start` | Menjalankan hasil build |
 | `npm run lint` | Mengecek kode dengan ESLint |
-| `npm test` | Menjalankan unit test (Haversine, status Terlambat, jendela absen selesai, zona waktu, rekap/alpa, kalender) |
+| `npm test` | Menjalankan unit test (Haversine, status Terlambat, jendela absen selesai, zona waktu, rekap/alpa, kalender, riwayat kelas, kenaikan kelas, salin jadwal) |
 | `npm run db:backup` | Membuat backup database ke folder `backups/` (lihat bagian Backup) |
 | `npm run test:e2e` | Menjalankan pengujian end-to-end (lihat bagian Pengujian) |
 | `npx prisma migrate dev` | Membuat dan menjalankan migrasi database |
+| `npx prisma migrate reset` | Mengosongkan database development lalu menjalankan ulang semua migrasi (data hilang) |
 | `npx prisma db seed` | Mengisi data contoh untuk development |
 | `npx prisma studio` | Membuka antarmuka untuk melihat isi database |
 | `docker compose up -d` | Menjalankan PostgreSQL |
@@ -185,7 +207,7 @@ Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi
 npm test
 ```
 
-Menguji fungsi murni tanpa database: rumus Haversine dan validasi lokasi, penentuan Hadir/Terlambat, jendela waktu membuka sesi, konversi zona waktu, perhitungan rekap (alpa, dispensasi, absen manual, siswa perlu perhatian), dan validasi kalender sekolah. Memakai test runner bawaan Node.js (`node:test`). File tes berada di samping kodenya dengan akhiran `.test.ts`.
+Menguji fungsi murni tanpa database: rumus Haversine dan validasi lokasi, penentuan Hadir/Terlambat, jendela waktu membuka sesi, konversi zona waktu, perhitungan rekap (alpa, dispensasi, absen manual, siswa perlu perhatian, siswa yang pindah kelas), validasi kalender sekolah, riwayat kelas (pindah kelas dan keluar), usulan kenaikan kelas, serta rencana salin jadwal dan pengecekan bentrok. Memakai test runner bawaan Node.js (`node:test`). File tes berada di samping kodenya dengan akhiran `.test.ts`.
 
 ### Pengujian end-to-end (E2E) otomatis
 
@@ -210,7 +232,7 @@ Yang terjadi saat tes dijalankan:
 - Database terpisah `absensi_e2e` dibuat ulang dari nol (migrasi + seed). **Database development `absensi` tidak tersentuh.**
 - Aplikasi di-build lalu dijalankan di port `3200`, jadi `npm run dev` di port 3000 boleh tetap menyala.
 - Tes berjalan di layar desktop, dan `e2e/mobile.spec.ts` di layar HP (Pixel 7).
-- Tes absensi membuat kelas uji `XII E2E` dengan jadwal yang sedang berlangsung dan memalsukan posisi GPS browser. Karena bergantung pada jam, tes absensi dilewati otomatis antara pukul 22:50 dan 00:20 WIB.
+- Tes membuat kelas uji sendiri (misalnya `XII E2E`) di tahun ajaran seed, lengkap dengan siswa dan riwayat kelasnya. Tes absensi memakai jadwal yang sedang berlangsung dan memalsukan posisi GPS browser. Tes iterasi 4 (`e2e/19-iterasi-4-data-master.spec.ts`) juga membuat tahun ajaran berikutnya untuk menguji kenaikan kelas. Karena bergantung pada jam, tes absensi dilewati otomatis antara pukul 22:50 dan 00:20 WIB.
 - Jika ada yang gagal, screenshot dan rekaman langkah tersimpan di `test-results/`. Buka dengan `npm run test:e2e:report`.
 
 Jalankan `npm run test:e2e` sebelum membuat Pull Request. Saat menambah fitur baru, tambahkan juga tesnya di folder `e2e/`.
@@ -288,6 +310,8 @@ absensi-smk/
 - **Password awal** siswa hasil impor CSV adalah NIS-nya. Sampai password diganti, siswa hanya bisa membuka halaman ganti password. Setiap pengguna bisa mengganti password sendiri di `/akun`.
 - **Sesi login** memakai JWT tanpa tabel sesi, sehingga mengganti password tidak mengeluarkan perangkat lain yang sudah login. Perangkat itu tetap masuk sampai tokennya habis (paling lama 8 jam). Untuk mengeluarkan seseorang segera, Admin TU menonaktifkan akunnya.
 - Pada **hari libur** di kalender sekolah, sesi pelajaran untuk kelas yang terdampak tidak bisa dibuka. **Sesi kegiatan** dibuka guru penanggung jawab dan dicatat terpisah dari rekap pelajaran.
+- **Tahun ajaran dan semester berjalan** ditentukan dari tanggal hari ini, tanpa tombol "aktifkan". Jadwal disusun per semester, dan sesi pelajaran hanya bisa dibuka untuk jadwal aktif pada tanggal di dalam semesternya. Satu jadwal hanya punya satu sesi per hari.
+- **Kelas siswa** dibaca dari riwayat kelas pada tanggal sesi. Siswa yang pindah kelas di tengah semester tetap tercatat di kelas lamanya untuk tanggal sebelum pindah, sehingga rekap lama tidak berubah. Siswa yang pindah sekolah, keluar, atau lulus tidak lagi dihitung setelah hari terakhirnya, dan riwayat kehadirannya tetap tersimpan.
 
 ## Metode dan Rencana Pengembangan
 
@@ -315,7 +339,7 @@ Metode pengembangan: **Agile Scrum** (3 sprint, tiap sprint 2 pertemuan).
 
 **Kamera atau lokasi tidak muncul di HP.** Akses harus lewat HTTPS atau `localhost`, dan izin kamera/lokasi di browser harus diizinkan.
 
-**Error setelah menarik perubahan masukan dosen** (misalnya kolom `method` atau tabel `homerooms` tidak ada). Jalankan `npx prisma migrate dev` lalu `npx prisma db seed` untuk menerapkan migrasi `masukan_dosen` dan menambah akun `bk1` serta wali kelas contoh.
+**Migrasi `iterasi_4_data_master` gagal dengan pesan "butuh database kosong"**, atau muncul error kolom `class_name` tidak ada setelah menarik perubahan iterasi 4. Jalankan `npx prisma migrate reset` lalu `npx prisma db seed` (lihat langkah 5). Data development lama ikut terhapus.
 
 **Error setelah mengubah `schema.prisma`.** Buat migrasi dengan `npx prisma migrate dev --name <nama-perubahan>`, lalu jalankan `npx prisma generate`.
 

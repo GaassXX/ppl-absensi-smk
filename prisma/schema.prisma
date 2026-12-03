@@ -37,16 +37,9 @@ enum AttendanceMethod {
   MANUAL
 }
 
-enum MonitoringStatus {
-  TERPANTAU
-  KELUAR_AREA
-  TIDAK_TERPANTAU
-}
-
 enum EventType {
   CHECK_IN
   CHECK_OUT
-  HEARTBEAT
 }
 
 enum LeaveType {
@@ -74,6 +67,26 @@ enum CounselingStatus {
   SELESAI
 }
 
+/// Status siswa di sekolah. Berbeda dari users.is_active, yang hanya mengatur boleh tidaknya login.
+enum StudentStatus {
+  AKTIF
+  LULUS
+  /// Pindah ke sekolah lain.
+  PINDAH
+  /// Keluar atau dikeluarkan.
+  KELUAR
+}
+
+enum Gender {
+  L
+  P
+}
+
+enum SubjectGroup {
+  UMUM
+  KEJURUAN
+}
+
 // ---------- Akun dan profil ----------
 
 model User {
@@ -91,7 +104,8 @@ model User {
   student        Student?
   parent         Parent?
   counselor      Counselor?
-  reviewedLeaves LeaveRequest[]
+  createdLeaves  LeaveRequest[] @relation("LeaveCreatedBy")
+  reviewedLeaves LeaveRequest[] @relation("LeaveReviewedBy")
   auditLogs      AuditLog[]
 
   @@map("users")
@@ -113,11 +127,12 @@ model Teacher {
   nip    String @unique @db.VarChar(30)
   name   String @db.VarChar(100)
 
-  user      User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  schedules Schedule[]
-  sessions  AttendanceSession[]
-  homerooms Homeroom[]
-  events    SchoolEvent[]
+  user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  schedules       Schedule[]
+  sessions        AttendanceSession[]
+  /// Kelas yang diwalikan guru ini (semua tahun ajaran).
+  homeroomClasses SchoolClass[]
+  events          SchoolEvent[]
 
   @@map("teachers")
 }
@@ -147,53 +162,159 @@ model Parent {
 }
 
 model Student {
-  id        Int    @id @default(autoincrement())
-  userId    Int    @unique @map("user_id")
-  parentId  Int?   @map("parent_id")
-  nis       String @unique @db.VarChar(30)
-  name      String @db.VarChar(100)
-  className String @map("class_name") @db.VarChar(30)
+  id        Int           @id @default(autoincrement())
+  userId    Int           @unique @map("user_id")
+  parentId  Int?          @map("parent_id")
+  /// Nomor induk lokal sekolah, sekaligus username login.
+  nis       String        @unique @db.VarChar(30)
+  /// Nomor Induk Siswa Nasional (10 digit). Boleh kosong sampai diisi TU.
+  nisn      String?       @unique @db.VarChar(10)
+  name      String        @db.VarChar(100)
+  gender    Gender?
+  /// Tahun masuk (angkatan), misalnya 2026.
+  entryYear Int?          @map("entry_year") @db.SmallInt
+  status    StudentStatus @default(AKTIF)
 
-  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  parent          Parent?          @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parent          Parent?           @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  /// Riwayat kelas. Kelas siswa pada suatu tanggal = riwayat yang rentangnya memuat tanggal itu.
+  enrollments     ClassEnrollment[]
   attendances     Attendance[]
   leaveRequests   LeaveRequest[]
   counselingNotes CounselingNote[]
 
-  @@index([className])
   @@map("students")
 }
 
-/// Wali kelas. Kelas masih berupa teks (`class_name`), sama dengan students/schedules.
-model Homeroom {
-  id        Int    @id @default(autoincrement())
-  className String @unique @map("class_name") @db.VarChar(30)
-  teacherId Int    @map("teacher_id")
+// ---------- Data master sekolah ----------
 
-  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+/// Tahun ajaran, misalnya 2026/2027. Tahun ajaran berjalan ditentukan dari tanggal (D-09).
+model AcademicYear {
+  id        Int      @id @default(autoincrement())
+  /// "2026/2027"
+  name      String   @unique @db.VarChar(9)
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
 
-  @@index([teacherId])
-  @@map("homerooms")
+  semesters Semester[]
+  classes   SchoolClass[]
+
+  @@map("academic_years")
+}
+
+/// Semester di dalam tahun ajaran. Semester berjalan ditentukan dari tanggal (D-09).
+model Semester {
+  id             Int      @id @default(autoincrement())
+  academicYearId Int      @map("academic_year_id")
+  /// 1 = Ganjil, 2 = Genap
+  number         Int      @db.SmallInt
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  schedules    Schedule[]
+
+  @@unique([academicYearId, number])
+  @@index([startDate])
+  @@map("semesters")
+}
+
+/// Jurusan (kompetensi/konsentrasi keahlian), misalnya RPL.
+model Major {
+  id   Int    @id @default(autoincrement())
+  code String @unique @db.VarChar(10)
+  name String @db.VarChar(100)
+
+  classes SchoolClass[]
+
+  @@map("majors")
+}
+
+/// Kelas (rombongan belajar) dalam satu tahun ajaran, misalnya "XI RPL 1" tahun 2026/2027.
+/// Nama model bukan `Class` karena `class` adalah kata kunci JavaScript.
+model SchoolClass {
+  id                Int    @id @default(autoincrement())
+  academicYearId    Int    @map("academic_year_id")
+  /// Tingkat: 10, 11, 12 (13 untuk SMK 4 tahun).
+  grade             Int    @db.SmallInt
+  majorId           Int    @map("major_id")
+  /// Nomor rombel: 1 untuk "XI RPL 1". Dipakai untuk mengusulkan kelas tujuan saat kenaikan kelas.
+  section           Int    @db.SmallInt
+  name              String @db.VarChar(30)
+  homeroomTeacherId Int?   @map("homeroom_teacher_id")
+
+  academicYear    AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  major           Major              @relation(fields: [majorId], references: [id], onDelete: Restrict)
+  homeroomTeacher Teacher?           @relation(fields: [homeroomTeacherId], references: [id], onDelete: SetNull)
+  enrollments     ClassEnrollment[]
+  schedules       Schedule[]
+  events          SchoolEventClass[]
+
+  @@unique([academicYearId, name])
+  @@index([homeroomTeacherId])
+  @@map("classes")
+}
+
+/// Riwayat kelas siswa. Rentang tanggal satu siswa tidak boleh tumpang tindih (EXCLUDE di migrasi).
+model ClassEnrollment {
+  id        Int       @id @default(autoincrement())
+  studentId Int       @map("student_id")
+  classId   Int       @map("class_id")
+  /// Hari pertama di kelas ini.
+  joinedAt  DateTime  @map("joined_at") @db.Date
+  /// Hari terakhir di kelas ini (inklusif). Kosong = masih di kelas ini.
+  leftAt    DateTime? @map("left_at") @db.Date
+
+  student Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  class   SchoolClass @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, joinedAt])
+  @@index([classId, joinedAt])
+  @@map("class_enrollments")
+}
+
+/// Mata pelajaran. Nama unik tanpa membedakan huruf besar (`name_key`).
+model Subject {
+  id       Int          @id @default(autoincrement())
+  name     String       @db.VarChar(100)
+  /// Nama yang dinormalkan (huruf kecil, spasi tunggal) untuk mencegah duplikat seperti "Basis data" vs "Basis Data".
+  nameKey  String       @unique @map("name_key") @db.VarChar(100)
+  code     String?      @db.VarChar(20)
+  group    SubjectGroup @default(UMUM)
+  isActive Boolean      @default(true) @map("is_active")
+
+  schedules Schedule[]
+
+  @@map("subjects")
 }
 
 // ---------- Jadwal dan lokasi ----------
 
+/// Jadwal pelajaran per semester (D-07). Kelas dan mapel dikunci setelah jadwal dipakai sesi.
 model Schedule {
-  id        Int      @id @default(autoincrement())
-  teacherId Int      @map("teacher_id")
-  className String   @map("class_name") @db.VarChar(30)
-  subject   String   @db.VarChar(100)
+  id         Int      @id @default(autoincrement())
+  semesterId Int      @map("semester_id")
+  classId    Int      @map("class_id")
+  subjectId  Int      @map("subject_id")
+  teacherId  Int      @map("teacher_id")
   /// 1 = Senin ... 7 = Minggu
-  day       Int      @db.SmallInt
+  day        Int      @db.SmallInt
   /// Waktu lokal sekolah (APP_TIMEZONE)
-  startTime DateTime @map("start_time") @db.Time(0)
-  endTime   DateTime @map("end_time") @db.Time(0)
+  startTime  DateTime @map("start_time") @db.Time(0)
+  endTime    DateTime @map("end_time") @db.Time(0)
+  /// Jadwal nonaktif tidak tampil di beranda guru dan tidak bisa dibuka sesinya. Sesi lamanya tetap ada.
+  isActive   Boolean  @default(true) @map("is_active")
 
+  semester Semester            @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  class    SchoolClass         @relation(fields: [classId], references: [id], onDelete: Restrict)
+  subject  Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   teacher  Teacher             @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   sessions AttendanceSession[]
 
+  @@index([semesterId, day])
   @@index([teacherId, day])
-  @@index([className, day])
+  @@index([classId, day])
   @@map("schedules")
 }
 
@@ -210,29 +331,41 @@ model SchoolLocation {
 
 /// Kalender sekolah: hari libur dan kegiatan.
 model SchoolEvent {
-  id         Int             @id @default(autoincrement())
-  name       String          @db.VarChar(100)
-  type       SchoolEventType
-  dateFrom   DateTime        @map("date_from") @db.Date
-  dateTo     DateTime        @map("date_to") @db.Date
-  /// Kelas yang terdampak. Kosong = semua kelas.
-  classNames String[]        @default([]) @map("class_names")
+  id        Int             @id @default(autoincrement())
+  name      String          @db.VarChar(100)
+  type      SchoolEventType
+  dateFrom  DateTime        @map("date_from") @db.Date
+  dateTo    DateTime        @map("date_to") @db.Date
   /// Guru penanggung jawab sesi kegiatan. Kosong = kegiatan tanpa absensi.
-  teacherId  Int?            @map("teacher_id")
+  teacherId Int?            @map("teacher_id")
   /// Jam kegiatan (waktu lokal sekolah), wajib jika ada penanggung jawab.
-  startTime  DateTime?       @map("start_time") @db.Time(0)
-  endTime    DateTime?       @map("end_time") @db.Time(0)
+  startTime DateTime?       @map("start_time") @db.Time(0)
+  endTime   DateTime?       @map("end_time") @db.Time(0)
   /// Lokasi kegiatan di luar sekolah (opsional). Kosong = lokasi sekolah yang aktif.
-  latitude   Decimal?        @db.Decimal(10, 7)
-  longitude  Decimal?        @db.Decimal(10, 7)
-  radiusM    Int?            @map("radius_m")
-  createdAt  DateTime        @default(now()) @map("created_at")
+  latitude  Decimal?        @db.Decimal(10, 7)
+  longitude Decimal?        @db.Decimal(10, 7)
+  radiusM   Int?            @map("radius_m")
+  createdAt DateTime        @default(now()) @map("created_at")
 
   teacher  Teacher?            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  /// Kelas yang terdampak. Kosong = semua kelas di tahun ajaran tanggal kegiatan.
+  classes  SchoolEventClass[]
   sessions AttendanceSession[]
 
   @@index([dateFrom, dateTo])
   @@map("school_events")
+}
+
+model SchoolEventClass {
+  eventId Int @map("event_id")
+  classId Int @map("class_id")
+
+  event SchoolEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  class SchoolClass @relation(fields: [classId], references: [id], onDelete: Restrict)
+
+  @@id([eventId, classId])
+  @@index([classId])
+  @@map("school_event_classes")
 }
 
 /// Pengaturan yang diubah Admin TU dari aplikasi (misalnya batas "siswa perlu perhatian").
@@ -248,37 +381,39 @@ model AppSetting {
 
 /// Sesi pelajaran (schedule_id) atau sesi kegiatan (event_id). Tepat satu yang terisi (CHECK di migrasi).
 model AttendanceSession {
-  id         Int           @id @default(autoincrement())
-  teacherId  Int           @map("teacher_id")
-  scheduleId Int?          @map("schedule_id")
-  eventId    Int?          @map("event_id")
-  qrToken    String        @unique @map("qr_token") @db.VarChar(100)
-  openedAt   DateTime      @default(now()) @map("opened_at")
-  expiresAt  DateTime      @map("expires_at")
-  status     SessionStatus @default(ACTIVE)
+  id          Int           @id @default(autoincrement())
+  teacherId   Int           @map("teacher_id")
+  scheduleId  Int?          @map("schedule_id")
+  eventId     Int?          @map("event_id")
+  qrToken     String        @unique @map("qr_token") @db.VarChar(100)
+  /// Tanggal lokal sekolah saat sesi dibuka. Satu sesi per jadwal/kegiatan per tanggal.
+  sessionDate DateTime      @map("session_date") @db.Date
+  openedAt    DateTime      @default(now()) @map("opened_at")
+  expiresAt   DateTime      @map("expires_at")
+  status      SessionStatus @default(ACTIVE)
 
   teacher     Teacher      @relation(fields: [teacherId], references: [id], onDelete: Restrict)
   schedule    Schedule?    @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
   event       SchoolEvent? @relation(fields: [eventId], references: [id], onDelete: Restrict)
   attendances Attendance[]
 
+  @@unique([scheduleId, sessionDate])
+  @@unique([eventId, sessionDate])
   @@index([status, expiresAt])
-  @@index([scheduleId, openedAt])
-  @@index([eventId, openedAt])
+  @@index([sessionDate])
   @@map("attendance_sessions")
 }
 
 model Attendance {
-  id               Int              @id @default(autoincrement())
-  sessionId        Int              @map("session_id")
-  studentId        Int              @map("student_id")
-  checkInAt        DateTime?        @map("check_in_at")
-  checkOutAt       DateTime?        @map("check_out_at")
-  status           AttendanceStatus
-  monitoringStatus MonitoringStatus @default(TERPANTAU) @map("monitoring_status")
-  method           AttendanceMethod @default(QR)
+  id           Int              @id @default(autoincrement())
+  sessionId    Int              @map("session_id")
+  studentId    Int              @map("student_id")
+  checkInAt    DateTime?        @map("check_in_at")
+  checkOutAt   DateTime?        @map("check_out_at")
+  status       AttendanceStatus
+  method       AttendanceMethod @default(QR)
   /// Alasan absen manual (wajib jika method = MANUAL).
-  manualReason     String?          @map("manual_reason") @db.VarChar(200)
+  manualReason String?          @map("manual_reason") @db.VarChar(200)
 
   session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   student Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
@@ -316,12 +451,16 @@ model LeaveRequest {
   dateTo     DateTime    @map("date_to") @db.Date
   reason     String
   status     LeaveStatus @default(PENDING)
+  /// Pembuat pengajuan: siswa (izin/sakit) atau guru/Admin TU (dispensasi).
+  createdBy  Int         @map("created_by")
+  /// Yang menyetujui/menolak. Untuk dispensasi sama dengan pembuatnya.
   reviewedBy Int?        @map("reviewed_by")
   reviewedAt DateTime?   @map("reviewed_at")
   createdAt  DateTime    @default(now()) @map("created_at")
 
   student  Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  reviewer User?   @relation(fields: [reviewedBy], references: [id], onDelete: SetNull)
+  creator  User    @relation("LeaveCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  reviewer User?   @relation("LeaveReviewedBy", fields: [reviewedBy], references: [id], onDelete: SetNull)
 
   @@index([studentId, dateFrom])
   @@map("leave_requests")

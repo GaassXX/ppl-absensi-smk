@@ -66,12 +66,12 @@ export function RosterView({
         </p>
       )}
       {open && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Absen selesai dibuka pukul {formatTime(checkoutOpensAt, tz)}. Daftar diperbarui otomatis setiap 10 detik.
         </p>
       )}
       {manual && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           QR Code, kamera, atau GPS siswa bermasalah? Gunakan <strong>Absen manual</strong> pada baris siswa (hanya hari ini). Setiap
           absen manual dicatat beserta alasannya dan ditandai &quot;Manual&quot; di laporan.
         </p>
@@ -99,7 +99,7 @@ export function RosterView({
               <TableRow key={r.studentId}>
                 <TableCell>
                   <span className="font-semibold">{r.name}</span>
-                  <span className="block font-mono text-xs text-muted-foreground">
+                  <span className="block font-mono text-sm text-muted-foreground">
                     {r.nis}
                     {showClass && ` · ${r.className}`}
                   </span>
@@ -110,7 +110,7 @@ export function RosterView({
                     {r.manual && <Badge variant="outline">Manual</Badge>}
                     {r.checkoutMissing && <Badge variant="destructive">Tidak absen selesai</Badge>}
                   </div>
-                  {r.manualReason && <p className="mt-1 max-w-56 text-xs whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>}
+                  {r.manualReason && <p className="mt-1 max-w-56 text-sm whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>}
                 </TableCell>
                 <TableCell className="tabular-nums">{r.checkInAt ? formatTime(r.checkInAt, tz) : "-"}</TableCell>
                 <TableCell className="tabular-nums">{r.checkOutAt ? formatTime(r.checkOutAt, tz) : "-"}</TableCell>

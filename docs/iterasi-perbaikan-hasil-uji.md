@@ -1,6 +1,6 @@
 # Iterasi Perbaikan Hasil Uji
 
-> **Status:** iterasi 1 (PU-01 sampai PU-06) di-merge lewat PR #12 dan iterasi 2 (PU-07 sampai PU-11) lewat PR #13. Uji ulang dan PU-18 masih berjalan. **Iterasi 3 sedang dikerjakan** di branch `feat/iterasi-3-hasil-uji` (PU-12 sampai PU-15 dalam satu branch, D-01 dan D-02 sudah diputuskan, ada migrasi). Iterasi 4 masih backlog. Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
+> **Status:** iterasi 1 (PU-01 sampai PU-06) di-merge lewat PR #12 dan iterasi 2 (PU-07 sampai PU-11) lewat PR #13. Uji ulang dan PU-18 masih berjalan. **Iterasi 3 sedang dikerjakan** di branch `feat/iterasi-3-hasil-uji` (PU-12 sampai PU-15 dalam satu branch, D-01 dan D-02 sudah diputuskan, ada migrasi). Iterasi 4 diperluas menjadi rencana tersendiri di `docs/rencana-iterasi-4.md` (branch `feat/iterasi-4-data-master`). Dibuat 3 Desember 2026 dari hasil uji `docs/testing/panduan-uji-semua-fitur.md`. PIC diisi saat Sprint Planning.
 
 Dokumen ini berisi tiket perbaikan dari hasil uji tim. Sumbernya ada lima:
 
@@ -42,8 +42,8 @@ Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 m
 | PU-13 | Input jam jadwal yang lebih mudah | UX | S | 3 | | | [~] |
 | PU-14 | Impor siswa lebih mudah (per kelas, template, password awal) | Fitur | S | 3 | D-02, PU-12 | | [~] |
 | PU-15 | Aturan pembuat dispensasi | UX | S | 3 | D-01 | | [~] |
-| PU-16 | Lampiran foto surat untuk izin/sakit | Fitur | C | 4 | D-05 | | [ ] |
-| PU-17 | Kelola data kelas | Fitur | C | 4 | D-03 | | [ ] |
+| PU-16 | Lampiran foto surat untuk izin/sakit (lanjut di I4-16) | Fitur | C | 4 | D-05 | | [ ] |
+| PU-17 | Kelola data kelas (lanjut di I4-03) | Fitur | C | 4 | D-03 | | [ ] |
 | PU-18 | Jalankan butir uji yang belum diuji | Uji | M | 1 | | | [ ] |
 
 ## 3. Iterasi
@@ -53,7 +53,7 @@ Hasil singkat: sebagian besar butir uji lolos. Ditemukan 2 bug login/logout, 5 m
 | 1 | PU-01 sampai PU-06, PU-18 | Bug login/logout beres, penjelasan di layar tidak membingungkan, semua bagian panduan sudah diuji |
 | 2 | PU-07 sampai PU-11 | Angka izin sama di semua halaman (bagian 8 panduan uji lulus) |
 | 3 | PU-12 sampai PU-15 | Saran penguji yang ukurannya sedang |
-| 4 | PU-16, PU-17 | Perubahan besar dengan migrasi. Masuk sprint terpisah |
+| 4 | PU-16, PU-17, diperluas menjadi I4-01 sampai I4-21 | Perubahan besar dengan migrasi. Rencananya di `docs/rencana-iterasi-4.md` |
 
 Keputusan D-01 sampai D-05 (bagian 5) sebaiknya dibahas di awal iterasi 1. Dengan begitu, iterasi 2 sampai 4 tidak tertahan.
 
@@ -291,6 +291,8 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 
 ### Iterasi 4: Perubahan Besar
 
+> Iterasi 4 diperluas dengan usulan dari `docs/analisis-database.md` dan `docs/analisis-perbedaan-sistem.md`. Rencana lengkap, tiket I4-xx, dan keputusan D-06 sampai D-10 ada di `docs/rencana-iterasi-4.md`. PU-16 dilanjutkan di I4-16, PU-17 di I4-03. Rincian di bawah dibiarkan sebagai catatan asal.
+
 #### PU-16 Lampiran foto surat untuk izin/sakit (Fitur, C)
 
 - **Sumber:** `Hasil Testing Guru.txt` bagian Kendala. Sudah tercatat sebagai PS-05 di `docs/analisis-perbedaan-sistem.md` dan DB-16 di `docs/analisis-database.md`.
@@ -313,7 +315,7 @@ Logika hitung laporan ada di `src/lib/attendance/report.ts` dan `src/lib/attenda
 |---|---|---|---|---|
 | D-01 | Siapa yang boleh membuat dispensasi? | (a) Semua guru, seperti sekarang. (b) Hanya wali kelas untuk kelasnya, ditambah Admin TU. (c) Semua guru, tetapi perlu disetujui wali kelas | **Disepakati 3 Desember 2026: (a)**, ditambah daftar dispensasi untuk wali kelas dan nama pembuat yang jelas. Guru pembina lomba/OSIS biasanya bukan wali kelas siswanya | PU-15 |
 | D-02 | Password awal siswa hasil impor | (a) Diisi admin seperti sekarang. (b) Sama dengan NIS, wajib diganti saat login pertama. (c) Dibuat acak, lalu admin mengunduh daftarnya | **Disepakati 3 Desember 2026: (b)**. Paling mudah untuk admin, dan risikonya ditutup dengan wajib ganti. Perlu PU-12 lebih dulu | PU-14 |
-| D-03 | Model data kelas | (a) Versi ringan: tabel `classes` sebagai daftar pilihan, sementara kolom teks tetap. (b) Versi lengkap: refaktor ke relasi `class_id` di semua tabel | **(a)** dulu, karena bisa selesai dalam satu iterasi. (b) dikerjakan bersama tahun ajaran (DB-07) jika jadi | PU-17 |
+| D-03 | Model data kelas | (a) Versi ringan: tabel `classes` sebagai daftar pilihan, sementara kolom teks tetap. (b) Versi lengkap: refaktor ke relasi `class_id` di semua tabel | **Disepakati 3 Desember 2026: (b)**. Database dev boleh direset, jadi versi lengkap dikerjakan sekalian bersama tahun ajaran (DB-07). Lihat `docs/rencana-iterasi-4.md` | PU-17 |
 | D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi, seperti sekarang. (b) Per hari, seperti di rapor. (c) Keduanya, dengan kolom terpisah | **Disepakati 3 Desember 2026: (c)**. Kehadiran % tetap per sesi, dan rekap untuk rapor per hari (PS-01) | PU-09, PU-10, PU-11 |
 | D-05 | Tempat menyimpan file lampiran | (a) Folder di server (volume Docker). (b) Object storage (S3/R2) | Bergantung pada hosting di `docs/planning.md` bagian 9. Jika hosting tidak punya disk permanen, pilih (b) | PU-16 |
 

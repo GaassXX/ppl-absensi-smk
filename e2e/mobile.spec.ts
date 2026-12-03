@@ -34,7 +34,7 @@ for (const { username, path, name } of [
 test("form tambah siswa bisa dipakai di HP", async ({ page }) => {
   await login(page, "admin", undefined, "/admin");
   await page.goto("/admin/siswa/baru");
-  await expect(page.getByLabel("NIS")).toBeVisible();
+  await expect(page.getByLabel("NIS", { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
 

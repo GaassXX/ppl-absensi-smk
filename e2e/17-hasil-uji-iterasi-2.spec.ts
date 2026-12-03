@@ -12,8 +12,23 @@
 //   Rekap 1  sakit 5-14 Okt disetujui              -> per sesi Sakit 1; per hari 5, 7, 14 = 3 hari sakit
 //   Rekap 2  hadir 5 Okt, izin 5-7 Okt disetujui   -> per sesi Hadir 1; per hari hanya 7 Okt = 1 hari izin
 //   Rekap 3  izin 5 Okt masih menunggu             -> per sesi Menunggu 1, Alpa 0
+import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { db, jakartaNow, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
+import {
+  clearClassData,
+  db,
+  ensureClass,
+  ensureStudent,
+  insertLeave,
+  insertSchedule,
+  insertSession,
+  jakartaNow,
+  login,
+  loginAdmin,
+  logout,
+  setHomeroom,
+  tooCloseToMidnight,
+} from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -22,49 +37,31 @@ const TODAY_NIS = ["9960001", "9960002", "9960003", "9960004"];
 const DAY_CLASS = "XII REKAP HARI";
 const DAY_NIS = ["9961001", "9961002", "9961003"];
 const OCTOBER = "dari=2026-10-01&sampai=2026-10-31";
+/** Tanggal acuan skenario per hari: kelasnya ada di tahun ajaran yang memuat tanggal ini. */
+const OCT_5 = "2026-10-05";
 
 let todaySessionId = 0;
 let homeroomTeacherName = "";
 
-async function resetClass(className: string) {
-  await db("DELETE FROM attendance WHERE student_id IN (SELECT id FROM students WHERE class_name = $1)", [className]);
-  await db("DELETE FROM leave_requests WHERE student_id IN (SELECT id FROM students WHERE class_name = $1)", [className]);
-  await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_name = $1)", [className]);
-  await db("DELETE FROM schedules WHERE class_name = $1", [className]);
-  await db("DELETE FROM homerooms WHERE class_name = $1", [className]);
-  await db("DELETE FROM school_events WHERE $1 = ANY(class_names)", [className]);
+const newToken = () => randomBytes(32).toString("base64url");
+
+/** Kelas uji yang dikosongkan dari data tes sebelumnya; wali kelasnya guru1. */
+async function resetClass(className: string, date?: string) {
+  const classId = await ensureClass(className, { date });
+  await clearClassData(classId);
+  await setHomeroom(classId, "guru1");
+  return classId;
 }
 
-async function addStudents(className: string, nisList: string[], namePrefix: string) {
-  for (const [i, nis] of nisList.entries()) {
-    await db(
-      `INSERT INTO users (username, password_hash, role) SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin'
-       ON CONFLICT (username) DO NOTHING`,
-      [nis],
-    );
-    await db(
-      `INSERT INTO students (user_id, nis, name, class_name) SELECT id, $1::text, $2::text, $3::text FROM users WHERE username = $1::text
-       ON CONFLICT (nis) DO NOTHING`,
-      [nis, `${namePrefix} ${i + 1}`, className],
-    );
-  }
-  return (await db<{ id: number }>("SELECT id FROM students WHERE nis = ANY($1::text[]) ORDER BY nis", [nisList])).map((r) => r.id);
+async function addStudents(classId: number, nisList: string[], namePrefix: string) {
+  const ids: number[] = [];
+  for (const [i, nis] of nisList.entries()) ids.push(await ensureStudent(nis, `${namePrefix} ${i + 1}`, classId));
+  return ids;
 }
 
-async function addSchedule(className: string, subject: string, day: number) {
-  const [row] = await db<{ id: number; teacher_id: number }>(
-    `INSERT INTO schedules (teacher_id, class_name, subject, day, start_time, end_time)
-     SELECT t.id, $1, $2, $3, '00:01', '23:58' FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru2'
-     RETURNING id, teacher_id`,
-    [className, subject, day],
-  );
-  return row;
-}
-
-const setHomeroom = (className: string) =>
-  db("INSERT INTO homerooms (class_name, teacher_id) SELECT $1, t.id FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru1'", [
-    className,
-  ]);
+/** Jadwal guru2 sepanjang hari pada hari `day` (1 = Senin). */
+const addSchedule = (classId: number, subject: string, day: number, date?: string) =>
+  insertSchedule({ classId, subject, day, start: "00:01", end: "23:58", teacher: "guru2", date });
 
 /** Isi sel angka satu baris rekap (tanpa NIS dan Nama). */
 async function reportCells(page: Page, name: string) {
@@ -77,32 +74,26 @@ test.describe("skenario hari ini", () => {
   test.skip(tooCloseToMidnight(), "Tes ini memakai tanggal hari ini; jalankan di luar 22:50-00:20 WIB.");
 
   test.beforeAll(async () => {
-    await resetClass(TODAY_CLASS);
-    const ids = await addStudents(TODAY_CLASS, TODAY_NIS, "Iterasi");
-    const schedule = await addSchedule(TODAY_CLASS, "Uji Iterasi 2", jakartaNow().weekday);
-    await setHomeroom(TODAY_CLASS);
+    const classId = await resetClass(TODAY_CLASS);
+    const ids = await addStudents(classId, TODAY_NIS, "Iterasi");
+    const scheduleId = await addSchedule(classId, "Uji Iterasi 2", jakartaNow().weekday);
     homeroomTeacherName = (
       await db<{ name: string }>("SELECT t.name FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru1'")
     )[0].name;
 
-    const [session] = await db<{ id: number }>(
-      `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at, status)
-       VALUES ($1, $2, md5(random()::text) || md5(random()::text), now() - interval '15 minutes', now() - interval '1 minute', 'CLOSED')
-       RETURNING id`,
-      [schedule.teacher_id, schedule.id],
-    );
-    todaySessionId = session.id;
+    todaySessionId = await insertSession(scheduleId, {
+      token: newToken(),
+      openedAt: "now() - interval '15 minutes'",
+      expiresAt: "now() - interval '1 minute'",
+      status: "CLOSED",
+    });
     await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, now() - interval '14 minutes', 'HADIR')", [
-      session.id,
+      todaySessionId,
       ids[0],
     ]);
     const today = jakartaNow().date;
-    await db(
-      `INSERT INTO leave_requests (student_id, type, date_from, date_to, reason, status) VALUES
-       ($1, 'SAKIT', $3::date, $3::date, 'Demam tinggi sejak pagi', 'APPROVED'),
-       ($2, 'IZIN', $3::date, $3::date, 'Acara keluarga mendadak', 'PENDING')`,
-      [ids[1], ids[2], today],
-    );
+    await insertLeave(ids[1], { type: "SAKIT", from: today, reason: "Demam tinggi sejak pagi", status: "APPROVED" });
+    await insertLeave(ids[2], { type: "IZIN", from: today, reason: "Acara keluarga mendadak", status: "PENDING" });
   });
 
   test("PU-07 dashboard admin memisahkan izin dari tidak hadir", async ({ page }) => {
@@ -193,33 +184,30 @@ test.describe("PU-11 hitungan per hari untuk rapor (D-04 pilihan c)", () => {
   let ids: number[] = [];
 
   test.beforeAll(async () => {
-    await resetClass(DAY_CLASS);
-    ids = await addStudents(DAY_CLASS, DAY_NIS, "Rekap");
-    const monday = await addSchedule(DAY_CLASS, "Uji Rekap Hari", 1);
-    await addSchedule(DAY_CLASS, "Uji Rekap Hari Rabu", 3);
-    await setHomeroom(DAY_CLASS);
-    await db(
-      `INSERT INTO school_events (name, type, date_from, date_to, class_names) VALUES ('Iterasi2 Libur Kelas', 'LIBUR', '2026-10-12', '2026-10-12', $1)`,
-      [[DAY_CLASS]],
+    const classId = await resetClass(DAY_CLASS, OCT_5);
+    ids = await addStudents(classId, DAY_NIS, "Rekap");
+    const monday = await addSchedule(classId, "Uji Rekap Hari", 1, OCT_5);
+    await addSchedule(classId, "Uji Rekap Hari Rabu", 3, OCT_5);
+    // Libur khusus kelas ini (I4-08: kelas terdampak disimpan di school_event_classes).
+    const [event] = await db<{ id: number }>(
+      "INSERT INTO school_events (name, type, date_from, date_to) VALUES ('Iterasi2 Libur Kelas', 'LIBUR', '2026-10-12', '2026-10-12') RETURNING id",
     );
+    await db("INSERT INTO school_event_classes (event_id, class_id) VALUES ($1, $2)", [event.id, classId]);
 
     // Senin 5 Okt 08:00 WIB.
-    const [session] = await db<{ id: number }>(
-      `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at, status)
-       VALUES ($1, $2, md5(random()::text) || md5(random()::text), '2026-10-05 01:00:00', '2026-10-05 02:00:00', 'CLOSED') RETURNING id`,
-      [monday.teacher_id, monday.id],
-    );
+    const sessionId = await insertSession(monday, {
+      token: newToken(),
+      openedAt: "'2026-10-05 01:00:00'",
+      expiresAt: "'2026-10-05 02:00:00'",
+      status: "CLOSED",
+    });
     await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, '2026-10-05 01:02:00', 'HADIR')", [
-      session.id,
+      sessionId,
       ids[1],
     ]);
-    await db(
-      `INSERT INTO leave_requests (student_id, type, date_from, date_to, reason, status) VALUES
-       ($1, 'SAKIT', '2026-10-05', '2026-10-14', 'Dirawat di rumah sakit', 'APPROVED'),
-       ($2, 'IZIN', '2026-10-05', '2026-10-07', 'Mengantar orang tua berobat', 'APPROVED'),
-       ($3, 'IZIN', '2026-10-05', '2026-10-05', 'Belum diproses wali kelas', 'PENDING')`,
-      [ids[0], ids[1], ids[2]],
-    );
+    await insertLeave(ids[0], { type: "SAKIT", from: "2026-10-05", to: "2026-10-14", reason: "Dirawat di rumah sakit", status: "APPROVED" });
+    await insertLeave(ids[1], { type: "IZIN", from: "2026-10-05", to: "2026-10-07", reason: "Mengantar orang tua berobat", status: "APPROVED" });
+    await insertLeave(ids[2], { type: "IZIN", from: "2026-10-05", reason: "Belum diproses wali kelas", status: "PENDING" });
   });
 
   // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit

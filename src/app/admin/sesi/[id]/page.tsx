@@ -11,7 +11,7 @@ import { formatDate, formatTime, zonedParts } from "@/lib/time";
 import { attendanceStatus, canRecordManual, onTimeDeadline } from "@/lib/attendance/rules";
 import { isSessionOpen, lessonTimes, schoolNow } from "@/lib/attendance/server";
 import { getSessionRoster } from "@/lib/attendance/roster";
-import { classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
+import { SESSION_SOURCE_INCLUDE, classLabel, sessionClasses, sessionHeading, sessionHours } from "@/lib/attendance/source";
 
 /** Admin melihat daftar hadir sesi mana pun (tanpa QR Code) dan bisa mengisi absen manual sebagai cadangan. */
 export default async function AdminSessionPage({ params }: PageProps<"/admin/sesi/[id]">) {
@@ -21,7 +21,7 @@ export default async function AdminSessionPage({ params }: PageProps<"/admin/ses
 
   const session = await prisma.attendanceSession.findUnique({
     where: { id },
-    include: { schedule: true, event: true, teacher: { select: { name: true } } },
+    include: { ...SESSION_SOURCE_INCLUDE, teacher: { select: { name: true } } },
   });
   if (!session) notFound();
 

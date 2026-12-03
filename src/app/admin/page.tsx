@@ -24,16 +24,21 @@ import { prisma } from "@/lib/prisma";
 import { config } from "@/lib/config";
 import { formatDate } from "@/lib/time";
 import { getTodayOverview } from "@/lib/attendance/dashboard";
+import { getCurrentSemester } from "@/lib/queries/academic";
+import { getSetupChecklist } from "@/lib/queries/setup-checklist";
+import { SetupChecklistCard } from "./setup-checklist-card";
 
 export default async function AdminDashboardPage() {
   const user = await requireRole("ADMIN");
-  const [overview, students, teachers, schedules, locations, pendingLeaves] = await Promise.all([
+  const semester = await getCurrentSemester();
+  const [overview, students, teachers, schedules, locations, pendingLeaves, checklist] = await Promise.all([
     getTodayOverview(),
-    prisma.student.count({ where: { user: { isActive: true } } }),
+    prisma.student.count({ where: { status: "AKTIF" } }),
     prisma.teacher.count({ where: { user: { isActive: true } } }),
-    prisma.schedule.count(),
+    semester ? prisma.schedule.count({ where: { semesterId: semester.id, isActive: true } }) : 0,
     prisma.schoolLocation.count({ where: { isActive: true } }),
     prisma.leaveRequest.count({ where: { status: "PENDING" } }),
+    getSetupChecklist(),
   ]);
   const t = overview.totals;
   const hrefFor = (id: number) => `/admin/sesi/${id}`;
@@ -41,7 +46,7 @@ export default async function AdminDashboardPage() {
   const masterData = [
     { label: "Siswa aktif", value: students, href: "/admin/siswa", icon: GraduationCap, tone: "primary" },
     { label: "Guru aktif", value: teachers, href: "/admin/guru", icon: BookOpenCheck, tone: "info" },
-    { label: "Jadwal pelajaran", value: schedules, href: "/admin/jadwal", icon: CalendarDays, tone: "success" },
+    { label: "Jadwal semester ini", value: schedules, href: "/admin/jadwal", icon: CalendarDays, tone: "success" },
     { label: "Lokasi aktif", value: locations, href: "/admin/lokasi", icon: MapPin, tone: "neutral" },
     { label: "Izin menunggu", value: pendingLeaves, href: "/admin/izin", icon: FileText, tone: pendingLeaves > 0 ? "warning" : "neutral" },
   ] as const;
@@ -53,13 +58,14 @@ export default async function AdminDashboardPage() {
         title={`Halo, ${user.name}`}
         description={`${formatDate(new Date(), config.timezone)} · data diperbarui otomatis setiap 10 detik`}
       />
+      {checklist && <SetupChecklistCard checklist={checklist} />}
 
       <section className="flex flex-col gap-3" aria-labelledby="today-heading">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="today-heading" className="text-lg font-semibold">
             Kehadiran hari ini
           </h2>
-          {t.activeSessions > 0 && <span className="text-xs text-muted-foreground">{t.activeSessions} sesi sedang berjalan</span>}
+          {t.activeSessions > 0 && <span className="text-sm text-muted-foreground">{t.activeSessions} sesi sedang berjalan</span>}
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="today-stats">
           <StatTile label="Sesi aktif" value={t.activeSessions} icon={Radio} tone="primary" />
@@ -71,7 +77,7 @@ export default async function AdminDashboardPage() {
           <StatTile label="Sudah absen selesai" value={t.sudahSelesai} icon={LogOut} tone="info" />
           <StatTile label="Tidak absen selesai" value={t.tidakSelesai} icon={TimerOff} tone="danger" />
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Angka dijumlahkan per sesi: siswa yang izin seharian terhitung di setiap sesi kelasnya hari ini. Izin yang belum
           dikonfirmasi tampil sebagai &quot;izin menunggu&quot; di tabel dan di kartu Izin menunggu.
         </p>

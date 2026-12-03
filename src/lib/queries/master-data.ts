@@ -2,15 +2,14 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 
-/** Daftar kelas yang sudah dipakai siswa atau jadwal, untuk saran isian dan filter. */
-export async function getClassNames() {
-  const [students, schedules] = await Promise.all([
-    prisma.student.findMany({ distinct: ["className"], select: { className: true } }),
-    prisma.schedule.findMany({ distinct: ["className"], select: { className: true } }),
-  ]);
-  return [...new Set([...students, ...schedules].map((r) => r.className))].sort((a, b) =>
-    a.localeCompare(b, "id", { numeric: true }),
-  );
+/** Mapel aktif untuk form jadwal, ditambah mapel nonaktif yang sedang dipakai (`includeId`). */
+export async function getSubjectOptions(includeId?: number) {
+  const subjects = await prisma.subject.findMany({
+    where: { OR: [{ isActive: true }, ...(includeId ? [{ id: includeId }] : [])] },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, isActive: true },
+  });
+  return subjects.map((s) => ({ value: s.id, label: s.isActive ? s.name : `${s.name} (nonaktif)` }));
 }
 
 export async function getParentOptions() {

@@ -3,19 +3,20 @@ import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
 import { requireRole } from "@/lib/dal";
 import { logAudit } from "@/lib/audit";
-import { getClassNames } from "@/lib/queries/master-data";
+import { getClassesOn } from "@/lib/queries/academic";
 import { getClassReport, parsePeriod } from "@/lib/attendance/report";
 import { schoolNow } from "@/lib/attendance/server";
 
 export async function GET(request: NextRequest) {
   const admin = await requireRole("ADMIN");
   const params = request.nextUrl.searchParams;
-  const className = params.get("kelas") ?? "";
-  if (!(await getClassNames()).includes(className)) {
-    return new Response("Kelas tidak ditemukan.", { status: 400 });
-  }
   const { from, to } = parsePeriod(params.get("dari"), params.get("sampai"), schoolNow().date);
-  const report = await getClassReport(className, from, to);
+  const cls = (await getClassesOn(to)).find((c) => c.name === params.get("kelas"));
+  if (!cls) {
+    return new Response("Kelas tidak ditemukan pada tahun ajaran periode ini.", { status: 400 });
+  }
+  const className = cls.name;
+  const report = await getClassReport(cls, from, to);
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Absensi SMK Putra Perdana";

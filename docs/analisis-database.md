@@ -1,6 +1,6 @@
 # Analisis Desain Database
 
-> **Status: usulan, belum dikerjakan.** Ditinjau 2 Desember 2026 terhadap `prisma/schema.prisma` dan kedua migrasi (`init`, `masukan_dosen`). Dokumen ini mendaftar kekurangan desain database saat ini beserta usulan perbaikannya, untuk dibahas tim sebelum masuk backlog. Konteks praktik sekolah ada di `docs/riset-birokrasi-absensi.md`.
+> **Status: usulan, dijadwalkan di iterasi 4** (`docs/rencana-iterasi-4.md`). DB-12, DB-15, dan DB-17 tetap di luar lingkup. Ditinjau 2 Desember 2026 terhadap `prisma/schema.prisma` dan kedua migrasi (`init`, `masukan_dosen`). Dokumen ini mendaftar kekurangan desain database saat ini beserta usulan perbaikannya, untuk dibahas tim sebelum masuk backlog. Konteks praktik sekolah ada di `docs/riset-birokrasi-absensi.md`.
 
 ID memakai awalan `DB`. Prioritas: **M** Must, **S** Should, **C** Could.
 

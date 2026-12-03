@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getStudentReport, parsePeriod } from "@/lib/attendance/report";
 import { schoolNow } from "@/lib/attendance/server";
+import { getStudentClassOn } from "@/lib/queries/academic";
 
 /** FR-14: orang tua memantau riwayat kehadiran anaknya sendiri. */
 export default async function ParentHomePage({ searchParams }: PageProps<"/orang-tua">) {
@@ -15,7 +16,7 @@ export default async function ParentHomePage({ searchParams }: PageProps<"/orang
   const children = await prisma.student.findMany({
     where: { parent: { userId: user.id } },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, className: true },
+    select: { id: true, name: true },
   });
 
   const sp = await searchParams;
@@ -37,7 +38,7 @@ export default async function ParentHomePage({ searchParams }: PageProps<"/orang
   const child = children.find((c) => c.id === requested);
   if (!child) notFound();
 
-  const report = await getStudentReport(child.id, from, to);
+  const [report, currentClass] = await Promise.all([getStudentReport(child.id, from, to), getStudentClassOn(child.id)]);
   if (!report) notFound();
 
   return (
@@ -55,7 +56,7 @@ export default async function ParentHomePage({ searchParams }: PageProps<"/orang
               href={`/orang-tua?anak=${c.id}&dari=${from}&sampai=${to}`}
               aria-current={c.id === child.id ? "page" : undefined}
               className={cn(
-                "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors",
                 c.id === child.id
                   ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/25"
                   : "bg-card hover:bg-muted",
@@ -73,7 +74,7 @@ export default async function ParentHomePage({ searchParams }: PageProps<"/orang
           <h2 className="truncate font-semibold" data-testid="child-name">
             {child.name}
           </h2>
-          <p className="text-sm text-muted-foreground">Kelas {child.className}</p>
+          <p className="text-sm text-muted-foreground">{currentClass ? `Kelas ${currentClass.name}` : "Tidak terdaftar di kelas"}</p>
         </div>
       </div>
 

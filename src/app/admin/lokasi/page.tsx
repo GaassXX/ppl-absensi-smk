@@ -45,7 +45,7 @@ export default async function LocationsPage() {
                     href={mapsUrl(l.latitude.toString(), l.longitude.toString())}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs underline underline-offset-4"
+                    className="inline-flex items-center gap-1 font-mono text-sm underline underline-offset-4"
                   >
                     {l.latitude.toString()}, {l.longitude.toString()}
                     <ExternalLink className="size-3" aria-hidden />

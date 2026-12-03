@@ -68,7 +68,7 @@ export function ScheduleTimeFields({
             );
           })}
         </div>
-        <p id={`${groupId}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${groupId}-hint`} className="text-sm text-muted-foreground">
           1 JP = {lessonMinutes} menit (diatur di menu Pengaturan). Tombol JP mengisi jam selesai, dan jam selesai tetap bisa diubah.
           Mengubah jam mulai ikut menggeser jam selesai.
         </p>

@@ -22,7 +22,7 @@ export const eventSchema = z
     type: z.enum(["LIBUR", "KEGIATAN"], { error: "Pilih jenis." }),
     dateFrom: date("Tanggal mulai"),
     dateTo: date("Tanggal selesai"),
-    classNames: z.array(z.string().trim().min(1).max(30)).max(200),
+    classIds: z.array(z.coerce.number().int().positive("Pilihan kelas tidak valid.")).max(500),
     teacherId: z.preprocess(emptyToUndefined, z.coerce.number().int().positive("Pilihan tidak valid.").optional()),
     startTime: time,
     endTime: time,

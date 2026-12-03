@@ -1,6 +1,7 @@
 // Pengajuan izin/sakit dan konfirmasi Admin TU (S2-09, FR-11).
+import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_STUDENTS, db, ensureLiveSchedule, field, jakartaNow, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
+import { E2E_STUDENTS, db, ensureLiveSchedule, field, insertSession, jakartaNow, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
 
 test.skip(tooCloseToMidnight(), "Tes ini memakai tanggal hari ini; jalankan di luar 22:50-00:20 WIB.");
 test.describe.configure({ mode: "serial" });
@@ -31,20 +32,18 @@ test.beforeAll(async () => {
     [[SICK_STUDENT, OTHER_STUDENT]],
   );
   // Pastikan ada sesi aktif hari ini untuk jadwal uji (bisa sudah dibuat oleh 11-attendance).
-  const open = await db<{ id: number }>(
-    "SELECT id FROM attendance_sessions WHERE schedule_id = $1 AND status = 'ACTIVE' AND expires_at > now() ORDER BY opened_at DESC LIMIT 1",
-    [scheduleId],
-  );
-  if (open.length) {
-    sessionId = open[0].id;
+  // Satu jadwal hanya punya satu sesi per tanggal (I4-01), jadi sesi hari ini dibuka lagi jika sudah ditutup.
+  const [todaySession] = await db<{ id: number }>("SELECT id FROM attendance_sessions WHERE schedule_id = $1 AND session_date = $2::date", [
+    scheduleId,
+    jakartaNow().date,
+  ]);
+  if (todaySession) {
+    await db("UPDATE attendance_sessions SET status = 'ACTIVE', expires_at = greatest(expires_at, now() + interval '1 hour') WHERE id = $1", [
+      todaySession.id,
+    ]);
+    sessionId = todaySession.id;
   } else {
-    const [row] = await db<{ id: number }>(
-      `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at)
-       SELECT teacher_id, id, md5(random()::text) || md5(random()::text), now(), now() + interval '1 hour' FROM schedules WHERE id = $1
-       RETURNING id`,
-      [scheduleId],
-    );
-    sessionId = row.id;
+    sessionId = await insertSession(scheduleId, { token: randomBytes(32).toString("base64url"), expiresAt: "now() + interval '1 hour'" });
   }
 });
 

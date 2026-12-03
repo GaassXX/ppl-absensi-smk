@@ -2,15 +2,15 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { dateOnly } from "./server";
-import { eventAffects } from "./source";
+import { EVENT_SOURCE_INCLUDE, eventAffects } from "./source";
 
 /** Kegiatan dan hari libur yang berlaku pada tanggal lokal "YYYY-MM-DD", opsional untuk satu kelas. */
-export async function getEventsOn(date: string, className?: string) {
+export async function getEventsOn(date: string, classId?: number) {
   const day = dateOnly(date);
   const events = await prisma.schoolEvent.findMany({
     where: { dateFrom: { lte: day }, dateTo: { gte: day } },
     orderBy: [{ type: "asc" }, { name: "asc" }],
-    include: { teacher: { select: { name: true } } },
+    include: { teacher: { select: { name: true } }, ...EVENT_SOURCE_INCLUDE },
   });
-  return className ? events.filter((e) => eventAffects(e, className)) : events;
+  return classId === undefined ? events : events.filter((e) => eventAffects(e, classId));
 }

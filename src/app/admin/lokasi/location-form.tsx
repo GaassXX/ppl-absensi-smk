@@ -30,7 +30,7 @@ export function LocationForm({
           required
         />
       </div>
-      <p className="-mt-2 text-xs text-muted-foreground">
+      <p className="-mt-2 text-sm text-muted-foreground">
         Cara mendapatkan koordinat: buka Google Maps, klik kanan titik tengah sekolah, lalu klik angka koordinat
         yang muncul untuk menyalinnya. Angka pertama latitude, angka kedua longitude.
       </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -28,11 +29,21 @@ export function NavLinks({ role, variant, features }: { role: Role; variant: Var
         variant === "bottom" && "grid auto-cols-fr grid-flow-col",
       )}
     >
-      {items.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon, group }, index) => {
         const active = isActive(pathname, href, rootHref);
-        return (
+        // Judul kelompok di sidebar (I4-10): muncul saat kelompok berganti. Menu tanpa kelompok
+        // (Pengaturan) cukup diberi garis pemisah.
+        const previousGroup = index > 0 ? items[index - 1].group : undefined;
+        const groupChanged = variant === "sidebar" && group !== previousGroup;
+        const heading = !groupChanged ? null : group ? (
+          <p className={cn("px-3 pb-1 text-sm font-semibold text-muted-foreground", index > 0 && "pt-4")} aria-hidden>
+            {group}
+          </p>
+        ) : (
+          <hr className="mx-3 my-3 border-border" aria-hidden />
+        );
+        const link = (
           <Link
-            key={href}
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
@@ -46,7 +57,7 @@ export function NavLinks({ role, variant, features }: { role: Role; variant: Var
                 active ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25" : "bg-muted text-muted-foreground hover:text-foreground",
               ],
               variant === "bottom" && [
-                "flex-col gap-1 rounded-lg py-2 text-[0.7rem]",
+                "flex-col gap-1 rounded-lg py-2 text-center text-xs leading-tight",
                 active ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
               ],
             )}
@@ -68,6 +79,12 @@ export function NavLinks({ role, variant, features }: { role: Role; variant: Var
               <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" aria-hidden />
             )}
           </Link>
+        );
+        return (
+          <Fragment key={href}>
+            {heading}
+            {link}
+          </Fragment>
         );
       })}
     </nav>

@@ -28,6 +28,10 @@ test.describe("Lokasi sekolah", () => {
     await expect(field(page, "Jadikan lokasi aktif")).toBeChecked();
     await page.getByRole("button", { name: "Tambah lokasi" }).click();
     await expect(page).toHaveURL("/admin/lokasi");
+    // Pesan menyebut lokasi lama yang ikut dinonaktifkan.
+    await expect(page.getByTestId("flash-message")).toContainText(
+      "Lokasi Gedung E2E ditambahkan dan dipakai untuk absensi, dengan radius 150 meter. SMK Putra Perdana Indonesia tidak dipakai lagi.",
+    );
 
     const active = await db<{ name: string }>("SELECT name FROM school_locations WHERE is_active");
     expect(active.map((l) => l.name)).toEqual(["Gedung E2E"]);
@@ -48,6 +52,7 @@ test.describe("Lokasi sekolah", () => {
     await page.getByRole("row", { name: /SMK Putra Perdana/ }).getByRole("link", { name: "Ubah" }).click();
     await field(page, "Jadikan lokasi aktif").check();
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(page.getByTestId("flash-message")).toContainText("Gedung E2E tidak dipakai lagi.");
     await expect(page.getByRole("row", { name: /SMK Putra Perdana/ })).toContainText("Aktif");
 
     // K-05 hapus lokasi yang sudah tidak aktif
@@ -55,6 +60,7 @@ test.describe("Lokasi sekolah", () => {
     await page.getByRole("button", { name: "Hapus lokasi" }).click();
     await page.getByRole("button", { name: "Ya, lanjutkan" }).click();
     await expect(page).toHaveURL("/admin/lokasi");
+    await expect(page.getByTestId("flash-message")).toContainText("Lokasi Gedung E2E dihapus.");
     await expect(page.getByRole("row", { name: /Gedung E2E/ })).toHaveCount(0);
   });
 

@@ -7,9 +7,10 @@
 //  Lapor 3   - (izin masih menunggu)  -                    -> Menunggu 1 Alpa 1,   0%  (PU-10: menunggu bukan alpa)
 // Absen selesai hanya dicatat untuk Lapor 1 pada 6 Okt. Sakit Lapor 2 juga terhitung 1 hari sakit (PU-11),
 // karena 6 Okt ada sesi pelajaran kelasnya.
+import { randomBytes } from "node:crypto";
 import ExcelJS from "exceljs";
 import { expect, test } from "@playwright/test";
-import { db, login, loginAdmin } from "./helpers";
+import { clearClassData, db, ensureClass, ensureStudent, insertLeave, insertSchedule, insertSession, login, loginAdmin } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -19,41 +20,22 @@ const PERIOD = "dari=2026-10-01&sampai=2026-10-31";
 let ids: number[] = [];
 
 test.beforeAll(async () => {
-  await db("DELETE FROM attendance WHERE student_id IN (SELECT id FROM students WHERE class_name = $1)", [CLASS]);
-  await db("DELETE FROM leave_requests WHERE student_id IN (SELECT id FROM students WHERE class_name = $1)", [CLASS]);
-  await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_name = $1)", [CLASS]);
-  await db("DELETE FROM schedules WHERE class_name = $1", [CLASS]);
-
-  for (const [i, nis] of NIS.entries()) {
-    await db(
-      `INSERT INTO users (username, password_hash, role) SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin'
-       ON CONFLICT (username) DO NOTHING`,
-      [nis],
-    );
-    await db(
-      `INSERT INTO students (user_id, nis, name, class_name) SELECT id, $1::text, $2::text, $3::text FROM users WHERE username = $1::text
-       ON CONFLICT (nis) DO NOTHING`,
-      [nis, `Lapor ${i + 1}`, CLASS],
-    );
-  }
-  ids = (await db<{ id: number }>("SELECT id FROM students WHERE nis = ANY($1::text[]) ORDER BY nis", [NIS])).map((r) => r.id);
+  // Kelas tahun ajaran yang memuat Oktober 2026; siswa terdaftar sejak awal tahun ajaran itu.
+  const classId = await ensureClass(CLASS, { date: "2026-10-05" });
+  await clearClassData(classId);
+  ids = [];
+  for (const [i, nis] of NIS.entries()) ids.push(await ensureStudent(nis, `Lapor ${i + 1}`, classId));
   // Lapor 2 adalah anak ortu2 (yang juga orang tua siswa seed 2024003).
   await db("UPDATE students SET parent_id = (SELECT p.id FROM parents p JOIN users u ON u.id = p.user_id WHERE u.username = 'ortu2') WHERE id = $1", [ids[1]]);
 
-  const [schedule] = await db<{ id: number; teacher_id: number }>(
-    `INSERT INTO schedules (teacher_id, class_name, subject, day, start_time, end_time)
-     SELECT t.id, $1, 'Uji Laporan', 1, '08:00', '09:00' FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru2'
-     RETURNING id, teacher_id`,
-    [CLASS],
-  );
-  const session = async (day: string) =>
-    (
-      await db<{ id: number }>(
-        `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at, status)
-         VALUES ($1, $2, md5(random()::text) || md5(random()::text), $3::timestamp, $3::timestamp + interval '1 hour', 'CLOSED') RETURNING id`,
-        [schedule.teacher_id, schedule.id, `${day} 01:00:00`],
-      )
-    )[0].id;
+  const scheduleId = await insertSchedule({ classId, subject: "Uji Laporan", day: 1, start: "08:00", end: "09:00", teacher: "guru2", date: "2026-10-05" });
+  const session = (day: string) =>
+    insertSession(scheduleId, {
+      token: randomBytes(32).toString("base64url"),
+      openedAt: `'${day} 01:00:00'`,
+      expiresAt: `'${day} 02:00:00'`,
+      status: "CLOSED",
+    });
   const s1 = await session("2026-10-05");
   const s2 = await session("2026-10-06");
 
@@ -64,18 +46,14 @@ test.beforeAll(async () => {
   await attend(s1, ids[1], "TERLAMBAT", "2026-10-05 01:20:00");
   await db("UPDATE attendance SET check_out_at = '2026-10-06 01:45:00' WHERE session_id = $1 AND student_id = $2", [s2, ids[0]]);
 
-  await db(
-    `INSERT INTO leave_requests (student_id, type, date_from, date_to, reason, status) VALUES
-     ($1, 'SAKIT', '2026-10-06', '2026-10-06', 'Demam', 'APPROVED'),
-     ($2, 'IZIN', '2026-10-05', '2026-10-05', 'Belum diproses', 'PENDING')`,
-    [ids[1], ids[2]],
-  );
+  await insertLeave(ids[1], { type: "SAKIT", from: "2026-10-06", reason: "Demam", status: "APPROVED" });
+  await insertLeave(ids[2], { type: "IZIN", from: "2026-10-05", reason: "Belum diproses", status: "PENDING" });
 });
 
 test("R-01 rekap kelas per periode sesuai data", async ({ page }) => {
   await loginAdmin(page);
   await page.goto(`/admin/laporan?kelas=${encodeURIComponent(CLASS)}&${PERIOD}`);
-  await expect(page.getByTestId("report-meta")).toContainText("2 sesi · 3 siswa aktif");
+  await expect(page.getByTestId("report-meta")).toContainText("2 sesi · 3 siswa");
 
   // Lewati kolom NIS dan Nama (baris Total hanya punya satu sel gabungan di depan).
   const cells = async (name: string, skip = 2) => {
@@ -92,7 +70,8 @@ test("R-01 rekap kelas per periode sesuai data", async ({ page }) => {
 
 test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
   await loginAdmin(page);
-  await page.goto("/admin/laporan");
+  // Pilihan kelas mengikuti tahun ajaran periode yang sedang dibuka (I4-09), jadi mulai dari periode Oktober 2026.
+  await page.goto(`/admin/laporan?${PERIOD}`);
   await page.getByLabel("Kelas").selectOption(CLASS);
   await page.getByLabel("Dari tanggal").fill("2026-10-06");
   await page.getByLabel("Sampai tanggal").fill("2026-10-06");

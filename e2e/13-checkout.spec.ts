@@ -1,8 +1,9 @@
 // Absen selesai pelajaran (pengganti pemantauan lokasi berkala, FR-09/FR-10).
 // Aturan: dibuka setelah 2/3 pelajaran berlalu dihitung dari jam mulai jadwal, ditutup 10 menit
 // setelah jam selesai, dan divalidasi lokasi GPS seperti absen masuk.
+import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { SCHOOL, db, ensureLiveSchedule, login, setLessonWindow, tooCloseToMidnight } from "./helpers";
+import { SCHOOL, db, ensureLiveSchedule, insertSession, login, setLessonWindow, tooCloseToMidnight } from "./helpers";
 
 test.skip(tooCloseToMidnight(), "Tes absen selesai butuh jam pelajaran di hari yang sama.");
 test.describe.configure({ mode: "serial" });
@@ -28,14 +29,8 @@ test.beforeAll(async () => {
   await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
   // Pelajaran 30 menit: mulai 5 menit lalu, selesai 25 menit lagi -> absen selesai dibuka 15 menit lagi.
   await setLessonWindow(scheduleId, -5, 25);
-  const [row] = await db<{ id: number; qr_token: string }>(
-    `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, opened_at, expires_at)
-     SELECT teacher_id, id, md5(random()::text) || md5(random()::text), now(), now() + interval '2 hours'
-     FROM schedules WHERE id = $1 RETURNING id, qr_token`,
-    [scheduleId],
-  );
-  sessionId = row.id;
-  token = row.qr_token;
+  token = randomBytes(32).toString("base64url");
+  sessionId = await insertSession(scheduleId, { token, expiresAt: "now() + interval '2 hours'" });
 });
 
 test("C-01 absen masuk menampilkan jam absen selesai; scan lagi terlalu cepat ditolak dengan jamnya", async ({ browser }) => {

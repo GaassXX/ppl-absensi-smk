@@ -25,18 +25,18 @@ export function ConfirmActionButton({
       {confirming || !confirmLabel ? (
         <div className="flex flex-wrap items-center gap-2">
           {confirmLabel && <span className="text-sm">{confirmLabel}</span>}
-          <Button type="submit" variant={variant} size="sm" disabled={pending}>
+          <Button type="submit" variant={variant} disabled={pending}>
             {pending ? "Memproses..." : confirmLabel ? "Ya, lanjutkan" : label}
           </Button>
           {confirmLabel && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+            <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
               Batal
             </Button>
           )}
         </div>
       ) : (
         <div>
-          <Button type="button" variant={variant} size="sm" onClick={() => setConfirming(true)}>
+          <Button type="button" variant={variant} onClick={() => setConfirming(true)}>
             {label}
           </Button>
         </div>

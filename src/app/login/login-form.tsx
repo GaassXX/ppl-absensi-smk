@@ -39,7 +39,7 @@ export function LoginForm() {
             {state.fieldErrors.username[0]}
           </p>
         )}
-        <p className="text-xs text-muted-foreground">Siswa memakai NIS sebagai username.</p>
+        <p className="text-sm text-muted-foreground">Siswa memakai NIS sebagai username.</p>
       </div>
 
       <div className="flex flex-col gap-2">

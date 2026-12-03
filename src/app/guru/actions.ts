@@ -5,14 +5,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
+import { formatDayRange, rangeCovers, semesterLabel } from "@/lib/academic";
 import { config } from "@/lib/config";
 import type { FormState } from "@/lib/forms";
 import { dateToTime } from "@/lib/schedule-time";
 import { hhmmToMinutes, zonedToUtc } from "@/lib/time";
 import { requireTeacher } from "@/lib/homeroom";
-import { holidayFor, sessionWindow } from "@/lib/attendance/rules";
-import { dateOnly, isSessionOpen, schoolNow, todayRange } from "@/lib/attendance/server";
+import { holidayFor, isUniqueViolation, planSessionOpen, sessionWindow } from "@/lib/attendance/rules";
+import { dateOnly, schoolNow } from "@/lib/attendance/server";
 import { getEventsOn } from "@/lib/attendance/calendar";
+
 
 const WINDOW_MESSAGE = {
   WRONG_DAY: "Jadwal ini bukan untuk hari ini.",
@@ -24,13 +26,31 @@ const WINDOW_MESSAGE = {
 export async function openSession(scheduleId: number): Promise<FormState> {
   const { user, teacherId } = await requireTeacher();
 
-  const schedule = await prisma.schedule.findUnique({ where: { id: scheduleId } });
+  const schedule = await prisma.schedule.findUnique({
+    where: { id: scheduleId },
+    include: {
+      class: { select: { id: true, name: true } },
+      subject: { select: { name: true } },
+      semester: { include: { academicYear: { select: { name: true } } } },
+    },
+  });
   if (!schedule || schedule.teacherId !== teacherId) {
     await logAudit({ userId: user.id, action: "SESSION_OPEN_REJECTED", entity: "schedules", entityId: scheduleId, detail: { reason: "NOT_OWNER" } });
     return { message: "Anda tidak mengajar jadwal ini." };
   }
 
   const now = schoolNow();
+  // Iterasi 4 (D-07): jadwal yang dinonaktifkan atau milik semester lain tidak bisa dibuka sesinya.
+  if (!schedule.isActive) {
+    await logAudit({ userId: user.id, action: "SESSION_OPEN_REJECTED", entity: "schedules", entityId: scheduleId, detail: { reason: "INACTIVE" } });
+    return { message: "Jadwal ini sudah dinonaktifkan Admin TU, jadi sesinya tidak bisa dibuka." };
+  }
+  if (!rangeCovers(schedule.semester, now.date)) {
+    await logAudit({ userId: user.id, action: "SESSION_OPEN_REJECTED", entity: "schedules", entityId: scheduleId, detail: { reason: "OUTSIDE_SEMESTER" } });
+    return {
+      message: `Jadwal ini milik ${semesterLabel(schedule.semester)} (${formatDayRange(schedule.semester.startDate, schedule.semester.endDate)}). Hari ini di luar semester itu, jadi sesinya tidak bisa dibuka.`,
+    };
+  }
   const start = dateToTime(schedule.startTime);
   const end = dateToTime(schedule.endTime);
   const window = sessionWindow(
@@ -48,46 +68,52 @@ export async function openSession(scheduleId: number): Promise<FormState> {
   }
 
   // MD-07: pada hari libur di kalender sekolah, sesi pelajaran biasa tidak bisa dibuka (mencegah alpa palsu).
-  const holiday = holidayFor(await getEventsOn(now.date, schedule.className), schedule.className);
+  const holiday = holidayFor(await getEventsOn(now.date, schedule.classId), schedule.classId);
   if (holiday) {
     await logAudit({ userId: user.id, action: "SESSION_OPEN_REJECTED", entity: "schedules", entityId: scheduleId, detail: { reason: "HOLIDAY", eventId: holiday.id } });
-    return { message: `Hari ini libur untuk kelas ${schedule.className}: ${holiday.name}. Sesi pelajaran tidak bisa dibuka.` };
+    return { message: `Hari ini libur untuk kelas ${schedule.class.name}: ${holiday.name}. Sesi pelajaran tidak bisa dibuka.` };
   }
 
-  // Satu sesi per jadwal per hari. Jika sudah ada, buka kembali sesi yang sama.
-  const { start: dayStart, end: dayEnd } = todayRange();
-  const existing = await prisma.attendanceSession.findFirst({
-    where: { scheduleId, openedAt: { gte: dayStart, lt: dayEnd } },
-    orderBy: { openedAt: "desc" },
-  });
+  // Satu sesi per jadwal per hari (dijaga unique schedule_id + session_date). Jika sudah ada, buka kembali sesi yang sama.
+  const sessionDate = dateOnly(now.date);
+  const existing = await prisma.attendanceSession.findUnique({ where: { scheduleId_sessionDate: { scheduleId, sessionDate } } });
+  const plan = planSessionOpen(existing, now.now);
 
   let sessionId: number;
-  if (existing) {
-    sessionId = existing.id;
-    if (!isSessionOpen(existing, now.now)) {
-      await prisma.attendanceSession.update({ where: { id: existing.id }, data: { status: "ACTIVE" } });
-      await logAudit({ userId: user.id, action: "SESSION_REOPEN", entity: "attendance_sessions", entityId: existing.id });
+  if (plan.kind === "reuse") {
+    sessionId = plan.sessionId;
+    if (plan.reopen) {
+      await prisma.attendanceSession.update({ where: { id: sessionId }, data: { status: "ACTIVE" } });
+      await logAudit({ userId: user.id, action: "SESSION_REOPEN", entity: "attendance_sessions", entityId: sessionId });
     }
   } else {
-    const session = await prisma.attendanceSession.create({
-      data: {
-        teacherId,
-        scheduleId,
-        qrToken: randomBytes(32).toString("base64url"),
-        openedAt: now.now,
-        // QR berlaku sampai jam pelajaran selesai ditambah waktu absen selesai (keputusan tim).
-        // Absen masuk tetap hanya sampai jam selesai; dicek di Server Action absensi.
-        expiresAt: new Date(zonedToUtc(now.date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000),
-      },
-    });
-    sessionId = session.id;
-    await logAudit({
-      userId: user.id,
-      action: "SESSION_OPEN",
-      entity: "attendance_sessions",
-      entityId: session.id,
-      detail: { scheduleId, className: schedule.className, subject: schedule.subject },
-    });
+    try {
+      const session = await prisma.attendanceSession.create({
+        data: {
+          teacherId,
+          scheduleId,
+          qrToken: randomBytes(32).toString("base64url"),
+          sessionDate,
+          openedAt: now.now,
+          // QR berlaku sampai jam pelajaran selesai ditambah waktu absen selesai (keputusan tim).
+          // Absen masuk tetap hanya sampai jam selesai; dicek di Server Action absensi.
+          expiresAt: new Date(zonedToUtc(now.date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000),
+        },
+      });
+      sessionId = session.id;
+      await logAudit({
+        userId: user.id,
+        action: "SESSION_OPEN",
+        entity: "attendance_sessions",
+        entityId: session.id,
+        detail: { scheduleId, className: schedule.class.name, subject: schedule.subject.name },
+      });
+    } catch (error) {
+      // Tombol ditekan dua kali: sesi sudah dibuat oleh permintaan pertama, jadi langsung dibuka saja.
+      if (!isUniqueViolation(error)) throw error;
+      const created = await prisma.attendanceSession.findUniqueOrThrow({ where: { scheduleId_sessionDate: { scheduleId, sessionDate } } });
+      sessionId = created.id;
+    }
   }
 
   revalidatePath("/guru", "layout");
@@ -98,7 +124,10 @@ export async function openSession(scheduleId: number): Promise<FormState> {
 export async function openEventSession(eventId: number): Promise<FormState> {
   const { user, teacherId } = await requireTeacher();
 
-  const event = await prisma.schoolEvent.findUnique({ where: { id: eventId } });
+  const event = await prisma.schoolEvent.findUnique({
+    where: { id: eventId },
+    include: { classes: { select: { class: { select: { name: true } } } } },
+  });
   if (!event || event.type !== "KEGIATAN" || event.teacherId !== teacherId || !event.startTime || !event.endTime) {
     await logAudit({ userId: user.id, action: "SESSION_OPEN_REJECTED", entity: "school_events", entityId: eventId, detail: { reason: "NOT_OWNER" } });
     return { message: "Anda bukan penanggung jawab kegiatan ini." };
@@ -121,37 +150,42 @@ export async function openEventSession(eventId: number): Promise<FormState> {
   }
 
   // Satu sesi per kegiatan per hari, sama seperti jadwal pelajaran.
-  const { start: dayStart, end: dayEnd } = todayRange();
-  const existing = await prisma.attendanceSession.findFirst({
-    where: { eventId, openedAt: { gte: dayStart, lt: dayEnd } },
-    orderBy: { openedAt: "desc" },
-  });
+  const sessionDate = dateOnly(now.date);
+  const existing = await prisma.attendanceSession.findUnique({ where: { eventId_sessionDate: { eventId, sessionDate } } });
+  const plan = planSessionOpen(existing, now.now);
 
   let sessionId: number;
-  if (existing) {
-    sessionId = existing.id;
-    if (!isSessionOpen(existing, now.now)) {
-      await prisma.attendanceSession.update({ where: { id: existing.id }, data: { status: "ACTIVE" } });
-      await logAudit({ userId: user.id, action: "SESSION_REOPEN", entity: "attendance_sessions", entityId: existing.id });
+  if (plan.kind === "reuse") {
+    sessionId = plan.sessionId;
+    if (plan.reopen) {
+      await prisma.attendanceSession.update({ where: { id: sessionId }, data: { status: "ACTIVE" } });
+      await logAudit({ userId: user.id, action: "SESSION_REOPEN", entity: "attendance_sessions", entityId: sessionId });
     }
   } else {
-    const session = await prisma.attendanceSession.create({
-      data: {
-        teacherId,
-        eventId,
-        qrToken: randomBytes(32).toString("base64url"),
-        openedAt: now.now,
-        expiresAt: new Date(zonedToUtc(now.date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000),
-      },
-    });
-    sessionId = session.id;
-    await logAudit({
-      userId: user.id,
-      action: "SESSION_OPEN",
-      entity: "attendance_sessions",
-      entityId: session.id,
-      detail: { eventId, name: event.name, classNames: event.classNames },
-    });
+    try {
+      const session = await prisma.attendanceSession.create({
+        data: {
+          teacherId,
+          eventId,
+          qrToken: randomBytes(32).toString("base64url"),
+          sessionDate,
+          openedAt: now.now,
+          expiresAt: new Date(zonedToUtc(now.date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000),
+        },
+      });
+      sessionId = session.id;
+      await logAudit({
+        userId: user.id,
+        action: "SESSION_OPEN",
+        entity: "attendance_sessions",
+        entityId: session.id,
+        detail: { eventId, name: event.name, classNames: event.classes.map((c) => c.class.name) },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const created = await prisma.attendanceSession.findUniqueOrThrow({ where: { eventId_sessionDate: { eventId, sessionDate } } });
+      sessionId = created.id;
+    }
   }
 
   revalidatePath("/guru", "layout");

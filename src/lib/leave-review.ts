@@ -8,19 +8,22 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import type { FormState } from "@/lib/forms";
 import { isHomeroomOf } from "@/lib/homeroom";
+import { getStudentClassOn } from "@/lib/queries/academic";
 
 export async function reviewLeaveAs(user: CurrentUser, leaveId: number, decision: "APPROVED" | "REJECTED"): Promise<FormState> {
   const leave = await prisma.leaveRequest.findUnique({
     where: { id: leaveId },
-    select: { id: true, type: true, student: { select: { className: true } } },
+    select: { id: true, type: true, studentId: true },
   });
   // Dispensasi dibuat langsung disetujui oleh guru/Admin TU, tidak lewat antrean konfirmasi.
   if (!leave || leave.type === "DISPENSASI") return { message: "Pengajuan tidak ditemukan." };
+  // Wali kelas yang berwenang adalah wali kelas dari kelas siswa hari ini (iterasi 4).
+  const studentClass = await getStudentClassOn(leave.studentId);
 
   let reviewerRole: "ADMIN" | "WALI_KELAS";
   if (user.role === "ADMIN") {
     reviewerRole = "ADMIN";
-  } else if (user.role === "TEACHER" && (await isHomeroomOf(user.id, leave.student.className))) {
+  } else if (user.role === "TEACHER" && studentClass && (await isHomeroomOf(user.id, studentClass.id))) {
     reviewerRole = "WALI_KELAS";
   } else {
     await logAudit({ userId: user.id, action: "LEAVE_REVIEW_REJECTED", entity: "leave_requests", entityId: leaveId, detail: { reason: "NOT_HOMEROOM" } });
@@ -39,7 +42,7 @@ export async function reviewLeaveAs(user: CurrentUser, leaveId: number, decision
     action: decision === "APPROVED" ? "LEAVE_APPROVE" : "LEAVE_REJECT",
     entity: "leave_requests",
     entityId: leaveId,
-    detail: { reviewerRole, className: leave.student.className },
+    detail: { reviewerRole, className: studentClass?.name ?? null },
   });
   revalidatePath("/admin", "layout");
   revalidatePath("/guru", "layout");

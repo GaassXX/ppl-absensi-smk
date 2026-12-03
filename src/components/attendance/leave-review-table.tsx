@@ -27,8 +27,9 @@ type LeaveRow = {
   dateTo: Date;
   reason: string;
   createdAt: Date;
-  student: { name: string; nis: string; className: string };
-  reviewer: { username: string } | null;
+  /** Kelas siswa hari ini (`null` jika tidak terdaftar di kelas mana pun) dan wali kelasnya. */
+  student: { name: string; nis: string; className: string | null; homeroomName: string | null };
+  reviewerName: string | null;
 };
 
 /** Tab status dan tabel pengajuan izin/sakit. Dipakai Admin TU dan wali kelas (MD-05). */
@@ -38,17 +39,17 @@ export function LeaveReviewTable({
   pendingCount,
   basePath,
   review,
-  homeroomByClass,
+  showHomeroom = false,
 }: {
   leaves: LeaveRow[];
   current: LeaveStatus;
   pendingCount: number;
   basePath: string;
   review: (leaveId: number, decision: "APPROVED" | "REJECTED") => Promise<FormState>;
-  /** Untuk Admin TU: nama wali kelas per kelas, agar terlihat siapa yang seharusnya mengonfirmasi. */
-  homeroomByClass?: Map<string, string>;
+  /** Untuk Admin TU: kolom wali kelas, agar terlihat siapa yang seharusnya mengonfirmasi. */
+  showHomeroom?: boolean;
 }) {
-  const columns = homeroomByClass ? 6 : 5;
+  const columns = showHomeroom ? 6 : 5;
   return (
     <>
       <nav className="mb-4 flex gap-1" aria-label="Filter status">
@@ -58,7 +59,7 @@ export function LeaveReviewTable({
             href={`${basePath}?status=${t.value}`}
             aria-current={t.value === current ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium",
+              "inline-flex min-h-11 items-center rounded-md px-3 py-1.5 text-sm font-medium md:min-h-0",
               t.value === current ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
             )}
           >
@@ -72,7 +73,7 @@ export function LeaveReviewTable({
           <TableHeader>
             <TableRow>
               <TableHead>Siswa</TableHead>
-              {homeroomByClass && <TableHead>Wali kelas</TableHead>}
+              {showHomeroom && <TableHead>Wali kelas</TableHead>}
               <TableHead>Jenis</TableHead>
               <TableHead>Tanggal</TableHead>
               <TableHead>Alasan</TableHead>
@@ -85,17 +86,19 @@ export function LeaveReviewTable({
               <TableRow key={l.id}>
                 <TableCell>
                   <span className="font-medium">{l.student.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {l.student.nis} · {l.student.className}
+                  <span className="block text-sm text-muted-foreground">
+                    NIS {l.student.nis} · {l.student.className ?? "tidak terdaftar di kelas"}
                   </span>
                 </TableCell>
-                {homeroomByClass && (
-                  <TableCell className="text-muted-foreground">{homeroomByClass.get(l.student.className) ?? "Belum diatur"}</TableCell>
+                {showHomeroom && (
+                  <TableCell className="text-muted-foreground">
+                    {l.student.homeroomName ?? (l.student.className ? "Belum diatur" : "-")}
+                  </TableCell>
                 )}
                 <TableCell>{LEAVE_TYPE_LABEL[l.type]}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   {formatLeaveRange(l.dateFrom, l.dateTo)}
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-sm text-muted-foreground">
                     diajukan {formatDate(l.createdAt, config.timezone, { weekday: undefined, month: "short", year: undefined })}
                   </span>
                 </TableCell>
@@ -109,7 +112,7 @@ export function LeaveReviewTable({
                   ) : (
                     <div className="flex flex-col gap-1">
                       <LeaveStatusBadge status={l.status} />
-                      {l.reviewer && <span className="text-xs text-muted-foreground">oleh {l.reviewer.username}</span>}
+                      {l.reviewerName && <span className="text-sm text-muted-foreground">oleh {l.reviewerName}</span>}
                     </div>
                   )}
                 </TableCell>

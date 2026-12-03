@@ -27,6 +27,10 @@ npm run dev
 
 Buka **http://localhost:3000**.
 
+> **Database sudah ada dari sebelum iterasi 4?** `npx prisma migrate dev` akan gagal dengan pesan "butuh database kosong". Jalankan `npx prisma migrate reset` lalu `npx prisma db seed`. Semua data development lama terhapus.
+>
+> Data awal berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
+
 ### Akun untuk uji
 
 Password semua akun: **`password123`**
@@ -45,7 +49,7 @@ Password semua akun: **`password123`**
 ### Tips agar pengujian lancar
 
 - **Dua peran sekaligus:** satu browser hanya bisa login satu akun. Pakai jendela penyamaran (incognito) atau browser lain untuk peran kedua, misalnya guru di Chrome dan siswa di Firefox.
-- **Butuh jadwal yang sedang berjalan:** jadwal di data awal belum tentu jatuh pada hari dan jam saat Anda menguji. Login `admin` → **Jadwal** → **Tambah**, lalu buat jadwal untuk `guru1`, kelas `XI RPL 1`, **hari ini**, jam mulai 5 menit yang lalu dan jam selesai 1 jam lagi.
+- **Butuh jadwal yang sedang berjalan:** jadwal di data awal belum tentu jatuh pada hari dan jam saat Anda menguji. Login `admin` → **Jadwal** → **Tambah jadwal**, lalu pilih kelas `XI RPL 1`, mapel apa saja, guru Budi Santoso (`guru1`), **hari ini**, jam mulai 5 menit yang lalu, dan jam selesai 1 jam lagi.
 - **Memalsukan GPS di laptop:** di Chrome, buka DevTools (F12) → menu ⋮ → **More tools** → **Sensors** → **Location**. Isi latitude `-6.17511` dan longitude `106.865039` (lokasi sekolah di data awal). Untuk menguji "di luar area", ganti dengan koordinat lain yang jauh.
 - **Scan QR tanpa HP:** pindai QR di layar guru memakai aplikasi pembaca QR di HP, salin link-nya, lalu buka link itu di browser laptop yang sudah login sebagai siswa.
 - **Uji kamera dan GPS sungguhan di HP:** lihat bagian 7.
@@ -63,9 +67,12 @@ Password semua akun: **`password123`**
 | Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
 | Password awal siswa hasil impor | Sama dengan NIS. Saat login pertama siswa langsung dibawa ke halaman **Ganti password** dan tidak bisa membuka halaman lain sebelum menggantinya |
 | Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin/sakit/dispensasi |
-| Izin menunggu | Izin yang belum dikonfirmasi wali kelas dihitung **Menunggu**, bukan Alpa. Jika ditolak, sesi itu menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
+| Izin menunggu | Izin dikonfirmasi oleh wali kelas dari kelas siswa **hari ini**. Izin yang belum dikonfirmasi dihitung **Menunggu**, bukan Alpa. Jika ditolak, sesi itu menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
 | Hitungan izin | **Per pelajaran (sesi)** untuk Izin, Sakit, dan Kehadiran %. **Per hari** untuk kolom Hari izin dan Hari sakit (bahan rapor): hari sekolah kelas itu (ada jadwal, bukan libur, atau ada sesi dibuka) yang tertutup izin/sakit yang disetujui, sampai hari ini, kecuali hari siswa tetap hadir di salah satu pelajaran. Contoh: sakit Senin-Rabu, kelas berjadwal Senin dan Rabu, guru lupa membuka sesi hari Rabu = Sakit 1 (per sesi), Hari sakit 2 |
 | Siswa perlu perhatian (BK) | Alpa ≥ 3 atau terlambat ≥ 5 dalam 30 hari |
+| Tahun ajaran dan semester berjalan | Ditentukan otomatis dari tanggal hari ini, tanpa tombol "aktifkan". Semester berjalan tertulis di header admin, misalnya "Semester Ganjil 2026/2027" |
+| Sesi pelajaran | Hanya bisa dibuka untuk jadwal **aktif**, pada tanggal di dalam semester jadwal itu. Satu jadwal hanya punya satu sesi per hari |
+| Kelas siswa | Dibaca dari **riwayat kelas** pada tanggal sesi. Siswa yang pindah kelas tidak alpa di kelas baru sebelum tanggal pindahnya, dan kehadiran di kelas lama tetap tercatat di kelas lama |
 
 ---
 
@@ -94,33 +101,44 @@ Password semua akun: **`password123`**
 
 ## 2. Admin TU (login `admin`)
 
+> Nomor butir dari putaran uji pertama dipertahankan agar hasilnya bisa dibandingkan. Butir baru iterasi 4 diberi nomor lanjutan, dan bagian baru (2.13 sampai 2.16) ada di akhir bagian Admin. Kerjakan 2.15 (Kenaikan Kelas) paling akhir karena mengubah data kelas tahun depan.
+
 ### 2.1 Dashboard
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.1.1 | Buka **Dashboard** | Ada "Kehadiran hari ini" (Sesi aktif, Sesi hari ini, Hadir, Terlambat, Izin/Sakit, Dispensasi, Sudah absen selesai, Tidak absen selesai), tabel sesi hari ini, dan kartu data master | |
-| 2.1.2 | Cocokkan kartu data master dengan isi tiap menu | Jumlah siswa aktif, guru aktif, jadwal, lokasi aktif, dan izin menunggu **sama** dengan isi halamannya | |
+| 2.1.2 | Cocokkan kartu data master dengan isi tiap menu | Jumlah siswa aktif (status Aktif), guru aktif, jadwal semester ini, lokasi aktif, dan izin menunggu **sama** dengan isi halamannya | |
 | 2.1.3 | Klik salah satu kartu data master | Pindah ke halaman data tersebut | |
 | 2.1.4 | Biarkan dashboard terbuka, lalu siswa absen dari browser lain | Angka berubah sendiri dalam ±10 detik tanpa refresh | |
 | 2.1.5 | Klik nama sesi di tabel sesi hari ini | Terbuka daftar hadir sesi itu (tanpa QR), dengan jam sesi dibuka dan "tepat waktu sampai ..." di bawah judul | |
 | 2.1.6 | Di daftar hadir tersebut, klik **Absen manual** pada siswa yang belum absen | Admin bisa mencatat kehadiran sebagai cadangan (wajib isi alasan) | |
 | 2.1.7 | Ada siswa yang sakit (disetujui) dan siswa yang izinnya masih menunggu di kelas sesi hari ini | Di tabel sesi, di bawah "x/y hadir" tertulis misalnya "1 izin/sakit · 1 izin menunggu". Kartu **Izin/Sakit** ikut bertambah. Angka dijumlahkan per sesi | |
+| 2.1.8 | Lihat kartu **Persiapan tahun ajaran** (tampil selama data belum lengkap, misalnya ada kelas tanpa wali kelas atau tanpa jadwal) | Tujuh langkah berurutan: tahun ajaran, jurusan, kelas dan wali kelas, mapel, siswa, jadwal, lokasi. Langkah yang selesai bertanda centang dan tulisan **Selesai**. Langkah lain punya tombol menuju halamannya, dan ada tulisan "x dari 7 selesai" | |
+| 2.1.9 | Klik tombol pada langkah yang belum selesai, misalnya **Atur wali kelas** | Terbuka halaman yang tepat, misalnya **Kelas** tahun ajaran berjalan | |
+| 2.1.10 | Lihat header di setiap halaman admin | Tertulis semester berjalan, misalnya "Semester Ganjil 2026/2027" | |
 
 ### 2.2 Data Siswa
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.2.1 | **Siswa** → **Tambah siswa**, kosongkan isian atau isi NIS dengan huruf | Ditolak dengan pesan di kolom yang salah. Isian lain tidak hilang | |
-| 2.2.2 | Tambah siswa dengan NIS yang sudah dipakai | Ditolak: NIS sudah terdaftar | |
-| 2.2.3 | Tambah siswa baru yang benar | Muncul di daftar. Siswa itu bisa login dengan NIS dan password yang dibuat | |
-| 2.2.4 | Ubah nama/kelas siswa, lalu ganti password-nya | Data berubah. Siswa login dengan password baru | |
+| 2.2.2 | Tambah siswa dengan NIS yang sudah dipakai. Coba juga NISN yang bukan 10 digit angka | Ditolak dengan pesan di kolom yang salah | |
+| 2.2.3 | Tambah siswa baru yang benar: pilih **Kelas** `XI TKJ 1` dari daftar, NISN boleh kosong | Kembali ke daftar kelas itu dengan pesan "<nama> (NIS ...) ditambahkan ke XI TKJ 1 mulai <tanggal>". Siswa itu bisa login dengan NIS dan password yang dibuat | |
+| 2.2.4 | Buka **Ubah** siswa dari 2.2.3, ganti nama dan password-nya | Tetap di halaman siswa itu dengan pesan "Data <nama> disimpan. Password diganti." Siswa login dengan password baru | |
 | 2.2.7 | Di form tambah/ubah siswa, guru, orang tua, Guru BK, dan impor CSV, klik ikon mata di kolom password | Password yang diketik terlihat, lalu tersembunyi lagi saat diklik ulang | |
-| 2.2.5 | Cari siswa berdasarkan nama/NIS, lalu filter per kelas | Daftar tersaring sesuai | |
+| 2.2.5 | Cari siswa berdasarkan nama, NIS, atau NISN, lalu filter per kelas | Daftar tersaring sesuai. Kolom **NIS / NISN** menampilkan NISN, atau "NISN belum diisi" | |
 | 2.2.6 | Hubungkan siswa ke orang tua lewat kolom **Orang tua / wali** | Orang tua itu bisa melihat anak tersebut | |
+| 2.2.8 | Buka halaman siswa dari 2.2.3, lihat **Riwayat kelas** | Satu baris: XI TKJ 1, tahun ajaran berjalan, mulai hari ini, sampai "sekarang", bertanda **Sekarang** | |
+| 2.2.9 | Di **Pindah kelas**, pilih **Kelas tujuan** `XI RPL 2` dengan **Mulai tanggal** hari ini (sama dengan tanggal masuk XI TKJ 1) → **Pindahkan kelas** | Konfirmasi: "Kelas <nama> diperbaiki: XI TKJ 1 diganti XI RPL 2 sejak <tanggal>. Pakai ini hanya jika kelas sebelumnya salah input." Setelah **Ya, lanjutkan**, riwayat tetap satu baris, kelasnya XI RPL 2 | |
+| 2.2.10 | Pindahkan ke `XI TKJ 1` dengan **Mulai tanggal** besok | Konfirmasi: "Mulai <hari, tanggal besok>, <nama> terdaftar di XI TKJ 1. Kehadiran sebelum tanggal itu tetap tercatat di XI RPL 2." Setelah disimpan, XI RPL 2 berakhir hari ini dan masih bertanda **Sekarang**. XI TKJ 1 mulai besok, sampai "seterusnya", bertanda **Akan datang** | |
+| 2.2.11 | Di **Pindah sekolah, keluar, atau lulus**, pilih **Status** `Pindah sekolah` dengan **Hari terakhir di sekolah** besok → **Simpan status** | Ditolak: "Tanggal tidak boleh setelah hari ini. ..." | |
+| 2.2.12 | Ulangi dengan hari terakhir hari ini → **Simpan status** → **Ya, lanjutkan** | Konfirmasi menyebut "Riwayat kelas XI RPL 2 ditutup pada tanggal itu dan akun login dinonaktifkan." Halaman siswa menampilkan "Status: Pindah sekolah", dan baris XI TKJ 1 yang akan datang hilang dari riwayat. Siswa hilang dari daftar siswa, dan muncul lagi dengan filter status **Pindah sekolah** (badge berteks). Login siswa itu ditolak: "Akun Anda dinonaktifkan. Hubungi Admin TU." | |
+| 2.2.13 | Di halaman siswa itu, **Kembalikan status Aktif** → **Ya, lanjutkan** | "<nama> kembali berstatus Aktif dan bisa login. Daftarkan lagi ke kelasnya lewat form kelas di halaman ini." Siswa bisa login lagi | |
 
 ### 2.3 Impor Siswa dari CSV
 
-Buat file `siswa.csv` (atau isi template dari tombol **Unduh template CSV**):
+Buat file `siswa.csv` (atau isi template dari tombol **Unduh template CSV**). Kolom `nisn` dan `jk` (L/P) boleh ditambahkan atau dikosongkan:
 ```
 nis,nama
 99000001,Siswa Impor Satu
@@ -129,26 +147,28 @@ nis,nama
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.3.1 | **Siswa** → **Impor CSV**. Isi **Kelas** `X TKJ 1`, pilih file di atas | Muncul pratinjau "Pratinjau: 2 siswa ke kelas X TKJ 1" berisi tabel NIS, nama (nama berkoma tetap utuh), dan kelas. Tombol berubah menjadi **Impor 2 siswa** | |
+| 2.3.1 | **Siswa** → **Impor CSV**. Pilih **Kelas** `X TKJ 1` dari daftar, lalu pilih file di atas | Muncul pratinjau "Pratinjau: 2 siswa ke kelas X TKJ 1" berisi tabel NIS, nama (nama berkoma tetap utuh), dan kelas. Tombol berubah menjadi **Impor 2 siswa** | |
 | 2.3.2 | Klik **Impor 2 siswa** | Kembali ke daftar siswa yang tersaring kelas X TKJ 1. Kedua siswa tampil dengan badge **Password awal** | |
 | 2.3.3 | Unggah file yang salah satu barisnya keliru (misalnya NIS berisi huruf, atau NIS kembar) | Baris yang salah sudah terlihat di pratinjau. Jika tetap diimpor: "Impor dibatalkan, tidak ada data yang disimpan." beserta nomor baris yang salah | |
-| 2.3.4 | Kosongkan **Kelas**, lalu unggah file tanpa kolom `kelas`. Coba juga file tanpa kolom `nis` | "File tidak punya kolom kelas. Pilih kelas di atas, atau tambahkan kolom kelas di file." / "Baris pertama harus berisi judul kolom: nis, nama, kelas." | |
-| 2.3.5 | Isi **Kelas** `X TKJ 1`, unggah file berkolom `nis,nama,kelas` yang salah satu barisnya berkelas lain (misalnya `X TKJ 2`) | Baris itu ditolak: "kelas X TKJ 2 berbeda dengan kelas yang dipilih (X TKJ 1)." | |
-| 2.3.6 | Kosongkan **Kelas**, unggah file `nis,nama,kelas` berisi dua kelas berbeda | Pratinjau menyebut jumlah per kelas. Setelah impor, setiap siswa masuk kelas sesuai kolom `kelas` | |
-| 2.3.7 | Klik **Unduh template CSV** dan **Template banyak kelas** | Terunduh file CSV berisi judul kolom `nis,nama` dan `nis,nama,kelas` | |
+| 2.3.4 | Pilih **Kelas** "Banyak kelas (sesuai kolom kelas di file)", lalu unggah file tanpa kolom `kelas`. Coba juga file tanpa kolom `nis` | "File tidak punya kolom kelas. Pilih kelas di atas, atau tambahkan kolom kelas di file." / "Baris pertama harus berisi judul kolom: nis, nama, kelas." | |
+| 2.3.5 | Pilih **Kelas** `X TKJ 1`, unggah file berkolom `nis,nama,kelas` yang salah satu barisnya berkelas lain (misalnya `X TKJ 2`) | Baris itu ditolak: "kelas X TKJ 2 berbeda dengan kelas yang dipilih (X TKJ 1)." | |
+| 2.3.6 | Pilih "Banyak kelas", unggah file `nis,nama,kelas` berisi dua kelas berbeda. Tulis salah satunya `x tkj1` (huruf kecil, tanpa spasi) | `x tkj1` tetap dikenali sebagai X TKJ 1. Pratinjau menyebut jumlah per kelas. Setelah impor, setiap siswa masuk kelas sesuai kolom `kelas` | |
+| 2.3.7 | Klik **Unduh template CSV** dan **Template banyak kelas** | Terunduh file CSV berisi judul kolom `nis,nama,nisn,jk` dan `nis,nama,kelas,nisn,jk` | |
 | 2.3.8 | Di daftar siswa yang difilter satu kelas, klik **Impor CSV** | Kolom **Kelas** di form impor sudah terisi kelas itu | |
 | 2.3.9 | Login sebagai `99000001` dengan password `99000001` (NIS) | Langsung masuk halaman **Ganti Password** dengan pemberitahuan password awal, tanpa menu bawah. Membuka `/siswa` dikembalikan ke halaman ini | |
 | 2.3.10 | Ganti password (password lama = NIS) | Langsung masuk beranda siswa. Badge **Password awal** di daftar siswa admin hilang. Login berikutnya memakai password baru | |
+| 2.3.11 | Pilih "Banyak kelas", unggah file yang kolom `kelas`-nya berisi kelas yang tidak ada, misalnya `XIV RPL 9` | Pratinjau langsung menulis 'Baris 2: kelas "XIV RPL 9" tidak ada. Kelas yang tersedia: ...' beserta daftar kelasnya. Jika tetap diimpor, seluruh impor dibatalkan | |
+| 2.3.12 | Unggah file berkolom `nisn` dan `jk`, satu baris dengan NISN 9 digit | Pratinjau menulis "1 baris salah" dan "Baris 2: NISN harus 10 digit angka. Kosongkan jika belum ada." Setelah file diperbaiki dan dipilih ulang, kolom NISN dan JK terisi di pratinjau. Setelah diimpor, NISN tampil di daftar siswa dan jenis kelamin di halaman siswa | |
 
 ### 2.4 Guru, Orang Tua, dan Konselor BK
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.4.1 | **Guru** → tambah guru dengan NIP salah format, NIP kembar, atau username kembar | Ditolak dengan pesan yang jelas | |
-| 2.4.2 | Tambah guru yang benar dengan username berhuruf besar | Username disimpan huruf kecil. Guru bisa login | |
-| 2.4.3 | **Orang Tua** → tambah orang tua | Bisa login ke `/orang-tua` | |
+| 2.4.2 | Tambah guru yang benar dengan username berhuruf besar | Pesan "Guru <nama> ditambahkan dan bisa login dengan username <username huruf kecil>. Atur jadwal mengajarnya di menu Jadwal, dan wali kelas di menu Kelas." Guru bisa login | |
+| 2.4.3 | **Orang Tua** → tambah orang tua | Pesan menyebut username-nya dan cara menghubungkan ke anak (halaman siswa, isian **Orang tua / wali**). Bisa login ke `/orang-tua` | |
 | 2.4.4 | **Konselor BK** → **Tambah Guru BK** | Bisa login ke `/bk` | |
-| 2.4.5 | Ubah data Guru BK yang sudah ada | Data tersimpan | |
+| 2.4.5 | Ubah data Guru BK yang sudah ada, isi juga password baru | "Data <nama> disimpan. Password diganti." | |
 
 ### 2.5 Nonaktifkan Akun
 
@@ -157,7 +177,7 @@ nis,nama
 | 2.5.1 | Login sebagai siswa di browser lain. Admin menonaktifkan siswa itu | Begitu siswa pindah halaman, dia langsung keluar dan tidak bisa login lagi | |
 | 2.5.2 | Admin mengaktifkan kembali | Siswa bisa login lagi | |
 | 2.5.3 | Ulangi untuk akun guru, orang tua, dan Guru BK | Hasilnya sama | |
-| 2.5.4 | Lihat kartu "Siswa aktif" di dashboard | Angka berkurang saat dinonaktifkan dan bertambah saat diaktifkan | |
+| 2.5.4 | Lihat kartu "Siswa aktif" di dashboard saat **akun** siswa dinonaktifkan | Angka **tidak** berubah, karena siswa itu masih bersekolah. Angka baru berkurang saat status siswa diubah menjadi Pindah sekolah, Keluar, atau Lulus (2.2.12), dan bertambah lagi saat dikembalikan Aktif | |
 
 ### 2.6 Jadwal Pelajaran
 
@@ -166,37 +186,53 @@ nis,nama
 | 2.6.1 | Tambah jadwal dengan jam selesai sebelum jam mulai (jam dan menit dipilih dari dropdown) | Ditolak | |
 | 2.6.2 | Tambah jadwal yang bentrok untuk guru yang sama | Ditolak: jadwal guru bentrok | |
 | 2.6.3 | Tambah jadwal yang bentrok untuk kelas yang sama | Ditolak: jadwal kelas bentrok | |
-| 2.6.4 | Tambah, ubah, lalu hapus jadwal yang benar | Semua berhasil | |
+| 2.6.4 | Tambah, ubah, lalu hapus jadwal yang benar. Kelas, mapel, dan guru dipilih dari daftar | Semua berhasil, dengan pesan yang menyebut mapel, kelas, hari, dan jamnya. Jadwal yang belum pernah dipakai sesi boleh dihapus | |
 | 2.6.5 | Nonaktifkan seorang guru, lalu buka form jadwal | Guru itu tidak muncul di pilihan | |
 | 2.6.6 | **Tambah jadwal**, pilih jam mulai `07` : `00`, lalu klik **2 JP** | Jam selesai terisi `08` : `30` (2 x 45 menit), tombol **2 JP** tersorot. Tombol JP tidak bisa diklik sebelum jam mulai dipilih | |
 | 2.6.7 | Setelah 2.6.6, ubah jam mulai menjadi `08` : `00` | Jam selesai ikut bergeser menjadi `09` : `30`. Jam selesai tetap bisa diubah manual | |
 | 2.6.8 | Buka **Ubah** pada jadwal yang menitnya bukan kelipatan 5 (misalnya hasil uji sebelumnya `21:11`) | Jam yang tersimpan tetap tampil apa adanya, tidak berubah sendiri | |
+| 2.6.9 | Buka **Jadwal** | Judul menyebut semester yang ditampilkan, misalnya "Semester Ganjil 2026/2027 (berjalan)" beserta tanggalnya. Ada pilihan semester, kelas, dan guru di atas tabel | |
+| 2.6.10 | Filter **Guru** ke guru yang belum punya jadwal, lalu filter **Kelas** ke kelas yang belum punya jadwal (misalnya X RPL 1) | "<nama guru> belum punya jadwal di Semester ..." dan "<kelas> belum punya jadwal di Semester ..." dengan tautan **Tambah jadwal** | |
+| 2.6.11 | Buka **Ubah** pada jadwal yang sudah pernah dipakai sesi (misalnya jadwal `guru1` setelah bagian 3) | Semester, kelas, dan mapel terkunci dengan keterangan alasannya. Guru, hari, dan jam tetap bisa diubah. Tombol **Hapus jadwal** tidak ada, hanya **Nonaktifkan jadwal** | |
+| 2.6.12 | **Nonaktifkan jadwal** → **Ya, lanjutkan** | Kembali ke daftar jadwal dengan pesan "Jadwal ... dinonaktifkan. ...". Barisnya bertanda **Nonaktif** dan jadwal itu hilang dari beranda guru dan siswa. **Aktifkan lagi** di halaman ubah mengembalikannya (ditolak jika sekarang bentrok) | |
+| 2.6.13 | **Salin dari semester lain**: **Salin dari** semester berjalan, **Ke** semester berikutnya → **Lihat pratinjau** | Setiap jadwal tampil dengan hasil **Akan disalin** atau **Tidak disalin** beserta alasannya | |
+| 2.6.14 | Klik **Salin N jadwal** → **Ya, lanjutkan**. Buka lagi pratinjau yang sama | "N jadwal disalin dari ... ke ...", lalu daftar jadwal semester tujuan terbuka. Pratinjau kedua menulis "Tidak disalin: Sudah ada di semester tujuan.", jadi jadwal tidak tergandakan | |
 
 ### 2.7 Lokasi Sekolah
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.7.1 | Tambah lokasi dengan latitude 200 atau radius 0 | Ditolak | |
-| 2.7.2 | Tambah lokasi kedua lalu jadikan aktif | Hanya **satu** lokasi yang aktif | |
+| 2.7.2 | Tambah lokasi kedua lalu jadikan aktif | Hanya **satu** lokasi yang aktif. Pesannya menyebut radius lokasi baru dan "<lokasi lama> tidak dipakai lagi." | |
 | 2.7.3 | Hapus lokasi yang tidak aktif | Berhasil. Lokasi aktif tidak punya tombol hapus | |
 | 2.7.4 | Ubah lokasi aktif, hilangkan centang aktif, lalu simpan | Muncul peringatan "Belum ada lokasi aktif". **Aktifkan lagi** sesudahnya agar siswa bisa absen | |
 
-### 2.8 Wali Kelas
+### 2.8 Kelas, Jurusan, dan Wali Kelas
+
+Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.8.1 | **Wali Kelas** → pilih guru untuk sebuah kelas → **Simpan** | Tersimpan. Guru itu mendapat menu **Kelas Saya** dan **Izin** | |
+| 2.8.1 | **Kelas** → pada baris sebuah kelas, pilih guru di kolom wali kelas → **Simpan** | "Wali kelas <kelas> disimpan: <nama guru>." Jika guru itu sudah mewalikan kelas lain, pesannya menyebut kelas itu. Guru itu mendapat menu **Kelas Saya** dan **Izin** | |
 | 2.8.2 | Ganti wali kelas ke guru lain | Menu wali kelas pindah ke guru yang baru | |
+| 2.8.3 | **Kelas** | Kelas tahun ajaran berjalan dikelompokkan per tingkat (X, XI, XII) dengan jurusan, wali kelas, dan jumlah siswa. Tahun ajaran lain bisa dipilih | |
+| 2.8.4 | **Tambah kelas**: pilih **Tingkat** `XII`, **Jurusan** `TKJ`, isi **Nomor rombel** `2` | **Nama kelas** terisi otomatis "XII TKJ 2" dan tetap bisa diubah. Setelah disimpan: "Kelas XII TKJ 2 (tahun ajaran ...) ditambahkan, belum ada wali kelas." | |
+| 2.8.5 | Tambah kelas yang sama sekali lagi | Ditolak: "Kelas XII TKJ 2 sudah ada di tahun ajaran .... Nomor rombel berikutnya yang belum dipakai: 3 (XII TKJ 3)." Isian tidak hilang | |
+| 2.8.6 | **Tambah beberapa kelas**: tingkat `X`, jurusan `RPL`, jumlah rombel `3` | X RPL 2 dan X RPL 3 ditambahkan. Pesan menyebut X RPL 1 sudah ada sehingga dilewati | |
+| 2.8.7 | **Jurusan** → tambah jurusan dengan kode yang sudah ada (misalnya `rpl`) | Ditolak: "Kode jurusan RPL sudah dipakai." Kode jurusan selalu disimpan huruf besar | |
+| 2.8.8 | Buka **Ubah** pada kelas yang sudah punya siswa (misalnya XI RPL 1). Lalu buka **Ubah** pada XII TKJ 2 dari 2.8.4 | XI RPL 1 tidak punya tombol hapus, dengan keterangan "Kelas ini sudah punya N riwayat siswa, N jadwal, dan N kegiatan kalender, jadi tidak bisa dihapus." Pilihan tahun ajarannya terkunci. XII TKJ 2 yang masih kosong bisa dihapus lewat **Hapus kelas** → **Ya, lanjutkan** | |
 
 ### 2.9 Kalender Sekolah
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.9.1 | **Kalender** → **Tambah**, jenis **Libur** hari ini untuk satu kelas | Beranda guru dan siswa kelas itu menampilkan "Libur: ...". Sesi pelajaran kelas itu tidak bisa dibuka. Kelas lain tetap bisa | |
+| 2.9.1 | **Kalender** → **Tambah**, jenis **Libur** hari ini, centang satu kelas di **Kelas yang terdampak** | Ringkasan di atas centang berbunyi "Berlaku untuk 1 kelas: ...". Setelah disimpan, beranda guru dan siswa kelas itu menampilkan "Libur: ...". Sesi pelajaran kelas itu tidak bisa dibuka. Kelas lain tetap bisa | |
 | 2.9.2 | Tambah **Kegiatan** hari ini dengan guru penanggung jawab dan jam yang sedang berjalan | Guru penanggung jawab melihat tombol **Buka sesi kegiatan** | |
 | 2.9.3 | Isi jam selesai sebelum jam mulai, atau rentang tanggal lebih dari 62 hari | Ditolak | |
 | 2.9.4 | Ubah lalu hapus libur yang belum dipakai | Berhasil | |
 | 2.9.5 | Buka kegiatan yang sudah punya sesi | Tampil daftar kehadiran kegiatan. Tidak ada tombol hapus | |
+| 2.9.6 | Di form kalender, klik **Semua kelas XI**, lalu **Semua kelas** | Semua kelas XI tercentang dan ringkasannya menyebut jumlah dan nama kelasnya. Tombolnya berubah menjadi **Lepas kelas XI**. **Semua kelas** melepas semua centang, dan ringkasannya kembali "Berlaku untuk semua kelas" | |
+| 2.9.7 | Centang beberapa kelas, lalu isi **Sampai tanggal** setelah akhir tahun ajaran (setelah 30 Juni) | Ditolak: "... Pisahkan menjadi dua entri." Centang kelas tidak hilang | |
 
 ### 2.10 Izin & Sakit, dan Dispensasi
 
@@ -224,6 +260,51 @@ nis,nama
 |---|---|---|---|
 | 2.12.1 | Ubah **Batas alpa**, **Batas terlambat**, dan **Periode (hari)** → **Simpan pengaturan** | "Pengaturan disimpan." Daftar di halaman Guru BK menyesuaikan | |
 | 2.12.2 | Ubah **Lama 1 jam pelajaran** menjadi `40` → **Simpan jam pelajaran**. Buka **Tambah jadwal**, pilih jam mulai `07:00`, klik **2 JP**. Kembalikan ke `45` setelah uji | "Lama jam pelajaran disimpan." Jam selesai terisi `08:20`. Jadwal yang sudah ada tidak berubah | |
+
+### 2.13 Tahun Ajaran dan Semester
+
+Contoh tahun di bawah mengikuti uji pada semester Ganjil 2026/2027. Jika diuji di tahun ajaran lain, gunakan tahun ajaran berikutnya dari tahun berjalan.
+
+| No | Coba ini | Yang seharusnya terjadi | Hasil |
+|---|---|---|---|
+| 2.13.1 | **Tahun Ajaran** | Daftar tahun ajaran beserta kedua semesternya. Tahun ajaran berjalan bertanda **Berjalan**, semester yang sedang berlangsung bertanda **Sedang berjalan** | |
+| 2.13.2 | **Tambah tahun ajaran**, pilih **Tahun mulai** tahun depan. Ganti pilihan tahun mulai beberapa kali | Nama (misalnya 2027/2028) dan semua tanggal terisi otomatis: 1 Juli sampai 30 Juni, Ganjil Juli-Desember, Genap Januari-Juni. Tanggal ikut berganti saat tahun mulai diganti | |
+| 2.13.3 | Simpan tahun ajaran dari 2.13.2 | "Tahun ajaran 2027/2028 ditambahkan. ... Langkah berikutnya: tambahkan kelas untuk tahun ajaran ini." Barisnya menampilkan **Belum ada kelas, tambahkan** | |
+| 2.13.4 | Tambah tahun ajaran lain yang **Berlaku dari**-nya masuk rentang 2027/2028 (misalnya tahun mulai 2028, berlaku dari 1 Juni 2028) | Ditolak: "Bentrok dengan tahun ajaran 2027/2028 (...)" | |
+| 2.13.5 | **Ubah** 2027/2028: buat semester Genap mulai sebelum semester Ganjil selesai, atau semester Genap selesai setelah tahun ajaran berakhir | Ditolak dengan pesan di kolom yang salah, misalnya "Semester Genap harus dimulai setelah semester Ganjil selesai (...)" atau "Semester Genap harus berada di dalam tahun ajaran, yang selesai ..." | |
+| 2.13.6 | Buka **Ubah** tahun ajaran berjalan, lalu tahun ajaran dari 2.13.3 | Tahun ajaran berjalan tidak punya tombol hapus, dengan keterangan "Tahun ajaran yang sudah punya kelas atau jadwal tidak bisa dihapus, ...". Tahun ajaran 2.13.3 yang belum punya kelas punya tombol **Hapus tahun ajaran** (jangan dihapus, masih dipakai di 2.15) | |
+
+### 2.14 Mata Pelajaran
+
+| No | Coba ini | Yang seharusnya terjadi | Hasil |
+|---|---|---|---|
+| 2.14.1 | **Mapel** → **Tambah mapel** dengan nama `basis  DATA` (dua spasi, huruf besar) | Ditolak: 'Mapel "Basis Data" sudah ada.' | |
+| 2.14.2 | Tambah mapel baru dengan **Kelompok** `Kejuruan` | "Mapel ... (Kejuruan) ditambahkan dan bisa dipilih di form jadwal." Mapel itu muncul di pilihan **Tambah jadwal** | |
+| 2.14.3 | **Ubah** mapel itu, hilangkan centang **Aktif (bisa dipilih di form jadwal)** → simpan | Pesan menyebut mapel dinonaktifkan dan tidak muncul lagi di form jadwal; jadwal yang sudah ada tetap berjalan | |
+| 2.14.4 | Buka **Ubah** pada mapel yang sudah dipakai jadwal (misalnya Pemrograman Web) | Tidak ada tombol hapus, dengan keterangan "Mapel ini dipakai N jadwal, jadi tidak bisa dihapus. Jika tidak diajarkan lagi, hilangkan centang Aktif ..." | |
+
+### 2.15 Kenaikan Kelas dan Kelulusan
+
+Butuh tahun ajaran berikutnya dari 2.13.3. Untuk menguji kelulusan, tambahkan dulu satu siswa baru di kelas `XII RPL 1` (seperti 2.2.3), karena kelas XII di data awal belum punya siswa.
+
+| No | Coba ini | Yang seharusnya terjadi | Hasil |
+|---|---|---|---|
+| 2.15.1 | **Kelas** → **Kenaikan kelas** | "Tahun ajaran 2027/2028 belum punya kelas" dengan tombol **Salin N kelas dari 2026/2027**. Setelah **Ya, lanjutkan**: "N kelas disalin dari ... Sekarang naikkan siswa per kelas." Siswa dan wali kelas tidak ikut disalin | |
+| 2.15.2 | Lihat tabel per tingkat | Setiap kelas asal punya usulan tujuan: XI RPL 1 → XII RPL 1, kelas XII → **Lulus**. Status **Belum diproses**, atau "Tidak ada siswa" untuk kelas kosong | |
+| 2.15.3 | **Proses** XI RPL 1, lepas centang satu siswa | Siswa itu bertanda **Tinggal kelas** dengan pilihan kelas setingkat tahun depan (XI RPL 1). Ringkasan di bawah: "XI RPL 1 → XII RPL 1: 2 siswa naik, 1 tinggal kelas." | |
+| 2.15.4 | **Simpan kenaikan XI RPL 1** → baca konfirmasi → **Ya, lanjutkan** | Konfirmasi menyebut jumlah yang naik, nama yang tinggal kelas, serta tanggal kelas lama berakhir (30 Juni) dan kelas baru dimulai (1 Juli). Setelah disimpan, statusnya **Selesai** dengan "2 naik · 1 tinggal kelas". Di halaman siswa, kelas tahun depan bertanda **Akan datang**. Laporan dan **Kelas Saya** tahun ini tidak berubah | |
+| 2.15.5 | **Lihat** XI RPL 1 → **Batalkan kenaikan XI RPL 1** → **Ya, lanjutkan** | "Kenaikan XI RPL 1 dibatalkan. 3 siswa kembali tercatat di XI RPL 1 (2026/2027)." Kelas tahun depan siswa itu hilang dari riwayat kelasnya | |
+| 2.15.6 | **Proses** XII RPL 1 | Kelas tujuan berisi **Lulus (tidak ada kelas tujuan)**. Konfirmasi menyebut "... siswa lulus. Akun login mereka dinonaktifkan." Setelah disimpan, siswa itu tidak bisa login dan berstatus **Lulus** | |
+| 2.15.7 | **Lihat** XII RPL 1 → **Batalkan kenaikan XII RPL 1** | Siswa kembali berstatus Aktif dan bisa login lagi | |
+
+### 2.16 Menu, Pesan, dan Ukuran Teks
+
+| No | Coba ini | Yang seharusnya terjadi | Hasil |
+|---|---|---|---|
+| 2.16.1 | Lihat menu samping admin | Menu dikelompokkan: **Kehadiran** (Dashboard, Izin & Sakit, Dispensasi, Laporan), **Data Sekolah** (Tahun Ajaran, Kelas, Mapel, Jadwal, Kalender, Lokasi Sekolah), **Pengguna** (Siswa, Guru, Konselor BK, Orang Tua), lalu **Pengaturan** | |
+| 2.16.2 | Simpan data apa pun yang kembali ke halaman lain (tambah kelas, simpan siswa, salin jadwal) | Pesan hijau di halaman tujuan menyebut apa yang terjadi (nama, kelas, tanggal), bukan hanya "Berhasil". Pesan tetap terlihat sampai ditutup dengan tombol ✕ atau pindah halaman | |
+| 2.16.3 | Perbesar browser ke 200% (Ctrl dan +), lalu buka form tambah siswa, form jadwal, dan halaman kenaikan kelas | Tidak ada teks terpotong atau tombol tertutup. Teks di dalam isian sama besar dengan teks biasa | |
+| 2.16.4 | Isi form tambah kelas hanya dengan keyboard (Tab, panah, Enter) | Semua isian bisa dicapai dan dipilih, lalu form terkirim dengan Enter | |
 
 ---
 
@@ -373,6 +454,7 @@ Kamera dan GPS di HP hanya bisa dipakai lewat **HTTPS**. Alamat seperti `http://
 | 7.6 | Absen masuk, kunci layar, buka lagi setelah 2/3 pelajaran, lalu scan | Absen selesai berhasil | |
 | 7.7 | Menu ⋮ → **Instal aplikasi** | Ikon "Absensi SMK" muncul di layar utama dan bisa dipakai absen | |
 | 7.8 | Semua halaman di layar HP | Tidak ada yang perlu digeser ke samping. Siswa punya navigasi bawah (Beranda, Absen, Riwayat, Izin) | |
+| 7.9 | Android: **Setelan** → **Tampilan** → **Ukuran font** paling besar. Buka beranda guru, halaman sesi guru, beranda siswa, izin siswa, dan beranda orang tua | Tidak ada teks terpotong atau saling menimpa. Tombol tetap mudah disentuh (minimal seukuran ujung jari) | |
 
 ---
 
@@ -403,7 +485,7 @@ Bagian ini memastikan angka di dashboard dan ringkasan **sama** di semua tempat.
 > **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026).** Masalah angka izin yang ditemukan di putaran uji pertama (PU-07 sampai PU-11 di `docs/iterasi-perbaikan-hasil-uji.md`) sudah diperbaiki di iterasi 2. Batasan yang masih ada:
 > - Angka di dashboard dijumlahkan **per sesi**: siswa yang sakit seharian dan kelasnya punya 3 sesi hari ini terhitung 3 di kartu Izin/Sakit, sama seperti cara kartu Hadir menghitung.
 > - Hitungan per hari baru untuk **izin dan sakit**. Hari hadir dan hari alpa untuk rapor (PS-01 di `docs/analisis-perbedaan-sistem.md`) belum dihitung, karena aturannya masih perlu dikonfirmasi ke sekolah.
-> - Hari sekolah ditentukan dari jadwal kelas **saat ini**. Jika jadwal kelas diubah di tengah semester, hitungan per hari untuk tanggal lama ikut memakai jadwal baru.
+> - Hari sekolah ditentukan dari jadwal kelas **per semester** (sejak iterasi 4). Jika hari sebuah jadwal diubah di tengah semester, hitungan per hari untuk tanggal lama di semester itu ikut memakai hari jadwal yang baru.
 
 ---
 

@@ -2,7 +2,8 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getClassNames } from "@/lib/queries/master-data";
+import { enrolledOn, enrollmentCovers, isoDate } from "@/lib/academic";
+import { getClasses } from "@/lib/queries/academic";
 import { schoolNow } from "@/lib/attendance/server";
 import { USER_NAME_SELECT, userDisplayName } from "@/lib/user-name";
 
@@ -15,11 +16,22 @@ async function findDispensations(where: Prisma.LeaveRequestWhereInput) {
     orderBy: [{ dateFrom: "desc" }, { id: "desc" }],
     take: LIST_LIMIT,
     include: {
-      student: { select: { name: true, nis: true, className: true } },
-      reviewer: { select: USER_NAME_SELECT },
+      student: {
+        select: {
+          name: true,
+          nis: true,
+          enrollments: { select: { joinedAt: true, leftAt: true, class: { select: { name: true } } } },
+        },
+      },
+      creator: { select: USER_NAME_SELECT },
     },
   });
-  return rows.map(({ reviewer, ...d }) => ({ ...d, createdByName: reviewer ? userDisplayName(reviewer) : null }));
+  // Kelas yang ditampilkan adalah kelas siswa pada tanggal dispensasi.
+  return rows.map(({ creator, student: { enrollments, ...student }, ...d }) => {
+    const date = isoDate(d.dateFrom);
+    const className = enrollments.find((e) => enrollmentCovers(e, date))?.class.name ?? "-";
+    return { ...d, student: { ...student, className }, createdByName: userDisplayName(creator) };
+  });
 }
 
 export type DispensationRow = Awaited<ReturnType<typeof findDispensations>>[number];
@@ -31,20 +43,32 @@ export type DispensationRow = Awaited<ReturnType<typeof findDispensations>>[numb
  */
 export async function getDispensationPageData(
   kelas: unknown,
-  { createdBy, homeroomClasses = [] }: { createdBy?: number; homeroomClasses?: string[] } = {},
+  { createdBy, homeroomClasses = [] }: { createdBy?: number; homeroomClasses?: { id: number }[] } = {},
 ) {
-  const classNames = await getClassNames();
-  const className = typeof kelas === "string" && classNames.includes(kelas) ? kelas : undefined;
+  const today = schoolNow().date;
+  const classes = await getClasses();
+  const selected = typeof kelas === "string" ? classes.find((c) => c.name === kelas) : undefined;
   const [students, dispensations, classDispensations] = await Promise.all([
-    className
+    selected
       ? prisma.student.findMany({
-          where: { className, user: { isActive: true } },
+          where: { status: "AKTIF", user: { isActive: true }, enrollments: { some: { classId: selected.id, ...enrolledOn(today) } } },
           orderBy: { name: "asc" },
           select: { id: true, nis: true, name: true },
         })
       : Promise.resolve([]),
-    findDispensations(createdBy ? { reviewedBy: createdBy } : {}),
-    homeroomClasses.length ? findDispensations({ student: { className: { in: homeroomClasses } } }) : Promise.resolve(null),
+    findDispensations(createdBy ? { createdBy } : {}),
+    homeroomClasses.length
+      ? findDispensations({
+          student: { enrollments: { some: { classId: { in: homeroomClasses.map((c) => c.id) }, ...enrolledOn(today) } } },
+        })
+      : Promise.resolve(null),
   ]);
-  return { classNames, className, students, dispensations, classDispensations, today: schoolNow().date };
+  return {
+    classNames: classes.map((c) => c.name),
+    className: selected?.name,
+    students,
+    dispensations,
+    classDispensations,
+    today,
+  };
 }

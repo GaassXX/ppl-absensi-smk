@@ -1,18 +1,27 @@
 // Guru dan wali kelas (MD-03 sampai MD-05). Pemanggil wajib sudah memanggil requireRole.
+// Iterasi 4: wali kelas disimpan di classes.homeroom_teacher_id, per tahun ajaran.
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/dal";
+import { compareClasses } from "@/lib/academic";
+import { getCurrentAcademicYear, getStudentClassOn } from "@/lib/queries/academic";
 
-/** Profil guru beserta kelas yang ia walikan. `null` jika pengguna bukan guru. */
+export type HomeroomClass = { id: number; name: string; grade: number };
+
+/** Profil guru beserta kelas yang ia walikan di tahun ajaran berjalan. `null` jika pengguna bukan guru. */
 export const getTeacherContext = cache(async (userId: number) => {
-  const teacher = await prisma.teacher.findUnique({
-    where: { userId },
-    select: { id: true, homerooms: { select: { className: true }, orderBy: { className: "asc" } } },
-  });
+  const teacher = await prisma.teacher.findUnique({ where: { userId }, select: { id: true } });
   if (!teacher) return null;
-  return { teacherId: teacher.id, homeroomClasses: teacher.homerooms.map((h) => h.className) };
+  const year = await getCurrentAcademicYear();
+  const classes: HomeroomClass[] = year
+    ? await prisma.schoolClass.findMany({
+        where: { homeroomTeacherId: teacher.id, academicYearId: year.id },
+        select: { id: true, name: true, grade: true },
+      })
+    : [];
+  return { teacherId: teacher.id, homeroomClasses: classes.sort(compareClasses) };
 });
 
 /** Guru yang sedang login, beserta id guru dan kelas walinya. */
@@ -24,16 +33,27 @@ export async function requireTeacher() {
 }
 
 /** Wali kelas dari sebuah kelas, atau `null` jika belum diatur. */
-export async function getHomeroomTeacher(className: string) {
-  const homeroom = await prisma.homeroom.findUnique({
-    where: { className },
-    select: { teacher: { select: { id: true, name: true, userId: true, user: { select: { isActive: true } } } } },
+export async function getHomeroomTeacher(classId: number) {
+  const cls = await prisma.schoolClass.findUnique({
+    where: { id: classId },
+    select: {
+      homeroomTeacher: { select: { id: true, name: true, userId: true, user: { select: { isActive: true } } } },
+    },
   });
-  return homeroom?.teacher ?? null;
+  return cls?.homeroomTeacher ?? null;
 }
 
 /** Apakah pengguna (guru) adalah wali kelas dari kelas tersebut. */
-export async function isHomeroomOf(userId: number, className: string) {
-  const teacher = await getHomeroomTeacher(className);
+export async function isHomeroomOf(userId: number, classId: number) {
+  const teacher = await getHomeroomTeacher(classId);
   return !!teacher && teacher.userId === userId;
+}
+
+/**
+ * Apakah pengguna (guru) adalah wali kelas siswa saat ini. Izin dikonfirmasi wali kelas dari
+ * kelas siswa hari ini, sehingga siswa yang pindah kelas ditangani wali kelas barunya.
+ */
+export async function isHomeroomOfStudent(userId: number, studentId: number) {
+  const cls = await getStudentClassOn(studentId);
+  return !!cls && (await isHomeroomOf(userId, cls.id));
 }

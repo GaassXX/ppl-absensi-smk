@@ -1,21 +1,10 @@
 // Iterasi 3 dari hasil uji (docs/iterasi-perbaikan-hasil-uji.md): PU-12 sampai PU-15.
 import { expect, test, type Page } from "@playwright/test";
-import { db, field, jakartaNow, login, loginAdmin, logout, setScheduleTime } from "./helpers";
+import { db, ensureClass, ensureStudent, ensureSubject, field, jakartaNow, login, loginAdmin, logout, setScheduleTime } from "./helpers";
 
 /** Siswa uji dengan password sama dengan akun seed. Aman dipanggil berulang kali. */
 async function createStudent(nis: string, name: string, className = "XII E2E AKUN") {
-  await db(
-    `INSERT INTO users (username, password_hash, role)
-     SELECT $1::text, password_hash, 'STUDENT' FROM users WHERE username = 'admin'
-     ON CONFLICT (username) DO NOTHING`,
-    [nis],
-  );
-  await db(
-    `INSERT INTO students (user_id, nis, name, class_name)
-     SELECT id, $1::text, $2::text, $3::text FROM users WHERE username = $1::text
-     ON CONFLICT (nis) DO NOTHING`,
-    [nis, name, className],
-  );
+  await ensureStudent(nis, name, await ensureClass(className));
 }
 
 async function changePassword(page: Page, current: string, next: string, confirm = next) {
@@ -84,20 +73,23 @@ test.describe("PU-14 impor siswa per kelas", () => {
     expect((await download).suggestedFilename()).toBe("template-impor-siswa.csv");
 
     const single = await page.request.get("/admin/siswa/impor/template");
-    expect((await single.text()).replace(/^﻿/, "").trim()).toBe("nis,nama");
+    // I4-05: kolom nisn dan jk (L/P) boleh dikosongkan.
+    expect((await single.text()).replace(/^﻿/, "").trim()).toBe("nis,nama,nisn,jk");
     const multi = await page.request.get("/admin/siswa/impor/template?kolom=kelas");
-    expect((await multi.text()).replace(/^﻿/, "").trim()).toBe("nis,nama,kelas");
+    expect((await multi.text()).replace(/^﻿/, "").trim()).toBe("nis,nama,kelas,nisn,jk");
   });
 
   test("impor satu kelas dengan pratinjau, lalu siswa wajib ganti password saat login pertama", async ({ page }) => {
     const CLASS = "X E2E IMPOR";
+    // I4-05: kelas tujuan impor dipilih dari kelas yang sudah ada.
+    await ensureClass(CLASS, { grade: 10 });
     await loginAdmin(page);
     await page.goto(`/admin/siswa?kelas=${encodeURIComponent("XI RPL 2")}`);
     await page.getByRole("link", { name: "Impor CSV" }).click();
     // Halaman daftar siswa juga punya filter berlabel "Kelas", jadi tunggu sampai pindah halaman.
-    await expect(page).toHaveURL(/\/admin\/siswa\/impor\?kelas=XI(%20|\+)RPL(%20|\+)2$/);
-    await expect(field(page, "Kelas")).toHaveValue("XI RPL 2");
-    await field(page, "Kelas").fill(CLASS);
+    await expect(page).toHaveURL(/\/admin\/siswa\/impor\?kelas=\d+$/);
+    await expect(field(page, "Kelas").locator("option:checked")).toHaveText("XI RPL 2");
+    await field(page, "Kelas").selectOption({ label: CLASS });
 
     // Kolom kelas di file yang berbeda dengan kelas yang dipilih: terlihat di pratinjau dan ditolak server.
     await field(page, "File CSV").setInputFiles({
@@ -122,7 +114,8 @@ test.describe("PU-14 impor siswa per kelas", () => {
     await expect(page.getByRole("row", { name: /99310001/ })).toContainText("Password awal");
 
     const rows = await db<{ nis: string; class_name: string; must_change_password: boolean }>(
-      `SELECT s.nis, s.class_name, u.must_change_password FROM students s JOIN users u ON u.id = s.user_id
+      `SELECT s.nis, c.name AS class_name, u.must_change_password FROM students s JOIN users u ON u.id = s.user_id
+       JOIN class_enrollments e ON e.student_id = s.id AND e.left_at IS NULL JOIN classes c ON c.id = e.class_id
        WHERE s.nis IN ('99310001', '99310002') ORDER BY s.nis`,
     );
     expect(rows).toEqual([
@@ -154,6 +147,8 @@ test.describe("PU-13 input jam jadwal", () => {
   const SUBJECT = "E2E Jam Pelajaran";
 
   test("tombol JP mengisi jam selesai sesuai lama 1 JP di Pengaturan", async ({ page }) => {
+    await ensureClass("XII E2E JADWAL");
+    await ensureSubject(SUBJECT);
     await loginAdmin(page);
     await page.goto("/admin/pengaturan");
     await field(page, "Lama 1 jam pelajaran (menit)").fill("40");
@@ -173,23 +168,23 @@ test.describe("PU-13 input jam jadwal", () => {
       await setScheduleTime(page, "Jam mulai", "08:00");
       await expectTime(page, "Jam selesai", "09:20");
 
+      await field(page, "Kelas").selectOption({ label: "XII E2E JADWAL" });
+      await field(page, "Mata pelajaran").selectOption({ label: SUBJECT });
       await field(page, "Guru").selectOption({ label: "Siti Rahmawati (199002022015022002)" });
-      await field(page, "Kelas").fill("XII E2E JADWAL");
-      await field(page, "Mata pelajaran").fill(SUBJECT);
       await field(page, "Hari").selectOption({ label: "Minggu" });
       await page.getByRole("button", { name: "Tambah jadwal" }).click();
-      await expect(page).toHaveURL("/admin/jadwal");
+      await expect(page).toHaveURL(/\/admin\/jadwal\?semester=\d+&kelas=XII(%20|\+)E2E(%20|\+)JADWAL$/);
       await expect(page.getByRole("row", { name: new RegExp(SUBJECT) })).toContainText("08:00-09:20");
 
       // Jadwal lama dengan menit bukan kelipatan 5 tetap terbaca di form ubah.
-      await db("UPDATE schedules SET start_time = '08:07' WHERE subject = $1", [SUBJECT]);
+      await db("UPDATE schedules SET start_time = '08:07' WHERE subject_id = (SELECT id FROM subjects WHERE name = $1)", [SUBJECT]);
       await page.reload();
       await page.getByRole("row", { name: new RegExp(SUBJECT) }).getByRole("link", { name: "Ubah" }).click();
       await expectTime(page, "Jam mulai", "08:07");
       await expectTime(page, "Jam selesai", "09:20");
     } finally {
       await db("DELETE FROM app_settings WHERE key = 'lesson'");
-      await db("DELETE FROM schedules WHERE subject = $1", [SUBJECT]);
+      await db("DELETE FROM schedules WHERE subject_id = (SELECT id FROM subjects WHERE name = $1)", [SUBJECT]);
     }
   });
 });

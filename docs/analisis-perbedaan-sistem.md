@@ -1,6 +1,6 @@
 # Analisis Perbedaan Sistem dengan Praktik Sekolah Nyata
 
-> **Status: usulan, belum dikerjakan.** Disusun 2 Desember 2026. Dokumen ini membandingkan alur absensi di sistem dengan praktik di SMA/SMK di Indonesia. Dasar dan sumbernya ada di `docs/riset-birokrasi-absensi.md`. Kekurangan yang bersifat struktur tabel dibahas di `docs/analisis-database.md` (ID `DB-xx`).
+> **Status: usulan, dijadwalkan di iterasi 4** (`docs/rencana-iterasi-4.md`). PS-07, PS-08, dan PS-11 tetap di luar lingkup. Disusun 2 Desember 2026. Dokumen ini membandingkan alur absensi di sistem dengan praktik di SMA/SMK di Indonesia. Dasar dan sumbernya ada di `docs/riset-birokrasi-absensi.md`. Kekurangan yang bersifat struktur tabel dibahas di `docs/analisis-database.md` (ID `DB-xx`).
 
 ID memakai awalan `PS` (perbedaan sistem). Prioritas: **M** Must, **S** Should, **C** Could.
 

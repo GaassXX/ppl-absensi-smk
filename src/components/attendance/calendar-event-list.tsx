@@ -4,7 +4,8 @@ import { formatLeaveRange } from "@/components/attendance/leave-badge";
 
 export const EVENT_TYPE_LABEL = { LIBUR: "Libur", KEGIATAN: "Kegiatan" } as const;
 
-type CalendarEvent = { id: number; name: string; type: "LIBUR" | "KEGIATAN"; dateFrom: Date; dateTo: Date; classNames: string[] };
+/** `classes` kosong berarti berlaku untuk semua kelas. */
+type CalendarEvent = { id: number; name: string; type: "LIBUR" | "KEGIATAN"; dateFrom: Date; dateTo: Date; classes: { class: { name: string } }[] };
 
 /** MD-07: hari libur dan kegiatan sekolah dalam periode, agar riwayat tidak terlihat kosong tanpa keterangan. */
 export function CalendarEventList({ events, title = "Kalender sekolah" }: { events: CalendarEvent[]; title?: string }) {
@@ -26,7 +27,7 @@ export function CalendarEventList({ events, title = "Kalender sekolah" }: { even
                 </p>
                 <p className="text-muted-foreground">
                   {formatLeaveRange(e.dateFrom, e.dateTo)}
-                  {e.classNames.length > 0 && ` · ${e.classNames.join(", ")}`}
+                  {e.classes.length > 0 && ` · ${e.classes.map((c) => c.class.name).join(", ")}`}
                 </p>
               </div>
               {e.type === "LIBUR" && <Badge variant="secondary">Tanpa KBM</Badge>}
