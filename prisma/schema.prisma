@@ -1,5 +1,5 @@
 // Schema database Sistem Absensi Digital Siswa.
-// Dokumentasi lengkap: docs/database.md. Jika berbeda, file ini yang berlaku.
+// Dokumentasi lengkap: docs/5-database.md. Jika berbeda, file ini yang berlaku.
 
 generator client {
   provider = "prisma-client"

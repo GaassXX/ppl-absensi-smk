@@ -1,4 +1,6 @@
-# Panduan Pengujian Sprint 3
+# Arsip: Uji Sprint 3
+
+> **Arsip.** Panduan ini dipakai untuk menguji Sprint 3 (November 2026). Sejak itu aturan dan tampilan aplikasi sudah berubah, jadi untuk menguji aplikasi sekarang pakai `../pengujian/panduan-uji.md`. File ini disimpan karena nomor ujinya (misalnya `L-01`) dipakai di nama tes otomatis di folder `e2e/`. Kode seperti `D-01` di sini adalah nomor uji, bukan kode keputusan di `../3-keputusan.md`.
 
 Pengujian hasil Sprint 3: dashboard real-time, rekap dan ekspor Excel, halaman orang tua, absen selesai pelajaran, PWA, dan backup.
 
@@ -92,7 +94,7 @@ Catatan desain: absensi yang gagal hanya dikirim ulang **selama halaman masih te
 
 ## 3. Uji di HP Nyata (wajib manual)
 
-Gunakan cara yang sama dengan `docs/testing-sprint-2.md` bagian 5 (Cloudflare Tunnel). Admin membuat jadwal pendek untuk hari ini (misalnya 30 menit) agar absen selesai cepat terbuka (menit ke-20).
+Gunakan cara yang sama dengan `uji-sprint-2.md` bagian 5 (Cloudflare Tunnel). Admin membuat jadwal pendek untuk hari ini (misalnya 30 menit) agar absen selesai cepat terbuka (menit ke-20).
 
 | No | Langkah | Hasil yang diharapkan | Lulus |
 |---|---|---|---|

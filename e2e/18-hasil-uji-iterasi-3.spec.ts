@@ -1,4 +1,4 @@
-// Iterasi 3 dari hasil uji (docs/iterasi-perbaikan-hasil-uji.md): PU-12 sampai PU-15.
+// Iterasi 3 dari hasil uji (docs/arsip/perbaikan-hasil-uji.md): PU-12 sampai PU-15.
 import { expect, test, type Page } from "@playwright/test";
 import { db, ensureClass, ensureStudent, ensureSubject, field, jakartaNow, login, loginAdmin, logout, setScheduleTime } from "./helpers";
 

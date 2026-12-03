@@ -1,63 +1,113 @@
-# Dokumentasi Database
+# Database
 
-Sistem Absensi Digital Siswa SMK Putra Perdana Indonesia. Dokumen ini menjelaskan rancangan database PostgreSQL yang dipetakan dari class diagram SRS (Gambar 13, bagian 3.4) dan dikelola dengan Prisma.
+Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana aturannya. Bagian 1 bisa dibaca siapa saja. Bagian 2 dan 3 berisi perbedaan dari class diagram SRS beserta kekurangan yang ditemukan. Bagian 4 dan seterusnya adalah rincian teknis untuk programmer.
 
-> **Sumber kebenaran:** `prisma/schema.prisma`. Jika dokumen ini berbeda dengan schema, schema yang berlaku. Perbarui dokumen ini setiap kali ada migrasi yang mengubah struktur.
+> **Acuan utama:** `prisma/schema.prisma`. Jika dokumen ini berbeda dengan file itu, file itu yang benar. Perbarui dokumen ini setiap kali ada migrasi yang mengubah struktur database.
 
-## 1. Ringkasan
+## 1. Gambaran Singkat
 
-| Item | Nilai |
+**Data yang disimpan, dikelompokkan menurut kegunaannya:**
+
+| Kelompok | Isi | Tabel |
+|---|---|---|
+| Akun dan orang | Akun login, lalu profil Admin TU, guru, Guru BK, orang tua, dan siswa | `users`, `admins`, `teachers`, `counselors`, `parents`, `students` |
+| Data sekolah | Tahun ajaran, semester, jurusan, kelas, riwayat kelas siswa, mata pelajaran, jadwal, lokasi sekolah, kalender, pengaturan | `academic_years`, `semesters`, `majors`, `classes`, `class_enrollments`, `subjects`, `schedules`, `school_locations`, `school_events`, `school_event_classes`, `app_settings` |
+| Kehadiran | Sesi yang dibuka guru (berisi QR), catatan hadir per siswa, dan lokasi saat absen masuk dan absen selesai | `attendance_sessions`, `attendance`, `attendance_events` |
+| Izin | Pengajuan izin dan sakit, serta dispensasi | `leave_requests` |
+| Pemantauan | Catatan tindak lanjut Guru BK, dan catatan siapa melakukan apa (audit log) | `counseling_notes`, `audit_logs` |
+
+**Hal yang perlu diketahui:**
+- **Alpa tidak disimpan.** Siswa yang tidak absen tidak punya catatan kehadiran. Alpa dihitung saat laporan dibuat: siswa peserta sesi yang sudah berakhir, tanpa catatan hadir, dan tanpa izin yang disetujui.
+- **Kelas siswa dilihat per tanggal.** Siswa tidak "punya" satu kelas. Yang disimpan adalah riwayatnya: di kelas mana, dari tanggal berapa sampai tanggal berapa. Karena itu rekap tahun lalu tidak berubah saat siswa naik atau pindah kelas.
+- **Jam selalu dari server.** Jam absen tidak diambil dari HP siswa, jadi mengubah jam HP tidak berpengaruh.
+- **Data tidak dihapus.** Akun dinonaktifkan. Siswa yang lulus, pindah, atau keluar diberi status, dan riwayat kehadirannya tetap ada.
+
+**Ringkasan teknis:**
+
+| Hal | Nilai |
 |---|---|
-| DBMS | PostgreSQL |
+| Database | PostgreSQL |
 | ORM | Prisma 7 (driver adapter `@prisma/adapter-pg`) |
-| Penamaan tabel/kolom | `snake_case`, tabel jamak (`users`, `attendance_sessions`) |
-| Penyimpanan waktu | UTC (`timestamp`), dikonversi ke `Asia/Jakarta` di lapisan aplikasi |
+| Penamaan tabel dan kolom | `snake_case`, nama tabel jamak (`users`, `attendance_sessions`) |
+| Penyimpanan waktu | UTC (`timestamp`), diubah ke `Asia/Jakarta` di aplikasi |
 | Penyimpanan tanggal | `date` berisi tanggal lokal sekolah (tahun ajaran, semester, riwayat kelas, `session_date`, izin, kalender) |
-| Primary key | `id` integer auto-increment |
-| Penghapusan data | Tidak menghapus akun secara fisik, gunakan `is_active = false`. Siswa yang lulus, pindah, atau keluar ditandai lewat `students.status` |
+| Primary key | `id` integer yang bertambah otomatis |
+| Penghapusan data | Akun tidak dihapus, tetapi `is_active = false`. Siswa yang lulus, pindah, atau keluar ditandai lewat `students.status` |
 
-## 2. Perubahan dari Class Diagram SRS
+## 2. Perbedaan dari Class Diagram SRS
 
-Rancangan mengikuti class diagram SRS, dengan tambahan berikut yang diperlukan agar kebutuhan fungsional bisa terpenuhi. **Tambahan ini perlu disepakati tim** dan sebaiknya dicatat sebagai revisi SRS.
+Rancangan mengikuti class diagram SRS (Gambar 13, bagian 3.4), ditambah hal-hal di bawah agar kebutuhan fungsional bisa terpenuhi. Tambahan ini perlu dicatat sebagai revisi SRS (D-14 di `3-keputusan.md`).
+
+**Sejak awal:**
 
 | Tambahan | Alasan | Kebutuhan |
 |---|---|---|
-| `schedules.teacher_id` | Sistem harus mencocokkan jadwal dengan guru yang membuka sesi | FR-03, FR-04 |
-| `attendance_sessions.expires_at` | QR Code kedaluwarsa agar tidak bisa dipakai dari luar jam pelajaran | FR-04, NFR-06 |
-| `attendance_events.accuracy_m`, `inside_radius`, `distance_m` | Bukti validasi GPS dan bahan penelusuran jika ada sengketa | FR-06, NFR-06 |
-| Tabel `leave_requests` | Pengajuan izin/sakit memerlukan proses konfirmasi, tidak ada di class diagram | FR-11 |
-| Tabel `audit_logs` | Pencatatan aktivitas pengguna | FR-18, NFR-02 |
+| `schedules.teacher_id` | Jadwal harus dicocokkan dengan guru yang membuka sesi | FR-03, FR-04 |
+| `attendance_sessions.expires_at` | QR kedaluwarsa, agar tidak bisa dipakai di luar jam pelajaran | FR-04, NFR-06 |
+| `attendance_events.accuracy_m`, `inside_radius`, `distance_m` | Bukti pemeriksaan GPS, dan bahan penelusuran jika ada sengketa | FR-06, NFR-06 |
+| Tabel `leave_requests` | Izin dan sakit perlu dikonfirmasi. Tidak ada di class diagram | FR-11 |
+| Tabel `audit_logs` | Catatan aktivitas pengguna | FR-18, NFR-02 |
 
-**Tambahan dari masukan dosen** (migrasi `masukan_dosen`, lihat `docs/masukan-dosen.md`):
+**Dari masukan dosen** (migrasi `masukan_dosen`, lihat `arsip/masukan-dosen.md`):
 
-| Tambahan | Alasan | Masukan |
+| Tambahan | Alasan | Pekerjaan |
 |---|---|---|
-| `attendance.method`, `attendance.manual_reason` | Absen manual oleh guru saat QR/HP/GPS bermasalah, dengan alasan | MD-01 |
-| Wali kelas per kelas | Awalnya tabel `homerooms` berisi teks `class_name`. Sejak iterasi 4 diganti `classes.homeroom_teacher_id` | MD-03 |
+| `attendance.method`, `attendance.manual_reason` | Absen manual oleh guru saat QR, HP, atau GPS bermasalah, dengan alasan | MD-01 |
+| Wali kelas per kelas | Awalnya tabel `homerooms` berisi teks nama kelas. Sejak iterasi 4 diganti `classes.homeroom_teacher_id` | MD-03 |
 | Peran `COUNSELOR` dan tabel `counselors` | Guru BK sebagai pengguna tersendiri yang hanya melihat data | MD-08 |
 | Tabel `counseling_notes` | Catatan tindak lanjut BK per siswa | MD-10 |
 | Nilai `DISPENSASI` di `LeaveType` | Dispensasi untuk siswa yang mengikuti kegiatan sekolah | MD-06 |
 | Tabel `school_events` | Kalender sekolah: hari libur dan kegiatan | MD-07 |
-| `attendance_sessions.schedule_id` opsional, tambah `event_id` | Sesi kegiatan yang tidak terikat jadwal pelajaran | MD-09 |
-| Tabel `app_settings` | Batas "siswa perlu perhatian" yang diatur Admin TU dari aplikasi | MD-08 |
+| `attendance_sessions.schedule_id` boleh kosong, ditambah `event_id` | Sesi kegiatan yang tidak terikat jadwal pelajaran | MD-09 |
+| Tabel `app_settings` | Pengaturan yang diubah Admin TU dari aplikasi | MD-08 |
 
-**Data master iterasi 4** (migrasi `iterasi_4_data_master`, lihat `docs/rencana-iterasi-4.md` bagian 5). Kelas dan mapel tidak lagi berupa teks, sehingga rekap masa lalu tidak berubah saat siswa naik atau pindah kelas.
+**Dari iterasi 4 langkah 1** (migrasi `iterasi_4_data_master`, lihat `arsip/iterasi-4-langkah-1.md`). Kelas dan mapel tidak lagi berupa teks, sehingga rekap masa lalu tidak berubah saat siswa naik atau pindah kelas.
 
 | Perubahan | Alasan | Dasar |
 |---|---|---|
 | Tabel `academic_years` dan `semesters` | Jadwal disusun per semester, kelas per tahun ajaran. Tahun ajaran dan semester berjalan ditentukan dari tanggal hari ini | DB-07, D-09 |
-| Tabel `majors` dan `classes` | Kelas menjadi data, bukan teks yang diketik. Wali kelas disimpan di `classes.homeroom_teacher_id` | DB-04, DB-06, D-03 |
+| Tabel `majors` dan `classes` | Kelas menjadi data yang dipilih, bukan teks yang diketik. Wali kelas disimpan di `classes.homeroom_teacher_id` | DB-04, DB-06, D-03 |
 | Tabel `class_enrollments` (riwayat kelas) | Kelas siswa pada suatu tanggal bisa ditelusuri, termasuk setelah pindah kelas dan kenaikan kelas | DB-01 |
-| Tabel `subjects` | Mapel dipilih dari daftar, tanpa duplikat karena beda huruf besar atau spasi | DB-05 |
-| Tabel `school_event_classes` | Kelas yang terdampak libur/kegiatan dipilih dari daftar, menggantikan `school_events.class_names` | DB-04 |
-| `students.nisn`, `gender`, `entry_year`, `status` | Data siswa yang dipakai sekolah dan e-Rapor; status sekolah terpisah dari akun login | DB-13 |
+| Tabel `subjects` | Mapel dipilih dari daftar, tanpa kembar karena beda huruf besar atau spasi | DB-05 |
+| Tabel `school_event_classes` | Kelas yang terdampak libur atau kegiatan dipilih dari daftar, menggantikan `school_events.class_names` | DB-04 |
+| `students.nisn`, `gender`, `entry_year`, `status` | Data siswa yang dipakai sekolah dan e-Rapor. Status sekolah terpisah dari akun login | DB-13 |
 | `schedules.semester_id`, `class_id`, `subject_id`, `is_active` | Jadwal terikat semester. Jadwal yang sudah dipakai sesi dinonaktifkan, bukan dihapus | DB-02, D-07 |
-| `attendance_sessions.session_date` dan unique per jadwal/kegiatan per tanggal | Sesi ganda ditolak database. Query per tanggal tidak lagi menghitung dari `opened_at` | DB-08 |
+| `attendance_sessions.session_date` dan unique per jadwal atau kegiatan per tanggal | Sesi ganda ditolak database. Pencarian per tanggal tidak lagi menghitung dari `opened_at` | DB-08 |
 | `leave_requests.created_by` dan CHECK rentang tanggal | Pembuat pengajuan tercatat terpisah dari yang menyetujui | DB-10, DB-14 |
 | Unique index parsial `school_locations` | Hanya satu lokasi sekolah yang aktif | DB-09 |
 | Dihapus: `students.class_name`, `schedules.class_name`, `schedules.subject`, `school_events.class_names`, tabel `homerooms`, `attendance.monitoring_status`, enum `MonitoringStatus`, nilai `HEARTBEAT` | Digantikan relasi di atas, atau tidak dipakai lagi | D-08, DB-18 |
 
-## 3. Diagram Relasi (ERD)
+## 3. Kekurangan Desain yang Ditemukan
+
+Ditinjau 2 Desember 2026. Kode memakai awalan `DB`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati.
+
+Masalah terbesar waktu itu: ada data yang bisa mengubah rekap masa lalu tanpa terlihat. Siswa tidak punya riwayat kelas, mengubah jadwal ikut mengubah sesi lama, dan rekap semester tidak bisa dikunci. Ini serius karena angka kehadiran dipakai untuk rapor dan kenaikan kelas.
+
+| Kode | Masalah | Akibatnya | Penyelesaian | Prioritas | Status |
+|---|---|---|---|---|---|
+| DB-01 | Siswa tidak punya riwayat kelas | Saat kenaikan kelas, rekap kelas tahun lalu ikut berubah. Siswa pindah kelas dihitung alpa di kelas barunya sebelum ia masuk | Tabel `class_enrollments`. Peserta sesi diambil dari kelas siswa pada tanggal sesi | M | Selesai (I4-01, I4-05, I4-09) |
+| DB-02 | Mengubah jadwal ikut mengubah sesi lama | Mapel atau kelas sesi lama ikut berganti | Jadwal terikat semester. Kelas dan mapel dikunci jika sudah dipakai sesi | M | Selesai (I4-07, D-07) |
+| DB-03 | Rekap semester tidak bisa dikunci | Izin yang disetujui setelah rapor dicetak membuat angka di aplikasi berbeda dari rapor | Tabel `semester_attendance_summaries` (siswa, semester, hari hadir, sakit, izin, alpa, `locked_at`, `locked_by`) | S | Belum (I4-15) |
+| DB-04 | Kelas hanya berupa teks di 4 tempat | Salah ketik ("XI RPL1") membuat kelas baru tanpa disadari | Tabel `classes` | M | Selesai (I4-03, I4-08) |
+| DB-05 | Mapel hanya berupa teks | Rekap per mapel rawan beda ejaan | Tabel `subjects` | M | Selesai (I4-04) |
+| DB-06 | Jurusan hanya tersirat di nama kelas | Tidak bisa membuat rekap per jurusan | Tabel `majors` | S | Selesai (I4-03) |
+| DB-07 | Belum ada tahun ajaran dan semester | Rekap hanya memakai rentang tanggal | Tabel `academic_years` dan `semesters` | M | Selesai (I4-02) |
+| DB-08 | Satu sesi per jadwal per hari hanya dijaga kode | Tombol ditekan dua kali bisa membuat 2 sesi | `session_date` dan unique (`schedule_id`, `session_date`) | M | Selesai (I4-01) |
+| DB-09 | Satu lokasi aktif hanya dijaga kode | Dua permintaan yang bersamaan bisa menghasilkan dua lokasi aktif | Unique index parsial | C | Selesai (I4-01) |
+| DB-10 | Tanggal akhir izin tidak diperiksa database | Izin dengan tanggal terbalik bisa tersimpan | CHECK `date_to >= date_from` | S | Selesai (I4-01) |
+| DB-11 | Satu siswa hanya bisa punya satu akun orang tua | Ayah dan ibu tidak bisa sama-sama punya akun. Orang tua tidak punya nomor HP | Tabel `student_guardians` dan `parents.phone` | S | Belum (I4-17) |
+| DB-12 | Satu akun hanya satu peran | Guru BK yang juga mengajar harus memakai 2 akun | Tabel `staff` dan `user_roles`. Perubahan besar | C | Di luar lingkup |
+| DB-13 | Data siswa minim | Tidak ada NISN, jenis kelamin, angkatan, dan status | Kolom `nisn`, `gender`, `entry_year`, `status` | S | Selesai (I4-05) |
+| DB-14 | Pembuat dispensasi disimpan di kolom penyetuju | Satu kolom dipakai untuk dua arti | Kolom `created_by` | S | Selesai (I4-01) |
+| DB-15 | Dispensasi untuk banyak siswa tidak dikelompokkan | Dispensasi 5 siswa menjadi 5 baris lepas | Tabel `dispensations` atau kolom `batch_id` | C | Di luar lingkup |
+| DB-16 | Tidak ada lampiran surat | Surat dokter tidak bisa dilampirkan | Kolom atau tabel lampiran | S | Belum (I4-16) |
+| DB-17 | Izin selalu seharian | Izin pulang lebih awal tidak bisa dicatat | Kolom jam mulai dan jam selesai | C | Di luar lingkup |
+| DB-18 | Kolom peninggalan pemantauan berkala tidak terpakai | Membingungkan | Dihapus | S | Selesai (D-08) |
+| DB-19 | Belum ada persetujuan orang tua, koordinat disimpan selamanya | Tidak sesuai UU PDP Pasal 25 | Tabel `guardian_consents` dan aturan masa simpan | S | Belum (I4-20) |
+
+Tambahan yang direncanakan di luar daftar ini: kolom `leave_requests.letter_number` (nomor surat dispensasi) di I4-22, jika usulan revisi D-01 disetujui.
+
+## 4. Diagram Relasi (ERD)
 
 ```mermaid
 erDiagram
@@ -95,20 +145,22 @@ erDiagram
   APP_SETTINGS
 ```
 
-`school_locations` berdiri sendiri. Sistem memakai satu-satunya lokasi yang `is_active = true` untuk validasi geofencing, kecuali sesi kegiatan yang punya lokasi sendiri di `school_events`. `app_settings` juga berdiri sendiri.
+`school_locations` berdiri sendiri. Aplikasi memakai satu-satunya lokasi dengan `is_active = true` untuk memeriksa radius, kecuali sesi kegiatan yang punya lokasi sendiri di `school_events`. `app_settings` juga berdiri sendiri.
 
 Kelas siswa tidak disimpan di `students`. Kelas siswa pada suatu tanggal adalah baris `class_enrollments` yang rentangnya (`joined_at` sampai `left_at`) memuat tanggal itu.
 
-## 4. Enum
+## 5. Enum
+
+Enum adalah kolom yang isinya hanya boleh salah satu dari daftar nilai tertentu.
 
 | Enum | Nilai | Keterangan |
 |---|---|---|
 | `Role` | `ADMIN`, `TEACHER`, `STUDENT`, `PARENT`, `COUNSELOR` | Satu akun hanya satu peran. `COUNSELOR` = Guru BK. Wali kelas tetap `TEACHER` |
 | `SessionStatus` | `ACTIVE`, `CLOSED` | Status sesi absensi |
-| `AttendanceStatus` | `HADIR`, `TERLAMBAT` | Ditentukan otomatis oleh server, atau dipilih guru saat absen manual. Alpa **tidak** disimpan, dihitung saat query |
+| `AttendanceStatus` | `HADIR`, `TERLAMBAT` | Ditentukan otomatis oleh server, atau dipilih guru saat absen manual. Alpa **tidak** disimpan, tetapi dihitung saat laporan dibuat |
 | `AttendanceMethod` | `QR`, `MANUAL` | Cara kehadiran dicatat |
 | `EventType` | `CHECK_IN`, `CHECK_OUT` | Jenis kejadian lokasi: absen masuk dan absen selesai |
-| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI` | Jenis pengajuan. `DISPENSASI` dibuat guru/Admin TU dan langsung `APPROVED` |
+| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI` | Jenis pengajuan. `DISPENSASI` dibuat guru atau Admin TU dan langsung `APPROVED`. Diusulkan hanya Admin TU (revisi D-01, I4-22) |
 | `LeaveStatus` | `PENDING`, `APPROVED`, `REJECTED` | Status konfirmasi pengajuan |
 | `SchoolEventType` | `LIBUR`, `KEGIATAN` | Jenis entri kalender sekolah |
 | `CounselingStatus` | `DIPROSES`, `SELESAI` | Status catatan tindak lanjut BK |
@@ -116,11 +168,11 @@ Kelas siswa tidak disimpan di `students`. Kelas siswa pada suatu tanggal adalah 
 | `Gender` | `L`, `P` | Jenis kelamin siswa |
 | `SubjectGroup` | `UMUM`, `KEJURUAN` | Kelompok mata pelajaran |
 
-## 5. Struktur Tabel
+## 6. Struktur Tabel
 
-Tanda: **PK** primary key, **FK** foreign key, **UQ** unique, **NN** not null.
+Tanda: **PK** primary key, **FK** foreign key (merujuk ke tabel lain), **UQ** unik, **NN** wajib diisi.
 
-### 5.1 `users`
+### 6.1 `users`
 Akun login untuk semua peran.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -133,14 +185,14 @@ Akun login untuk semua peran.
 | must_change_password | boolean | NN, default `false` | `true` untuk siswa hasil impor CSV (password awal = NIS). Semua halaman dialihkan ke `/akun` sampai password diganti (PU-14) |
 | created_at | timestamp | NN, default now | |
 
-### 5.2 `admins`
+### 6.2 `admins`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
 | user_id | integer | FK → users.id, UQ, NN | Relasi 1:1 |
 | name | varchar | NN | |
 
-### 5.3 `teachers`
+### 6.3 `teachers`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
@@ -148,14 +200,14 @@ Akun login untuk semua peran.
 | nip | varchar | UQ, NN | |
 | name | varchar | NN | |
 
-### 5.4 `parents`
+### 6.4 `parents`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
 | user_id | integer | FK → users.id, UQ, NN | |
 | name | varchar | NN | |
 
-### 5.5 `students`
+### 6.5 `students`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
@@ -168,9 +220,9 @@ Akun login untuk semua peran.
 | entry_year | smallint | nullable | Angkatan (tahun masuk), misalnya 2026 |
 | status | StudentStatus | NN, default `AKTIF` | Selain `AKTIF`, siswa tidak tampil di daftar siswa default dan akunnya dinonaktifkan |
 
-Kelas siswa ada di `class_enrollments` (5.10), bukan di tabel ini.
+Kelas siswa ada di `class_enrollments` (6.10), bukan di tabel ini.
 
-### 5.6 `academic_years`
+### 6.6 `academic_years`
 Tahun ajaran, misalnya 2026/2027 (I4-02).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -183,7 +235,7 @@ Tahun ajaran, misalnya 2026/2027 (I4-02).
 
 Rentang dua tahun ajaran tidak boleh tumpang tindih (dicek di server action, dengan pesan yang menyebut tahun ajaran yang bentrok). Tahun ajaran hanya bisa dihapus jika belum punya kelas dan jadwal.
 
-### 5.7 `semesters`
+### 6.7 `semesters`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
@@ -194,7 +246,7 @@ Rentang dua tahun ajaran tidak boleh tumpang tindih (dicek di server action, den
 
 UQ (`academic_year_id`, `number`). Aplikasi memastikan kedua semester berada di dalam rentang tahun ajaran dan Ganjil selesai sebelum Genap dimulai. Tanggal semester tidak bisa digeser sampai mengeluarkan sesi yang sudah dibuka di semester itu.
 
-### 5.8 `majors`
+### 6.8 `majors`
 Jurusan (kompetensi atau konsentrasi keahlian).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -203,7 +255,7 @@ Jurusan (kompetensi atau konsentrasi keahlian).
 | code | varchar(10) | UQ, NN | Contoh: `RPL`. Huruf besar dan angka tanpa spasi |
 | name | varchar(100) | NN | Contoh: `Rekayasa Perangkat Lunak` |
 
-### 5.9 `classes`
+### 6.9 `classes`
 Kelas (rombongan belajar) dalam satu tahun ajaran. Model Prisma-nya `SchoolClass`, karena `class` adalah kata kunci JavaScript.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -218,7 +270,7 @@ Kelas (rombongan belajar) dalam satu tahun ajaran. Model Prisma-nya `SchoolClass
 
 UQ (`academic_year_id`, `name`): "XI RPL 1" tahun 2026/2027 dan "XI RPL 1" tahun 2027/2028 adalah dua kelas berbeda. Kelas hanya bisa dihapus jika belum punya siswa, jadwal, atau kegiatan.
 
-### 5.10 `class_enrollments`
+### 6.10 `class_enrollments`
 Riwayat kelas siswa (I4-05, I4-06).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -233,7 +285,7 @@ Constraint tambahan (ditulis manual di migrasi):
 - CHECK `class_enrollments_date_range_check`: `left_at` tidak sebelum `joined_at`.
 - EXCLUDE `class_enrollments_no_overlap` (butuh ekstensi `btree_gist`): rentang tanggal milik satu siswa tidak boleh tumpang tindih, jadi pada satu tanggal siswa hanya di satu kelas.
 
-### 5.11 `subjects`
+### 6.11 `subjects`
 Mata pelajaran (I4-04).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -247,7 +299,7 @@ Mata pelajaran (I4-04).
 
 Mapel yang sudah dipakai jadwal tidak bisa dihapus, hanya dinonaktifkan.
 
-### 5.12 `schedules`
+### 6.12 `schedules`
 Jadwal pelajaran per semester (D-07).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -264,7 +316,7 @@ Jadwal pelajaran per semester (D-07).
 
 Jadwal yang sudah dipakai sesi: semester, kelas, dan mapel terkunci, sedangkan guru, hari, dan jam tetap bisa diubah. Jadwal seperti ini tidak bisa dihapus, hanya dinonaktifkan. Bentrok guru atau kelas di hari dan jam yang sama ditolak saat menyimpan, mengaktifkan lagi, dan menyalin jadwal.
 
-### 5.13 `school_locations`
+### 6.13 `school_locations`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
@@ -274,7 +326,7 @@ Jadwal yang sudah dipakai sesi: semester, kelas, dan mapel terkunci, sedangkan g
 | radius_m | integer | NN | Radius geofencing dalam meter |
 | is_active | boolean | NN, default `true` | Hanya satu lokasi aktif, dijaga unique index parsial `school_locations_single_active_key` |
 
-### 5.14 `attendance_sessions`
+### 6.14 `attendance_sessions`
 Sesi absensi yang dibuka guru, berisi token QR.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -293,7 +345,7 @@ Constraint tambahan:
 - CHECK `attendance_sessions_source_check`: tepat satu dari `schedule_id` dan `event_id` yang terisi.
 - UQ (`schedule_id`, `session_date`) dan UQ (`event_id`, `session_date`): satu sesi per jadwal atau kegiatan per tanggal. Jika tombol buka sesi ditekan dua kali, permintaan kedua memakai sesi yang sudah dibuat.
 
-### 5.15 `attendance`
+### 6.15 `attendance`
 Satu baris per siswa per sesi.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -309,7 +361,7 @@ Satu baris per siswa per sesi.
 
 Constraint tambahan: **UQ (`session_id`, `student_id`)** untuk mencegah check-in ganda (FR-07), dan **CHECK `attendance_manual_reason_check`**: `method = 'MANUAL'` wajib punya `manual_reason`. Absen manual tidak punya baris `attendance_events` (tanpa koordinat).
 
-### 5.16 `attendance_events`
+### 6.16 `attendance_events`
 Catatan lokasi tiap kejadian (absen masuk dan absen selesai).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -324,7 +376,7 @@ Catatan lokasi tiap kejadian (absen masuk dan absen selesai).
 | distance_m | float | nullable | Jarak ke titik sekolah hasil hitung server |
 | inside_radius | boolean | NN | Hasil validasi geofencing |
 
-### 5.17 `leave_requests`
+### 6.17 `leave_requests`
 Pengajuan izin atau sakit dari siswa, dan dispensasi dari guru/Admin TU (`type = DISPENSASI`).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -341,7 +393,7 @@ Pengajuan izin atau sakit dari siswa, dan dispensasi dari guru/Admin TU (`type =
 | reviewed_at | timestamp | nullable | |
 | created_at | timestamp | NN, default now | |
 
-### 5.18 `audit_logs`
+### 6.18 `audit_logs`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
@@ -353,7 +405,7 @@ Pengajuan izin atau sakit dari siswa, dan dispensasi dari guru/Admin TU (`type =
 | ip_address | varchar | nullable | |
 | created_at | timestamp | NN, default now | |
 
-### 5.19 `counselors`
+### 6.19 `counselors`
 Profil Guru BK (peran `COUNSELOR`).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -363,7 +415,7 @@ Profil Guru BK (peran `COUNSELOR`).
 | nip | varchar | UQ, NN | |
 | name | varchar | NN | |
 
-### 5.20 `school_events`
+### 6.20 `school_events`
 Kalender sekolah (MD-07) dan sumber sesi kegiatan (MD-09).
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -381,7 +433,7 @@ Kalender sekolah (MD-07) dan sumber sesi kegiatan (MD-09).
 | radius_m | integer | nullable | |
 | created_at | timestamp | NN, default now | |
 
-### 5.21 `school_event_classes`
+### 6.21 `school_event_classes`
 Kelas yang terdampak libur atau kegiatan (I4-08). Tidak ada baris = berlaku untuk semua kelas.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -391,7 +443,7 @@ Kelas yang terdampak libur atau kegiatan (I4-08). Tidak ada baris = berlaku untu
 
 Jika kelas dipilih, rentang tanggal kegiatan harus berada di dalam satu tahun ajaran. Kegiatan yang melewati pergantian tahun ajaran dipisah menjadi dua entri.
 
-### 5.22 `counseling_notes`
+### 6.22 `counseling_notes`
 Catatan tindak lanjut BK (MD-10). Hanya terlihat oleh Guru BK dan wali kelas siswa.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -405,7 +457,7 @@ Catatan tindak lanjut BK (MD-10). Hanya terlihat oleh Guru BK dan wali kelas sis
 | created_at | timestamp | NN, default now | |
 | updated_at | timestamp | NN | |
 
-### 5.23 `app_settings`
+### 6.23 `app_settings`
 Pengaturan yang diubah Admin TU dari aplikasi.
 
 | Kolom | Tipe | Constraint | Keterangan |
@@ -414,7 +466,9 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 | value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). Nilai default dipakai jika belum diatur |
 | updated_at | timestamp | NN | |
 
-## 6. Index
+## 7. Index
+
+Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
 
 | Tabel | Index | Tujuan |
 |---|---|---|
@@ -439,30 +493,39 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 | leave_requests | index (`student_id`, `date_from`) | |
 | audit_logs | index (`user_id`, `created_at`) | Penelusuran aktivitas |
 
-## 7. Aturan Integritas dan Bisnis
+## 8. Aturan
 
-1. **Satu akun satu peran.** `users.role` menentukan tabel profil mana yang terisi. Setiap tabel profil memiliki `user_id` unik, dan aplikasi memastikan peran sesuai.
+Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan ditambahkan bertahap. Nomornya dipertahankan supaya rujukan lama tetap cocok.
+
+1. **Satu akun satu peran.** `users.role` menentukan tabel profil mana yang terisi. Setiap tabel profil punya `user_id` unik, dan aplikasi memastikan perannya sesuai.
 2. **Waktu selalu dari server.** `check_in_at`, `check_out_at`, dan `recorded_at` diisi server, tidak pernah diterima dari browser (NFR-03).
-3. **Status terlambat.** `status = TERLAMBAT` jika `check_in_at - attendance_sessions.opened_at` lebih dari 5 menit, selain itu `HADIR` (FR-08).
-4. **Geofencing di server.** Jarak dihitung dengan rumus Haversine terhadap lokasi aktif. Hasilnya disimpan di `attendance_events` (`distance_m`, `inside_radius`). Absensi dengan `inside_radius = false` ditolak dan tidak membuat baris `attendance`. Percobaan yang ditolak dicatat di `audit_logs` dengan aksi `ATTENDANCE_REJECTED` (kode alasan, jarak, dan akurasi), **tanpa** koordinat asli siswa.
-4a. **Sesi absensi.** Satu sesi per jadwal (atau kegiatan) per `session_date`, dijaga unique di database. Sesi bisa dibuka mulai 15 menit sebelum jam mulai (`OPEN_SESSION_EARLY_MINUTES`). Sesi pelajaran hanya bisa dibuka untuk jadwal aktif dan pada tanggal di dalam semester jadwal itu. Jika sesi hari itu sudah ada, misalnya guru menutup lalu membuka lagi atau menekan tombol dua kali, sesi dan QR yang sama dipakai kembali dan dibuka lagi bila sudah ditutup.
-5. **Tanpa penghapusan fisik.** Guru dan akun dinonaktifkan lewat `is_active`. Siswa yang lulus, pindah sekolah, atau keluar diubah `students.status`-nya; dalam satu transaksi riwayat kelasnya ditutup pada hari terakhir dan akunnya dinonaktifkan. Relasi ke `attendance` memakai aturan **Restrict** agar riwayat tidak hilang.
-6. **Cascade hanya untuk data turunan.** Menghapus `attendance` boleh menghapus `attendance_events` miliknya, tetapi tidak sebaliknya.
-7. **Izin, sakit, dispensasi, dan alpa (MD-02).** Pengajuan yang berstatus `APPROVED` dibaca saat menyusun rekap, tidak membuat baris `attendance`. **Alpa** = siswa peserta sesi pelajaran (lihat poin 10) yang **sudah berakhir** (ditutup atau lewat `expires_at`), tanpa baris `attendance`, dan tanpa izin/sakit/dispensasi `APPROVED` yang mencakup tanggal sesi. Dihitung saat query (tanpa baris baru, tanpa enum baru), sehingga hari libur dan hari tanpa KBM otomatis tidak menghasilkan alpa. Kelemahannya: jika guru lupa membuka sesi, tidak ada alpa untuk pelajaran itu. Persentase kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi berakhir.
-7b. **Absen manual (MD-01).** Hanya guru pemilik sesi atau Admin TU, hanya pada tanggal lokal yang sama dengan sesi (selama aktif maupun setelah ditutup), untuk siswa peserta yang belum punya baris `attendance`. Menyimpan `method = MANUAL`, `manual_reason`, status pilihan guru, dan `check_in_at` = waktu server saat ditandai. Absen manual tidak punya absen selesai, jadi tidak ditandai "Tidak absen selesai". Pembatalan (hanya untuk baris `MANUAL`) menghapus baris tersebut. Keduanya dicatat di `audit_logs`.
-7c. **Konfirmasi izin (MD-05).** Wali kelas (`classes.homeroom_teacher_id`) dari kelas siswa hari ini, atau Admin TU. Siswa yang pindah kelas ditangani wali kelas barunya. Guru lain tidak bisa, karena izin berlaku per tanggal dan dua guru bisa memutuskan berbeda.
-7d. **Dispensasi (MD-06).** Dibuat guru, wali kelas, atau Admin TU untuk satu atau banyak siswa, langsung `APPROVED` dengan `reviewed_by` = pembuat. Siswa yang sudah punya izin/sakit/dispensasi menunggu atau disetujui pada rentang yang sama dilewati. Hanya pembuat atau Admin TU yang bisa membatalkan (baris dihapus, tercatat di audit log).
-7e. **Kalender dan sesi kegiatan (MD-07, MD-09).** Pada tanggal `LIBUR` yang mencakup kelas sebuah jadwal, guru tidak bisa membuka sesi pelajaran jadwal itu. Kegiatan dengan `teacher_id` bisa dibuka guru tersebut sebagai sesi kegiatan (`event_id` terisi), satu sesi per kegiatan per hari, dengan jam dari `school_events` (termasuk jendela absen selesai) dan lokasi kegiatan jika diisi. Peserta = siswa yang pada tanggal itu terdaftar di kelas yang dipilih di `school_event_classes`, atau di kelas mana pun jika tidak ada kelas yang dipilih. Sesi kegiatan **tidak** masuk rekap pelajaran; ditampilkan terpisah di riwayat siswa dan di halaman kegiatan. Kegiatan yang sudah punya sesi tidak bisa dihapus.
-7f. **Guru BK (MD-08, MD-10).** Peran `COUNSELOR` hanya membaca data kehadiran semua kelas dan menulis `counseling_notes`. "Siswa perlu perhatian" = alpa ≥ `alpaMin` atau terlambat ≥ `lateMin` dalam `periodDays` hari terakhir (`app_settings.attention`).
-7a. **Absen selesai (FR-09, FR-10).** Pemantauan lokasi berkala (heartbeat) tidak dipakai. Sebagai gantinya siswa melakukan absen selesai (`check_out_at`, event `CHECK_OUT` dengan validasi radius) mulai 2/3 durasi pelajaran (`CHECKOUT_AFTER_PERCENT`, dihitung dari jam mulai jadwal) sampai `CHECKOUT_GRACE_MINUTES` (10) menit setelah pelajaran berakhir. Absen masuk ditutup saat pelajaran berakhir; `attendance_sessions.expires_at` = jam selesai + 10 menit. Siswa yang hadir tetapi `check_out_at` kosong setelah sesi berakhir ditampilkan "Tidak absen selesai" di laporan, tanpa mengubah status Hadir/Terlambat. Kolom `monitoring_status` dan nilai `HEARTBEAT` sudah dihapus di iterasi 4 (D-08).
-8. **Retensi data lokasi.** Koordinat hanya disimpan saat absen masuk dan absen selesai sebagai bukti absensi. Percobaan absen yang ditolak hanya mencatat jarak dan akurasi di `audit_logs`, tanpa koordinat.
-9. **Tahun ajaran dan semester berjalan (D-09).** Ditentukan dari tanggal hari ini, yaitu yang rentangnya memuat hari ini. Saat libur di antara dua rentang, dipakai yang terakhir sudah dimulai. Admin tidak perlu "mengaktifkan" tahun ajaran baru.
-10. **Peserta sesi dan kelas siswa (I4-09).** Peserta sesi pelajaran adalah siswa yang punya `class_enrollments` di kelas jadwal itu dengan rentang yang memuat `session_date`. Status siswa dan akun login tidak ikut menentukan. Rekap sebuah periode menghitung setiap siswa terhadap sesi kelas tempat ia terdaftar pada tanggal sesi, sehingga siswa yang pindah kelas muncul di rekap kedua kelas, masing-masing hanya untuk tanggal ia terdaftar di sana.
-11. **Pindah kelas (I4-05).** Riwayat kelas lama ditutup sehari sebelum tanggal mulai di kelas baru. Jika tanggal mulainya sama dengan tanggal masuk kelas lama, riwayat itu diperbaiki (kelasnya diganti), untuk kasus salah input.
-12. **Kenaikan kelas dan kelulusan (I4-06).** Dikerjakan per kelas asal dalam satu transaksi. Riwayat kelas lama ditutup pada hari terakhir tahun ajaran asal, dan riwayat kelas baru (naik atau tinggal kelas) dimulai pada hari pertama tahun ajaran tujuan. Siswa kelas XII yang lulus diberi `status = LULUS` dan akunnya dinonaktifkan; riwayat kelasnya berlaku sampai akhir tahun ajaran. Kenaikan satu kelas bisa dibatalkan sekaligus sampai tahun ajaran tujuan dimulai. Setelah itu perbaikan dilakukan per siswa lewat pindah kelas.
-13. **Salin jadwal (I4-07).** Jadwal aktif semester sumber disalin ke semester tujuan. Dalam tahun ajaran yang sama kelasnya tetap; dari tahun ajaran lain, kelas dicocokkan berdasarkan nama. Jadwal yang kelasnya tidak ada, mapel atau gurunya nonaktif, sudah ada, atau bentrok tidak disalin, dan alasannya ditampilkan di pratinjau serta dicatat di audit log.
+3. **Status terlambat.** `status = TERLAMBAT` jika `check_in_at - attendance_sessions.opened_at` lebih dari 5 menit (`LATE_AFTER_MINUTES`), selain itu `HADIR` (FR-08). Membuka sesi lagi atau mengubah jadwal tidak menggeser `opened_at` (D-12).
+4. **Pemeriksaan lokasi di server.** Jarak dihitung dengan rumus Haversine terhadap lokasi aktif. Hasilnya disimpan di `attendance_events` (`distance_m`, `inside_radius`). Absensi dengan `inside_radius = false` ditolak dan tidak membuat baris `attendance`. Percobaan yang ditolak dicatat di `audit_logs` dengan aksi `ATTENDANCE_REJECTED` (kode alasan, jarak, dan akurasi), **tanpa** koordinat asli siswa.
 
-## 8. Contoh Query
+   4a. **Sesi absensi.** Satu sesi per jadwal (atau kegiatan) per `session_date`, dijaga unique di database. Sesi bisa dibuka mulai 15 menit sebelum jam mulai (`OPEN_SESSION_EARLY_MINUTES`). Sesi pelajaran hanya bisa dibuka untuk jadwal aktif, pada tanggal di dalam semester jadwal itu. Jika sesi hari itu sudah ada, misalnya guru menutup lalu membuka lagi atau menekan tombol dua kali, sesi dan QR yang sama dipakai kembali, dan dibuka lagi jika sudah ditutup.
+5. **Data tidak dihapus.** Guru dan akun dinonaktifkan lewat `is_active`. Siswa yang lulus, pindah sekolah, atau keluar diubah `students.status`-nya. Dalam satu transaksi, riwayat kelasnya ditutup pada hari terakhir dan akunnya dinonaktifkan. Relasi ke `attendance` memakai aturan **Restrict** agar riwayat tidak hilang.
+6. **Hapus berantai hanya untuk data turunan.** Menghapus `attendance` boleh ikut menghapus `attendance_events` miliknya, tetapi tidak sebaliknya.
+7. **Izin, sakit, dispensasi, dan alpa (MD-02).** Pengajuan berstatus `APPROVED` dibaca saat menyusun rekap, tidak membuat baris `attendance`. **Alpa** = siswa peserta sesi pelajaran (aturan 10) yang **sudah berakhir** (ditutup atau lewat `expires_at`), tanpa baris `attendance`, dan tanpa izin, sakit, atau dispensasi `APPROVED` pada tanggal sesi. Dihitung saat laporan dibuat, sehingga hari libur dan hari tanpa pelajaran otomatis tidak menghasilkan alpa. Kelemahannya: jika guru lupa membuka sesi, tidak ada alpa untuk pelajaran itu. Persentase kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi yang sudah berakhir.
+
+   7a. **Absen selesai (FR-09, FR-10).** Pemantauan lokasi berkala tidak dipakai. Sebagai gantinya siswa melakukan absen selesai (`check_out_at`, kejadian `CHECK_OUT` dengan pemeriksaan radius) mulai 2/3 durasi pelajaran (`CHECKOUT_AFTER_PERCENT`, dihitung dari jam mulai jadwal) sampai `CHECKOUT_GRACE_MINUTES` (10) menit setelah pelajaran berakhir. Absen masuk ditutup saat pelajaran berakhir. `attendance_sessions.expires_at` = jam selesai + 10 menit. Siswa yang hadir tetapi `check_out_at` kosong setelah sesi berakhir ditampilkan "Tidak absen selesai" di laporan, tanpa mengubah status Hadir atau Terlambat. Kolom `monitoring_status` dan nilai `HEARTBEAT` sudah dihapus di iterasi 4 (D-08).
+
+   7b. **Absen manual (MD-01).** Hanya guru pemilik sesi atau Admin TU, hanya pada tanggal yang sama dengan sesi (selama aktif maupun setelah ditutup), untuk siswa peserta yang belum punya baris `attendance`. Menyimpan `method = MANUAL`, `manual_reason`, status pilihan guru, dan `check_in_at` = waktu server saat ditandai. Absen manual tidak punya absen selesai, jadi tidak ditandai "Tidak absen selesai". Pembatalan (hanya untuk baris `MANUAL`) menghapus baris itu. Keduanya dicatat di `audit_logs`.
+
+   7c. **Konfirmasi izin (MD-05).** Oleh wali kelas (`classes.homeroom_teacher_id`) dari kelas siswa hari ini, atau Admin TU. Siswa yang pindah kelas ditangani wali kelas barunya (D-11). Guru lain tidak bisa, karena izin berlaku per tanggal dan dua guru bisa memutuskan berbeda.
+
+   7d. **Dispensasi (MD-06).** Dibuat guru, wali kelas, atau Admin TU untuk satu atau banyak siswa, langsung `APPROVED` dengan `reviewed_by` = pembuat. Siswa yang sudah punya izin, sakit, atau dispensasi (menunggu atau disetujui) pada rentang yang sama dilewati. Hanya pembuat atau Admin TU yang bisa membatalkan (baris dihapus, tercatat di audit log). Diusulkan hanya Admin TU (revisi D-01, I4-22).
+
+   7e. **Kalender dan sesi kegiatan (MD-07, MD-09).** Pada tanggal `LIBUR` yang mencakup kelas sebuah jadwal, guru tidak bisa membuka sesi pelajaran jadwal itu. Kegiatan dengan `teacher_id` bisa dibuka guru tersebut sebagai sesi kegiatan (`event_id` terisi), satu sesi per kegiatan per hari, dengan jam dari `school_events` (termasuk waktu absen selesai) dan lokasi kegiatan jika diisi. Peserta = siswa yang pada tanggal itu terdaftar di kelas yang dipilih di `school_event_classes`, atau di kelas mana pun jika tidak ada kelas yang dipilih. Sesi kegiatan **tidak** masuk rekap pelajaran, dan ditampilkan terpisah di riwayat siswa dan halaman kegiatan. Kegiatan yang sudah punya sesi tidak bisa dihapus.
+
+   7f. **Guru BK (MD-08, MD-10).** Peran `COUNSELOR` hanya membaca data kehadiran semua kelas dan menulis `counseling_notes`. "Siswa perlu perhatian" = alpa ≥ `alpaMin` atau terlambat ≥ `lateMin` dalam `periodDays` hari terakhir (`app_settings.attention`).
+8. **Penyimpanan data lokasi.** Koordinat hanya disimpan saat absen masuk dan absen selesai, sebagai bukti absensi. Percobaan absen yang ditolak hanya mencatat jarak dan akurasi di `audit_logs`, tanpa koordinat. Masa simpan koordinat direncanakan di I4-20.
+9. **Tahun ajaran dan semester berjalan (D-09).** Yang rentangnya memuat hari ini. Saat libur di antara dua rentang, dipakai yang terakhir sudah dimulai. Admin tidak perlu "mengaktifkan" tahun ajaran baru.
+10. **Peserta sesi dan kelas siswa (I4-09).** Peserta sesi pelajaran adalah siswa yang punya `class_enrollments` di kelas jadwal itu dengan rentang yang memuat `session_date`. Status siswa dan akun login tidak ikut menentukan. Rekap sebuah periode menghitung setiap siswa terhadap sesi kelas tempat ia terdaftar pada tanggal sesi. Jadi siswa yang pindah kelas muncul di rekap kedua kelas, masing-masing hanya untuk tanggal ia terdaftar di sana.
+11. **Pindah kelas (I4-05).** Riwayat kelas lama ditutup sehari sebelum tanggal mulai di kelas baru. Jika tanggal mulainya sama dengan tanggal masuk kelas lama, riwayat itu diperbaiki (kelasnya diganti), untuk kasus salah input.
+12. **Kenaikan kelas dan kelulusan (I4-06).** Dikerjakan per kelas asal dalam satu transaksi. Riwayat kelas lama ditutup pada hari terakhir tahun ajaran asal, dan riwayat kelas baru (naik atau tinggal kelas) dimulai pada hari pertama tahun ajaran tujuan. Siswa kelas XII yang lulus diberi `status = LULUS` dan akunnya dinonaktifkan. Riwayat kelasnya berlaku sampai akhir tahun ajaran. Kenaikan satu kelas bisa dibatalkan sekaligus sampai tahun ajaran tujuan dimulai. Setelah itu, perbaikan dilakukan per siswa lewat pindah kelas.
+13. **Salin jadwal (I4-07).** Jadwal aktif semester sumber disalin ke semester tujuan. Dalam tahun ajaran yang sama, kelasnya tetap. Dari tahun ajaran lain, kelas dicocokkan berdasarkan nama. Jadwal yang kelasnya tidak ada, mapel atau gurunya nonaktif, sudah ada, atau bentrok tidak disalin. Alasannya ditampilkan di pratinjau dan dicatat di audit log.
+
+## 9. Contoh Query
 
 Rentang memuat tanggal `d` berarti `joined_at <= d AND (left_at IS NULL OR left_at >= d)`. Kondisi ini dipakai di hampir semua query kelas.
 
@@ -544,13 +607,13 @@ WHERE a.session_id = $1
   AND a.check_out_at IS NULL;
 ```
 
-## 9. Data Seed (untuk Pengembangan)
+## 10. Data Contoh (Seed)
 
-Seed dijalankan agar semua anggota tim memiliki data uji yang sama (`npx prisma db seed`).
+Data contoh diisi dengan `npx prisma db seed`, supaya semua anggota tim punya data uji yang sama.
 
 | Data | Jumlah | Catatan |
 |---|---|---|
-| Tahun ajaran | 1 | Tahun ajaran yang memuat hari ini, 1 Juli sampai 30 Juni. Semester Ganjil Juli-Desember, Genap Januari-Juni, supaya tes dan uji manual bisa dijalankan kapan saja |
+| Tahun ajaran | 1 | Tahun ajaran yang memuat hari ini, 1 Juli sampai 30 Juni. Semester Ganjil Juli–Desember, Genap Januari–Juni, supaya tes dan uji manual bisa dijalankan kapan saja |
 | Jurusan | 2 | RPL dan TKJ |
 | Kelas | 7 | X RPL 1, X TKJ 1, XI RPL 1, XI RPL 2, XI TKJ 1, XII RPL 1, XII TKJ 1 |
 | Mapel | 7 | 4 umum, 3 kejuruan |
@@ -562,15 +625,6 @@ Seed dijalankan agar semua anggota tim memiliki data uji yang sama (`npx prisma 
 | Siswa | 6 | `2024001` sampai `2024006` di XI RPL 1 dan XI RPL 2 sejak awal tahun ajaran. Beberapa terhubung ke orang tua |
 | Lokasi sekolah | 1 | Koordinat contoh, radius 100 m |
 
-Password akun seed hanya untuk development dan **tidak boleh dipakai di production**.
+Password akun contoh hanya untuk pengembangan dan **tidak boleh dipakai di hosting sungguhan**.
 
-## 10. Hal yang Perlu Disepakati
-
-- [ ] Tambahan struktur di bagian 2 disetujui tim dan dicatat sebagai revisi SRS.
-- [x] Siapa yang mengonfirmasi izin/sakit: **wali kelas**, dengan Admin TU sebagai cadangan (masukan dosen, menggantikan keputusan 4 November 2026 "Admin TU saja"). `leave_requests.reviewed_by` berisi id user wali kelas atau admin. **Perlu disepakati tim.**
-- [x] Model kelas: **tabel `classes`** dengan riwayat kelas siswa (D-03, disepakati 3 Desember 2026). Menggantikan versi ringan `homerooms` dan teks `class_name`.
-- [ ] Cara menentukan tahun ajaran dan semester berjalan: otomatis dari tanggal (D-09, poin 9 di bagian 7). Sudah dipakai di iterasi 4, tetapi masih perlu ditinjau tim.
-- [x] Definisi "keluar area": **diganti absen selesai** setelah 2/3 pelajaran (lihat bagian 7 poin 7a). Perlu dikonfirmasi ke dosen dan pihak sekolah.
-- [x] Batas akurasi GPS maksimum: **50 m**, diatur lewat `MAX_GPS_ACCURACY_M`.
-- [x] Masa retensi data lokasi `HEARTBEAT`: tidak relevan lagi karena heartbeat tidak dipakai.
-- [ ] Apakah satu siswa bisa terhubung ke lebih dari satu orang tua (saat ini hanya satu `parent_id`). Direncanakan di I4-17 (`student_guardians`).
+Hal yang masih perlu disepakati soal database (revisi SRS, satu siswa dengan banyak orang tua, dan lainnya) ada di `3-keputusan.md`.

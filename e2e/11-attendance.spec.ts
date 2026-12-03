@@ -1,4 +1,4 @@
-// Absensi QR Code + GPS (Sprint 2). Nomor uji mengacu ke docs/testing-sprint-2.md.
+// Absensi QR Code + GPS (Sprint 2). Nomor uji mengacu ke docs/arsip/uji-sprint-2.md.
 import { expect, test, type Browser } from "@playwright/test";
 import {
   E2E_STUDENTS,

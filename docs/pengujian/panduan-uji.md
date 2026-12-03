@@ -1,21 +1,24 @@
 # Panduan Uji Semua Fitur
 
-Satu panduan untuk mencoba **semua fitur** aplikasi Absensi SMK dari awal sampai akhir.
+Satu panduan untuk mencoba **semua fitur** aplikasi Absensi SMK dari awal sampai akhir. Tidak perlu bisa memrogram. Cukup bisa menjalankan aplikasi (bagian 0) dan membuka browser.
 
-Cara memakai:
-1. Ikuti bagian **Persiapan** satu kali.
+**Cara memakai:**
+1. Kerjakan bagian **0. Persiapan** satu kali.
 2. Kerjakan bagian per peran secara berurutan: Admin, Guru, Siswa, Orang Tua, lalu Guru BK.
 3. Setiap baris berisi **apa yang dicoba** dan **apa yang seharusnya terjadi**. Jika hasilnya sesuai, beri tanda ✅. Jika tidak, beri tanda ❌ lalu catat di **Lembar Temuan** di bagian akhir.
+4. Simpan hasil uji di folder per putaran, misalnya `hasil/2026-12-03/` untuk putaran pertama, supaya hasil putaran berikutnya tidak tercampur.
 
-> Panduan per sprint yang lebih rinci (dengan nomor uji E2E) tetap ada di folder ini: `testing-sprint-1.md`, `testing-sprint-2.md`, `testing-sprint-3.md`, dan `testing-masukan-dosen.md`.
->
-> Simpan hasil uji di folder per putaran, misalnya `hasil/2026-12-03/` (hasil putaran pertama), agar hasil putaran berikutnya tidak bercampur.
+**Tentang nomor butir.** Nomor butir dipakai di file hasil uji dan di dokumen lain, jadi tidak pernah diubah. Butir yang ditambahkan belakangan diletakkan di tempat yang paling cocok, sehingga ada nomor yang tidak berurutan (misalnya 2.2.7 berada setelah 2.2.4).
+
+> Panduan uji per sprint yang lama (dengan nomor uji seperti `L-01`) ada di folder `../arsip/`. Panduan itu hanya untuk catatan sejarah. Untuk menguji aplikasi sekarang, pakai panduan ini.
 
 ---
 
 ## 0. Persiapan
 
 ### Menjalankan aplikasi
+
+Jalankan perintah ini di terminal, di folder project:
 
 ```bash
 npm install
@@ -25,11 +28,11 @@ npx prisma db seed
 npm run dev
 ```
 
-Buka **http://localhost:3000**.
+Lalu buka **http://localhost:3000** di browser.
 
-> **Database sudah ada dari sebelum iterasi 4?** `npx prisma migrate dev` akan gagal dengan pesan "butuh database kosong". Jalankan `npx prisma migrate reset` lalu `npx prisma db seed`. Semua data development lama terhapus.
+> **Database lama dari sebelum iterasi 4?** `npx prisma migrate dev` akan gagal dengan pesan "butuh database kosong". Jalankan `npx prisma migrate reset` lalu `npx prisma db seed`. Semua data lama di laptop Anda terhapus.
 >
-> Data awal berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
+> Data contoh berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
 
 ### Akun untuk uji
 
@@ -49,30 +52,30 @@ Password semua akun: **`password123`**
 ### Tips agar pengujian lancar
 
 - **Dua peran sekaligus:** satu browser hanya bisa login satu akun. Pakai jendela penyamaran (incognito) atau browser lain untuk peran kedua, misalnya guru di Chrome dan siswa di Firefox.
-- **Butuh jadwal yang sedang berjalan:** jadwal di data awal belum tentu jatuh pada hari dan jam saat Anda menguji. Login `admin` → **Jadwal** → **Tambah jadwal**, lalu pilih kelas `XI RPL 1`, mapel apa saja, guru Budi Santoso (`guru1`), **hari ini**, jam mulai 5 menit yang lalu, dan jam selesai 1 jam lagi.
-- **Memalsukan GPS di laptop:** di Chrome, buka DevTools (F12) → menu ⋮ → **More tools** → **Sensors** → **Location**. Isi latitude `-6.17511` dan longitude `106.865039` (lokasi sekolah di data awal). Untuk menguji "di luar area", ganti dengan koordinat lain yang jauh.
-- **Scan QR tanpa HP:** pindai QR di layar guru memakai aplikasi pembaca QR di HP, salin link-nya, lalu buka link itu di browser laptop yang sudah login sebagai siswa.
+- **Butuh jadwal yang sedang berjalan:** jadwal di data contoh belum tentu jatuh pada hari dan jam saat Anda menguji. Login `admin` → **Jadwal** → **Tambah jadwal**, lalu pilih kelas `XI RPL 1`, mapel apa saja, guru Budi Santoso (`guru1`), **hari ini**, jam mulai 5 menit yang lalu, dan jam selesai 1 jam lagi.
+- **Memalsukan lokasi GPS di laptop:** di Chrome, tekan F12 → menu ⋮ → **More tools** → **Sensors** → **Location**. Isi latitude `-6.17511` dan longitude `106.865039` (lokasi sekolah di data contoh). Untuk menguji "di luar area", ganti dengan koordinat lain yang jauh.
+- **Memindai QR tanpa HP:** pindai QR di layar guru memakai aplikasi pembaca QR di HP, salin link-nya, lalu buka link itu di browser laptop yang sudah login sebagai siswa.
 - **Uji kamera dan GPS sungguhan di HP:** lihat bagian 7.
 
-### Aturan penting yang perlu diingat
+### Aturan yang perlu diingat saat menguji
 
-| Aturan | Nilai |
+| Aturan | Isinya |
 |---|---|
-| Guru bisa membuka sesi | Mulai 15 menit sebelum jam pelajaran sampai jam selesai |
-| Terlambat | Absen masuk lebih dari 5 menit setelah **sesi dibuka**, dihitung sampai detik. Contoh: sesi dibuka 07:00:20, absen 07:05:20 = Hadir, absen 07:05:21 = Terlambat. Patokannya jam sesi **pertama kali** dibuka (**Buka sesi lagi** tidak mengubahnya), **bukan** jam pelajaran dan bukan jam absen selesai. Jam batasnya tertulis di halaman sesi guru ("Tepat waktu sampai ...") dan di beranda siswa |
+| Kapan guru bisa membuka sesi | Mulai 15 menit sebelum jam pelajaran sampai jam selesai |
+| Terlambat | Absen masuk **lebih dari 5 menit setelah sesi pertama kali dibuka**, dihitung sampai detik. Contoh: sesi dibuka 07:00:20, absen 07:05:20 = Hadir, absen 07:05:21 = Terlambat. Patokannya **bukan** jam pelajaran dan bukan jam absen selesai. Menekan **Buka sesi lagi** juga tidak mengubahnya. Jam batasnya tertulis di halaman sesi guru ("Tepat waktu sampai ...") dan di beranda siswa |
 | Akurasi GPS | Maksimal 50 meter |
 | Radius sekolah | Sesuai lokasi aktif (awalnya 100 meter) |
 | Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
-| Izin/sakit | Maksimal 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya dan paling cepat 30 hari sebelumnya |
+| Izin dan sakit | Paling lama 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya, dan paling cepat 30 hari sebelumnya |
 | Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
-| Password awal siswa hasil impor | Sama dengan NIS. Saat login pertama siswa langsung dibawa ke halaman **Ganti password** dan tidak bisa membuka halaman lain sebelum menggantinya |
-| Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin/sakit/dispensasi |
-| Izin menunggu | Izin dikonfirmasi oleh wali kelas dari kelas siswa **hari ini**. Izin yang belum dikonfirmasi dihitung **Menunggu**, bukan Alpa. Jika ditolak, sesi itu menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
-| Hitungan izin | **Per pelajaran (sesi)** untuk Izin, Sakit, dan Kehadiran %. **Per hari** untuk kolom Hari izin dan Hari sakit (bahan rapor): hari sekolah kelas itu (ada jadwal, bukan libur, atau ada sesi dibuka) yang tertutup izin/sakit yang disetujui, sampai hari ini, kecuali hari siswa tetap hadir di salah satu pelajaran. Contoh: sakit Senin-Rabu, kelas berjadwal Senin dan Rabu, guru lupa membuka sesi hari Rabu = Sakit 1 (per sesi), Hari sakit 2 |
-| Siswa perlu perhatian (BK) | Alpa ≥ 3 atau terlambat ≥ 5 dalam 30 hari |
-| Tahun ajaran dan semester berjalan | Ditentukan otomatis dari tanggal hari ini, tanpa tombol "aktifkan". Semester berjalan tertulis di header admin, misalnya "Semester Ganjil 2026/2027" |
+| Password awal siswa hasil impor | Sama dengan NIS. Saat login pertama, siswa langsung dibawa ke halaman **Ganti password** dan tidak bisa membuka halaman lain sebelum menggantinya |
+| Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin, sakit, atau dispensasi |
+| Izin menunggu | Izin dikonfirmasi wali kelas dari kelas siswa **hari ini**. Selama belum dikonfirmasi, dihitung **Menunggu**, bukan Alpa. Jika ditolak, menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
+| Dua cara menghitung izin | **Per pelajaran** untuk kolom Izin, Sakit, dan Kehadiran %. **Per hari** untuk kolom Hari izin dan Hari sakit (bahan rapor). Hari dihitung jika kelas itu punya jadwal hari itu (dan bukan hari libur) atau ada sesi yang dibuka, hanya sampai hari ini, dan siswa tidak hadir di pelajaran mana pun hari itu. Contoh: sakit Senin sampai Rabu, kelas berjadwal Senin dan Rabu, guru lupa membuka sesi hari Rabu. Hasilnya Sakit 1 (per pelajaran) dan Hari sakit 2 |
+| Siswa perlu perhatian (BK) | Alpa 3 kali atau lebih, atau terlambat 5 kali atau lebih, dalam 30 hari |
+| Tahun ajaran dan semester berjalan | Ditentukan otomatis dari tanggal hari ini, tanpa tombol "aktifkan". Semester berjalan tertulis di bagian atas halaman admin, misalnya "Semester Ganjil 2026/2027" |
 | Sesi pelajaran | Hanya bisa dibuka untuk jadwal **aktif**, pada tanggal di dalam semester jadwal itu. Satu jadwal hanya punya satu sesi per hari |
-| Kelas siswa | Dibaca dari **riwayat kelas** pada tanggal sesi. Siswa yang pindah kelas tidak alpa di kelas baru sebelum tanggal pindahnya, dan kehadiran di kelas lama tetap tercatat di kelas lama |
+| Kelas siswa | Dilihat dari **riwayat kelas** pada tanggal sesi. Siswa yang pindah kelas tidak alpa di kelas baru sebelum tanggal pindahnya, dan kehadirannya di kelas lama tetap tercatat di kelas lama |
 
 ---
 
@@ -482,9 +485,9 @@ Bagian ini memastikan angka di dashboard dan ringkasan **sama** di semua tempat.
 | 8.10 | Sebelum izin 2024004 disetujui: daftar hadir guru, laporan admin, dan beranda siswa 2024004 | Daftar hadir: "Izin menunggu: 1", tidak ikut "Tidak hadir". Laporan: Menunggu 1, Alpa 0. Beranda siswa: **Izin menunggu** | |
 | 8.11 | Sebagai 2024004, ajukan sakit untuk hari Senin terakhir (XI RPL 1 berjadwal Senin di data awal) yang tidak ada sesi dibuka, lalu setujui sebagai `guru1`. Buka laporan dari Senin itu sampai hari ini | Sakit tetap 1 (hanya sesi hari ini), **Hari sakit** 2. Riwayat siswa 2024004 untuk bulan itu: "sakit 2 hari" (jika Senin itu di bulan yang sama) | |
 
-> **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026).** Masalah angka izin yang ditemukan di putaran uji pertama (PU-07 sampai PU-11 di `docs/iterasi-perbaikan-hasil-uji.md`) sudah diperbaiki di iterasi 2. Batasan yang masih ada:
+> **Masalah yang sudah diketahui (dicek ulang 3 Desember 2026).** Masalah angka izin yang ditemukan di putaran uji pertama (PU-07 sampai PU-11 di `../arsip/perbaikan-hasil-uji.md`) sudah diperbaiki di iterasi 2. Batasan yang masih ada:
 > - Angka di dashboard dijumlahkan **per sesi**: siswa yang sakit seharian dan kelasnya punya 3 sesi hari ini terhitung 3 di kartu Izin/Sakit, sama seperti cara kartu Hadir menghitung.
-> - Hitungan per hari baru untuk **izin dan sakit**. Hari hadir dan hari alpa untuk rapor (PS-01 di `docs/analisis-perbedaan-sistem.md`) belum dihitung, karena aturannya masih perlu dikonfirmasi ke sekolah.
+> - Hitungan per hari baru untuk **izin dan sakit**. Hari hadir dan hari alpa untuk rapor (PS-01 di `../4-riset-sekolah.md`) belum dihitung, karena aturannya masih perlu dikonfirmasi ke sekolah.
 > - Hari sekolah ditentukan dari jadwal kelas **per semester** (sejak iterasi 4). Jika hari sebuah jadwal diubah di tengah semester, hitungan per hari untuk tanggal lama di semester itu ikut memakai hari jadwal yang baru.
 
 ---

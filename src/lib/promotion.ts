@@ -1,4 +1,4 @@
-// Kenaikan kelas dan kelulusan (I4-06, docs/rencana-iterasi-4.md). Fungsi murni agar mudah diuji.
+// Kenaikan kelas dan kelulusan (I4-06, docs/arsip/iterasi-4-langkah-1.md). Fungsi murni agar mudah diuji.
 // Query dan penyimpanannya ada di src/app/admin/kelas/kenaikan.
 
 export type PromotionClass = { id: number; name: string; grade: number; majorId: number; section: number };

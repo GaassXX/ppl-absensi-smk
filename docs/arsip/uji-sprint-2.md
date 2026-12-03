@@ -1,4 +1,6 @@
-# Panduan Pengujian Sprint 2
+# Arsip: Uji Sprint 2
+
+> **Arsip.** Panduan ini dipakai untuk menguji Sprint 2 (November 2026). Sejak itu aturan dan tampilan aplikasi sudah berubah, jadi untuk menguji aplikasi sekarang pakai `../pengujian/panduan-uji.md`. File ini disimpan karena nomor ujinya (misalnya `L-01`) dipakai di nama tes otomatis di folder `e2e/`. Kode seperti `D-01` di sini adalah nomor uji, bukan kode keputusan di `../3-keputusan.md`.
 
 Pengujian hasil Sprint 2: absensi QR Code dan GPS, status Hadir/Terlambat, check-out, izin/sakit, dan riwayat.
 
