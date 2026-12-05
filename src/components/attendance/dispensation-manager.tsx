@@ -51,6 +51,8 @@ export function DispensationManager({
 }) {
   // Pembuat atau Admin TU yang bisa membatalkan (aturan di cancelDispensation).
   const canCancel = (d: Dispensation) => isAdmin || d.createdBy === currentUserId;
+  // Wali kelas tidak bisa membatalkan dispensasi buatan guru lain: beri tahu caranya, hanya jika ada.
+  const hasOthers = classDispensations?.some((d) => !canCancel(d)) ?? false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,7 +91,7 @@ export function DispensationManager({
                 ))}
               </div>
               <FieldError name="studentIds" />
-              <p className="text-sm text-muted-foreground">Siswa dari kelas lain bisa ditambahkan dengan menyimpan lagi setelah memilih kelasnya.</p>
+              <p className="text-sm text-muted-foreground">Ada siswa dari kelas lain? Simpan dulu, lalu pilih kelasnya.</p>
             </fieldset>
             <div className="grid grid-cols-2 gap-3">
               <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={today} required />
@@ -100,7 +102,7 @@ export function DispensationManager({
               label="Kegiatan"
               maxLength={500}
               placeholder="Contoh: Lomba LKS tingkat kota, didampingi Bapak Budi."
-              hint="Dispensasi langsung berlaku dan siswa tidak dihitung alpa pada tanggal tersebut."
+              hint="Langsung berlaku. Siswa tidak dihitung alpa pada tanggal itu."
             />
           </ActionForm>
         )}
@@ -108,16 +110,11 @@ export function DispensationManager({
 
       {classDispensations && (
         <section className="flex flex-col gap-2" aria-labelledby="class-dispensations" data-testid="class-dispensations">
-          <div>
-            <h2 id="class-dispensations" className="font-semibold">
-              Dispensasi siswa kelas {homeroomLabel}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Sebagai wali kelas, Anda melihat semua dispensasi untuk siswa kelas ini, termasuk yang dibuat guru lain. Jika ada yang
-              keliru, hubungi pembuatnya atau Admin TU untuk membatalkan.
-            </p>
-          </div>
+          <h2 id="class-dispensations" className="font-semibold">
+            Dispensasi siswa kelas {homeroomLabel}
+          </h2>
           <DispensationTable rows={classDispensations} showCreator canCancel={canCancel} />
+          {hasOthers && <p className="text-sm text-muted-foreground">Jika ada yang keliru, hubungi pembuatnya atau Admin TU.</p>}
         </section>
       )}
 

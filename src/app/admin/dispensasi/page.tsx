@@ -11,7 +11,7 @@ export default async function AdminDispensationPage({ searchParams }: PageProps<
     <>
       <PageHeader
         title="Dispensasi"
-        description="Siswa yang mengikuti kegiatan sekolah (lomba, OSIS, paskibra, PKL) tidak dihitung alpa. Dispensasi bisa dibuat semua guru atau Admin TU dan langsung berlaku. Wali kelas melihat dispensasi untuk kelasnya beserta nama pembuatnya."
+        description="Untuk siswa yang ikut kegiatan sekolah, misalnya lomba, OSIS, paskibra, atau PKL."
       />
       <DispensationManager basePath="/admin/dispensasi" {...data} currentUserId={admin.id} isAdmin />
     </>

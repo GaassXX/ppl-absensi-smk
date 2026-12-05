@@ -14,11 +14,7 @@ export default async function TeacherDispensationPage({ searchParams }: PageProp
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-2xl font-bold">Dispensasi</h1>
-        <p className="text-sm text-muted-foreground">
-          Untuk siswa yang meninggalkan pelajaran karena kegiatan sekolah, misalnya lomba, tugas OSIS, atau paskibra. Semua guru bisa
-          membuat dispensasi untuk siswa kelas mana pun, misalnya guru pembina kegiatan. Wali kelas siswa dan Admin TU melihat
-          dispensasi ini beserta nama pembuatnya.
-        </p>
+        <p className="text-sm text-muted-foreground">Untuk siswa yang ikut kegiatan sekolah, misalnya lomba, OSIS, atau paskibra.</p>
       </div>
       <DispensationManager
         basePath="/guru/dispensasi"
