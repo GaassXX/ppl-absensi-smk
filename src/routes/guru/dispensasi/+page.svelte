@@ -1,5 +1,5 @@
 <script lang="ts">
-  // MD-06: dispensasi oleh guru (src/app/guru/dispensasi/page.tsx).
+  // MD-06: dispensasi oleh wali kelas (src/app/guru/dispensasi/page.tsx).
   import DispensationManager from "#lib/components/attendance/dispensation-manager.svelte";
   import type { PageProps } from "./$types";
 
@@ -20,6 +20,7 @@
     dispensations={data.dispensations}
     classDispensations={data.classDispensations}
     homeroomLabel={data.homeroomLabel}
+    notHomeroomMessage={data.notHomeroomMessage}
     currentUserId={data.currentUserId}
     isAdmin={false}
   />
