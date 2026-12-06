@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Hasil Playwright
     "playwright-report/**",
     "test-results/**",
+    // Aplikasi SvelteKit punya konfigurasi ESLint sendiri (docs/6-migrasi-sveltekit.md)
+    "sveltekit/**",
   ]),
 ]);
 
