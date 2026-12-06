@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-15). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-16). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -86,7 +86,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | Keputusan | Tanggal | Catatan |
 |---|---|---|
 | Aplikasi berbasis web untuk semua peran, tanpa aplikasi mobile | Awal proyek | Sesuai NFR-08. Aplikasi mobile diusulkan ulang di D-15 |
-| Satu codebase Next.js (TypeScript) dengan PostgreSQL dan Prisma | Awal proyek | |
+| Satu codebase Next.js (TypeScript) dengan PostgreSQL dan Prisma | Awal proyek | Diganti SvelteKit dan Drizzle (D-16). PostgreSQL tetap |
 | **Absen selesai menggantikan pemantauan keluar area.** Siswa memindai QR yang sama mulai 2/3 durasi pelajaran sampai 10 menit setelah pelajaran berakhir, dengan validasi GPS. Yang tidak absen selesai tetap dihitung hadir, dengan tanda "Tidak absen selesai". Absen masuk ditutup saat pelajaran berakhir | 4 November 2026 | Aplikasi web tidak bisa membaca lokasi saat layar terkunci. Mengirim lokasi tiap menit juga boros baterai dan menghasilkan banyak tanda palsu. **Perlu dikonfirmasi ke dosen**, karena mengubah cara memenuhi FR-10 |
 | QR berlaku sampai 10 menit setelah pelajaran selesai. Guru bisa menutup sesi lebih awal | 4 November 2026 | |
 | Akurasi GPS maksimal 50 meter | 4 November 2026 | Diatur lewat `MAX_GPS_ACCURACY_M` |
@@ -118,3 +118,14 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | | Form izin siswa hanya untuk **izin** (keperluan pribadi atau keluarga) dan **sakit**. Dispensasi punya alur sendiri | |
 | | **Surat dokter:** isian lampiran selalu tampil dan opsional. Wajib jika sakit **5 hari sekolah atau lebih** (seminggu sekolah). Hari sekolah tidak menghitung Sabtu, Minggu, dan hari libur. Sakit yang diperpanjang dan bersambung ikut dihitung. Lampiran boleh disusulkan selama izin belum dikonfirmasi | Angka 5 bisa diubah Admin, misalnya menjadi 6 jika sekolah masuk 6 hari. Riset menemukan banyak sekolah memakai 2 hari. Rinciannya di I4-16 |
 | | Jam jadwal dipilih dari dropdown per 5 menit, ditambah tombol durasi 1–4 jam pelajaran. Lama 1 jam pelajaran diatur di Pengaturan (awalnya 45 menit) | Dari PU-13 |
+
+### 3.4 Migrasi ke SvelteKit dan Drizzle (disetujui 6 Desember 2026)
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-16 | Aplikasi dipindah dari Next.js + Prisma ke **SvelteKit + Drizzle**. Database PostgreSQL, alamat halaman, tampilan, dan aturan absensi tidak berubah | Alasan, rencana, dan hasilnya ada di `6-migrasi-sveltekit.md` |
+| | Selama migrasi, aplikasi Next.js dibekukan. Isinya hanya perbaikan bug untuk demo. Fitur iterasi 4 langkah 2 sampai 6 (I4-13 sampai I4-22) dibangun langsung di aplikasi baru | Supaya fitur tidak dibuat dua kali |
+| | Demo (pertemuan 14) memakai aplikasi Next.js, kecuali peralihan (MG-18) sudah selesai dan semua tes lulus sebelum demo | |
+| | Cara login yang sekarang dipindah apa adanya (JWT dengan `jose`, password `argon2`). Better Auth bisa dicoba setelah peralihan | Password semua akun tetap berlaku |
+| | Drizzle versi `1.0.0-rc.6`, dikunci tanpa `^` | Versi RC. Naik versi hanya dengan sengaja, setelah membaca catatan rilisnya |
+| | Aplikasi dijalankan dengan Node.js (`adapter-node`), di server sendiri atau Docker. Jika hosting yang dipilih di D-13 adalah Vercel, adapter-nya diganti | |

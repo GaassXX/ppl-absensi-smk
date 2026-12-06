@@ -54,7 +54,7 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-18 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `2-pekerjaan.md` (sisanya) |
-| D-01 sampai D-15 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-16 | Keputusan tim | `3-keputusan.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |
 | 1.1, 2.3.4, 8.11 | Nomor butir di panduan uji | `pengujian/panduan-uji.md` |
@@ -119,7 +119,7 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 1. **Tulis untuk orang yang bukan programmer.** Kalimat pendek, satu gagasan per kalimat. Istilah teknis dijelaskan saat pertama dipakai, atau ditambahkan ke kamus di atas.
 2. **Satu hal, satu tempat.** Keputusan hanya ditulis di `3-keputusan.md`. Pekerjaan yang belum selesai hanya ditulis di `2-pekerjaan.md`. Dokumen lain cukup merujuk.
 3. **Pekerjaan yang sudah selesai dipindah ke `arsip/`**, supaya dokumen aktif tetap pendek.
-4. **Kode tidak diganti dan tidak dipakai ulang.** Keputusan baru mendapat kode berikutnya (D-16, dan seterusnya).
+4. **Kode tidak diganti dan tidak dipakai ulang.** Keputusan baru mendapat kode berikutnya (D-17, dan seterusnya).
 5. **Nomor butir panduan uji tidak diubah**, karena dipakai di file hasil uji.
 6. **Tanggal ditulis lengkap**, misalnya "3 Desember 2026", bukan "kemarin" atau "minggu lalu".
 
