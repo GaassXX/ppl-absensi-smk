@@ -40,6 +40,7 @@ const OCTOBER = "dari=2026-10-01&sampai=2026-10-31";
 /** Tanggal acuan skenario per hari: kelasnya ada di tahun ajaran yang memuat tanggal ini. */
 const OCT_5 = "2026-10-05";
 
+let todayClassId = 0;
 let todaySessionId = 0;
 let homeroomTeacherName = "";
 
@@ -75,6 +76,7 @@ test.describe("skenario hari ini", () => {
 
   test.beforeAll(async () => {
     const classId = await resetClass(TODAY_CLASS);
+    todayClassId = classId;
     const ids = await addStudents(classId, TODAY_NIS, "Iterasi");
     const scheduleId = await addSchedule(classId, "Uji Iterasi 2", jakartaNow().weekday);
     homeroomTeacherName = (
@@ -94,6 +96,13 @@ test.describe("skenario hari ini", () => {
     const today = jakartaNow().date;
     await insertLeave(ids[1], { type: "SAKIT", from: today, reason: "Demam tinggi sejak pagi", status: "APPROVED" });
     await insertLeave(ids[2], { type: "IZIN", from: today, reason: "Acara keluarga mendadak", status: "PENDING" });
+  });
+
+  // Jadwal guru2 sepanjang hari ini dihapus lagi setelah skenario selesai. Jika tertinggal, jadwal lain untuk guru2
+  // di hari yang sama ditolak karena bentrok. Contohnya PU-13 (file 18), yang memakai hari Minggu: tes itu gagal
+  // setiap kali seluruh tes dijalankan pada hari Minggu.
+  test.afterAll(async () => {
+    if (todayClassId) await clearClassData(todayClassId);
   });
 
   test("PU-07 dashboard admin memisahkan izin dari tidak hadir", async ({ page }) => {
