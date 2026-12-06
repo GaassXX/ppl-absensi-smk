@@ -1,0 +1,354 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "49c4c336-fb66-4d83-99b6-ca2d880fb44e",
+  "prevIds": [
+    "1071973f-9514-4af3-86a4-68f1b9208a00"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_attachments"
+      ],
+      "writes": [
+        "s|tbl|public.leave_attachments",
+        "n|tbl|public.leave_attachments",
+        "e|tbl|public.leave_attachments",
+        "n|rel|public.leave_attachments",
+        "n|type|public.leave_attachments",
+        "n|rel|public.leave_attachments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "leave_attachments",
+        "leave_attachments_leave_request_id_key"
+      ],
+      "writes": [
+        "s|idx|public.leave_attachments_leave_request_id_key",
+        "n|idx|public.leave_attachments_leave_request_id_key",
+        "e|idx|public.leave_attachments_leave_request_id_key",
+        "n|rel|public.leave_attachments_leave_request_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.leave_attachments",
+        "n|sch|public",
+        "n|col|public.leave_attachments.leave_request_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "leave_attachments",
+        "leave_attachments_file_name_key"
+      ],
+      "writes": [
+        "s|idx|public.leave_attachments_file_name_key",
+        "n|idx|public.leave_attachments_file_name_key",
+        "e|idx|public.leave_attachments_file_name_key",
+        "n|rel|public.leave_attachments_file_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.leave_attachments",
+        "n|sch|public",
+        "n|col|public.leave_attachments.file_name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_attachments"
+      ],
+      "writes": [
+        "s|fk|public.leave_attachments.leave_attachments_leave_request_id_fkey",
+        "n|fk|public.leave_attachments.leave_attachments_leave_request_id_fkey",
+        "e|fk|public.leave_attachments.leave_attachments_leave_request_id_fkey",
+        "n|con|public.leave_attachments.leave_attachments_leave_request_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.leave_attachments",
+        "n|sch|public",
+        "n|tbl|public.leave_requests",
+        "n|sch|public",
+        "n|col|public.leave_attachments.leave_request_id",
+        "n|col|public.leave_requests.id",
+        "e|uniqueness|public.leave_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_attachments"
+      ],
+      "writes": [
+        "s|fk|public.leave_attachments.leave_attachments_uploaded_by_fkey",
+        "n|fk|public.leave_attachments.leave_attachments_uploaded_by_fkey",
+        "e|fk|public.leave_attachments.leave_attachments_uploaded_by_fkey",
+        "n|con|public.leave_attachments.leave_attachments_uploaded_by_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.leave_attachments",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.leave_attachments.uploaded_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "leave_attachments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_request_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "file_name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "mime_type",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "size_bytes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "uploaded_by",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "uploaded_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "deleted_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_attachments_leave_request_id_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "leave_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_attachments_file_name_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "file_name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_attachments_leave_request_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "leave_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "leave_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_attachments_uploaded_by_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "uploaded_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_attachments",
+        "name": "leave_attachments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
