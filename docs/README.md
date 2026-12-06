@@ -13,6 +13,7 @@ Folder ini berisi semua dokumen proyek selain kode. Dokumen ditulis supaya bisa 
 | Tahu data apa yang disimpan aplikasi (untuk programmer: struktur database) | [`5-database.md`](5-database.md) |
 | Tahu kenapa dan bagaimana aplikasi dipindah ke SvelteKit (untuk programmer) | [`6-migrasi-sveltekit.md`](6-migrasi-sveltekit.md) |
 | Menguji aplikasi | [`pengujian/panduan-uji.md`](pengujian/panduan-uji.md) |
+| Tahu menu apa saja di setiap peran dan apa yang bisa dilakukan di dalamnya, sebagai daftar centang saat uji di browser | [`pengujian/daftar-menu.md`](pengujian/daftar-menu.md) |
 | Melihat pekerjaan yang sudah selesai | [`arsip/`](arsip/) |
 
 ```text
@@ -26,6 +27,7 @@ docs/
 ├── 6-migrasi-sveltekit.md  pemindahan aplikasi dari Next.js ke SvelteKit
 ├── pengujian/
 │   ├── panduan-uji.md      langkah uji semua fitur
+│   ├── daftar-menu.md      daftar menu per peran dan isinya, untuk uji di browser
 │   └── hasil/2026-12-03/   hasil uji putaran pertama (1-login-keamanan, 2-admin-tu, 3-guru, 4-siswa)
 └── arsip/                  pekerjaan yang sudah selesai
     ├── sprint-1-3.md           Sprint 0 sampai 3
