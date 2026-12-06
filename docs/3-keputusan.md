@@ -10,11 +10,6 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 | Kode | Pertanyaan | Kondisi sekarang | Usulan | Harus diputuskan sebelum |
 |---|---|---|---|---|
-<<<<<<< HEAD
-| D-01 (revisi) | Siapa yang boleh membuat dispensasi? | Semua guru, untuk siswa kelas mana pun, langsung berlaku | Hanya Admin TU, dari surat dispensasi yang sudah ditandatangani. Lihat 1.1 | I4-22 |
-=======
-| D-05 | Di mana file lampiran (foto surat dokter) disimpan? | Belum ada fitur lampiran | Kode menyimpan file lewat satu modul. Awalnya folder di server. Jika hosting tidak punya penyimpanan permanen, modul itu diganti ke penyimpanan awan (S3/R2) tanpa mengubah halaman. Bergantung pada D-13 | I4-16 |
->>>>>>> main
 | D-09 | Bagaimana menentukan tahun ajaran dan semester yang sedang berjalan? | **Sudah diterapkan:** otomatis dari tanggal hari ini. Saat libur antarsemester, dipakai semester terakhir yang sudah dimulai. Admin tidak perlu "mengaktifkan" apa pun | Pertahankan | Tinggal dinyatakan setuju |
 | D-10 | Bagaimana dengan siswa yang orang tuanya belum menyetujui pemakaian data (UU PDP)? | Belum ada fitur persetujuan | Absensi tetap berjalan agar siswa tidak dirugikan. Admin melihat daftar siswa yang belum disetujui orang tuanya. Koordinat GPS dihapus setelah masa simpan | I4-20 |
 | D-11 | Jika siswa pindah kelas, wali kelas mana yang mengonfirmasi izinnya? | **Sudah diterapkan:** wali kelas dari kelas siswa hari ini. Rencana awalnya wali kelas saat izin diajukan | Pertahankan, supaya izin yang masih menunggu ikut pindah ke wali kelas baru dan tidak tertahan | Tinggal dinyatakan setuju |
