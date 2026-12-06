@@ -26,7 +26,12 @@ type AuditInput = {
  * x-forwarded-for sendiri, sedangkan SvelteKit tidak, jadi alamat koneksinya dipakai sebagai cadangan.
  */
 function getClientIp() {
-  const event = getRequestEvent();
+  let event;
+  try {
+    event = getRequestEvent();
+  } catch {
+    return null; // di luar request, misalnya pembersihan lampiran terjadwal
+  }
   const forwarded = event.request.headers.get("x-forwarded-for");
   const fromHeader = forwarded?.split(",")[0]?.trim() || event.request.headers.get("x-real-ip");
   if (fromHeader) return fromHeader;

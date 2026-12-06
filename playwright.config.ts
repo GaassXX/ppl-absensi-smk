@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_DATABASE_URL, E2E_PORT } from "./e2e/env";
+import { E2E_DATABASE_URL, E2E_PORT, E2E_UPLOAD_DIR } from "./e2e/env";
 
 // Tes E2E memakai database terpisah (absensi_e2e) yang dikosongkan dan diisi seed
 // setiap kali dijalankan, sehingga data development tidak tersentuh.
@@ -27,7 +27,14 @@ export default defineConfig({
     // Memakai hasil build production agar perilakunya sama dengan saat deploy.
     command: "npm run build && npm start",
     // adapter-node membaca PORT, dan butuh ORIGIN untuk memeriksa asal kiriman form (CSRF).
-    env: { DATABASE_URL: E2E_DATABASE_URL, PORT: String(E2E_PORT), ORIGIN: `http://localhost:${E2E_PORT}` },
+    // Lampiran (I4-16) disimpan di folder sendiri agar tidak tercampur dengan lampiran development.
+    env: {
+      DATABASE_URL: E2E_DATABASE_URL,
+      PORT: String(E2E_PORT),
+      ORIGIN: `http://localhost:${E2E_PORT}`,
+      UPLOAD_DIR: E2E_UPLOAD_DIR,
+      BODY_SIZE_LIMIT: "3M",
+    },
     url: `http://localhost:${E2E_PORT}/login`,
     reuseExistingServer: false,
     timeout: 300_000,

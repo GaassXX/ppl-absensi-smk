@@ -34,3 +34,22 @@ export const lessonSchema = z.object({
 export type LessonSettings = z.infer<typeof lessonSchema>;
 
 export const DEFAULT_LESSON: LessonSettings = { lessonMinutes: 45 };
+
+/** I4-16: aturan lampiran surat izin dan surat dokter. */
+export const attachmentSettingsSchema = z.object({
+  sickNoteMinDays: z.coerce
+    .number({ error: "Batas hari sakit harus berupa angka." })
+    .int("Batas hari sakit harus bilangan bulat.")
+    .min(1, "Batas hari sakit minimal 1.")
+    .max(30, "Batas hari sakit maksimal 30."),
+  keepSemesters: z.coerce
+    .number({ error: "Masa simpan harus berupa angka." })
+    .int("Masa simpan harus bilangan bulat.")
+    .min(1, "Masa simpan minimal 1 semester.")
+    .max(6, "Masa simpan maksimal 6 semester."),
+});
+
+export type AttachmentSettings = z.infer<typeof attachmentSettingsSchema>;
+
+/** Surat dokter wajib untuk sakit 5 hari sekolah atau lebih (keputusan 3 Desember 2026). */
+export const DEFAULT_ATTACHMENT_SETTINGS: AttachmentSettings = { sickNoteMinDays: 5, keepSemesters: 1 };

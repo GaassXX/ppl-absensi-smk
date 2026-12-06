@@ -1,16 +1,43 @@
 // MD-08 dan PU-13: pengaturan laporan dan jam pelajaran (MG-10), dari src/app/admin/pengaturan/.
+// I4-16: aturan lampiran surat izin (wajib surat dokter dan masa simpan) beserta pembersihannya.
 import { fail } from "@sveltejs/kit";
 import { invalidForm, type FormState } from "#lib/forms.js";
+import { cleanupAttachments, getAttachmentStats } from "#lib/server/attachments.js";
 import { logAudit } from "#lib/server/audit.js";
 import { requireRole } from "#lib/server/auth.js";
-import { getAttentionSettings, getLessonSettings, saveAttentionSettings, saveLessonSettings } from "#lib/server/settings.js";
-import { attentionSchema, lessonSchema } from "#lib/validation/settings.js";
+import { config } from "#lib/server/config.js";
+import {
+  getAttachmentCleanupStatus,
+  getAttachmentSettings,
+  getAttentionSettings,
+  getLessonSettings,
+  saveAttachmentSettings,
+  saveAttentionSettings,
+  saveLessonSettings,
+} from "#lib/server/settings.js";
+import { formatDate, formatTime } from "#lib/time.js";
+import { attachmentSettingsSchema, attentionSchema, lessonSchema } from "#lib/validation/settings.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
   requireRole(locals, "ADMIN");
-  const [attention, lesson] = await Promise.all([getAttentionSettings(), getLessonSettings()]);
-  return { attention, lesson };
+  const [attention, lesson, attachment, stats, cleanup] = await Promise.all([
+    getAttentionSettings(),
+    getLessonSettings(),
+    getAttachmentSettings(),
+    getAttachmentStats(),
+    getAttachmentCleanupStatus(),
+  ]);
+  // Jam pembersihan disusun di server dengan zona waktu sekolah (config.ts tidak bisa dipakai di browser).
+  const at = cleanup ? new Date(cleanup.at) : null;
+  return {
+    attention,
+    lesson,
+    attachment,
+    attachmentStats: stats,
+    lastCleanup:
+      cleanup && at ? { ...cleanup, text: `${formatDate(at, config.timezone)} pukul ${formatTime(at, config.timezone)}` } : null,
+  };
 };
 
 export const actions: Actions = {
@@ -52,5 +79,35 @@ export const actions: Actions = {
       detail: { key: "lesson", before, after: parsed.data },
     });
     return { success: true, message: "Lama jam pelajaran disimpan." } satisfies FormState;
+  },
+
+  /** I4-16: batas hari sakit yang wajib surat dokter, dan masa simpan lampiran. */
+  attachment: async ({ request, locals }) => {
+    const admin = requireRole(locals, "ADMIN");
+    const formData = await request.formData();
+    const parsed = attachmentSettingsSchema.safeParse({
+      sickNoteMinDays: formData.get("sickNoteMinDays"),
+      keepSemesters: formData.get("keepSemesters"),
+    });
+    if (!parsed.success) return fail(400, invalidForm(parsed.error, formData));
+
+    const before = await getAttachmentSettings();
+    await saveAttachmentSettings(parsed.data);
+    await logAudit({
+      userId: admin.id,
+      action: "SETTINGS_UPDATE",
+      entity: "app_settings",
+      detail: { key: "attachment", before, after: parsed.data },
+    });
+    return { success: true, message: "Aturan lampiran disimpan." } satisfies FormState;
+  },
+
+  /** I4-16: menjalankan pembersihan lampiran sekarang, tanpa menunggu jadwal harian. */
+  cleanupAttachments: async ({ locals }) => {
+    const admin = requireRole(locals, "ADMIN");
+    const result = await cleanupAttachments(admin.id);
+    const parts = [`${result.expired} lampiran dihapus karena masa simpan berakhir`];
+    if (result.orphans > 0) parts.push(`${result.orphans} file tanpa data pengajuan dihapus`);
+    return { success: true, message: `Pembersihan selesai: ${parts.join(", ")}.` } satisfies FormState;
   },
 };

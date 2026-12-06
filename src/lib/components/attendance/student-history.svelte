@@ -5,6 +5,7 @@
   import { Badge } from "#lib/components/ui/badge/index.js";
   import type { HistoryItem, StudentHistoryView } from "#lib/server/attendance/history.js";
   import CalendarEventList from "./calendar-event-list.svelte";
+  import LeaveAttachment from "./leave-attachment.svelte";
   import LeaveStatusBadge from "./leave-status-badge.svelte";
   import ReportBadge from "./report-badge.svelte";
 
@@ -118,6 +119,7 @@
               <LeaveStatusBadge status={l.status} />
             </div>
             <p class="text-muted-foreground">{l.reason}</p>
+            <LeaveAttachment attachment={l.attachment} />
           </li>
         {/each}
       </ul>

@@ -1,8 +1,11 @@
 <script lang="ts">
   // FR-11: siswa mengajukan izin/sakit dan melihat status pengajuannya (src/app/siswa/izin/page.tsx).
+  // I4-16: lampiran surat bisa dikirim bersama pengajuan, atau disusulkan dan diganti selama belum dikonfirmasi.
   import { LEAVE_TYPE_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
+  import LeaveAttachment from "#lib/components/attendance/leave-attachment.svelte";
   import LeaveStatusBadge from "#lib/components/attendance/leave-status-badge.svelte";
-  import { ActionForm, ConfirmActionButton, SelectField, TextField } from "#lib/components/form/index.js";
+  import { ActionForm, AttachmentField, ConfirmActionButton, SelectField, TextField } from "#lib/components/form/index.js";
+  import { Button } from "#lib/components/ui/button/index.js";
   import ReasonField from "./reason-field.svelte";
   import type { PageProps } from "./$types";
 
@@ -12,7 +15,17 @@
     { value: "SAKIT", label: "Sakit" },
     { value: "IZIN", label: "Izin" },
   ];
+
+  /** Pengajuan yang form lampirannya sedang dibuka. */
+  let attaching = $state<number | null>(null);
 </script>
+
+{#snippet attachmentHint()}
+  Sakit: surat dokter, <strong>wajib</strong> jika sakit {data.sickNoteMinDays} hari sekolah atau lebih{data.sickNoteMinDays === 5
+    ? ", misalnya Senin sampai Jumat"
+    : ""}. Sabtu, Minggu, dan hari libur tidak dihitung. Izin: surat dari orang tua. Foto (JPG/PNG) atau PDF, paling besar 2 MB.
+  Foto dari kamera dikecilkan otomatis.
+{/snippet}
 
 <div class="flex flex-col gap-6">
   <div>
@@ -24,13 +37,19 @@
     </p>
   </div>
 
-  <ActionForm action="?/create" submitLabel="Kirim pengajuan" class="surface flex flex-col gap-4 p-4">
+  <ActionForm
+    action="?/create"
+    submitLabel="Kirim pengajuan"
+    enctype="multipart/form-data"
+    class="surface flex flex-col gap-4 p-4"
+  >
     <SelectField name="type" label="Jenis" placeholder="Pilih jenis" options={TYPE_OPTIONS} />
     <div class="grid grid-cols-2 gap-3">
       <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={data.today} required />
       <TextField name="dateTo" label="Sampai tanggal" type="date" defaultValue={data.today} required />
     </div>
     <ReasonField />
+    <AttachmentField label="Lampiran surat (opsional)" hint={attachmentHint} />
   </ActionForm>
 
   <section class="flex flex-col gap-2">
@@ -46,7 +65,30 @@
             <LeaveStatusBadge status={l.status} />
           </div>
           <p class="text-muted-foreground">{l.reason}</p>
+          <LeaveAttachment attachment={l.attachment} />
           {#if l.status === "PENDING"}
+            {#if attaching === l.id}
+              <ActionForm
+                action="?/attach"
+                submitLabel="Kirim lampiran"
+                enctype="multipart/form-data"
+                idPrefix="lampiran-{l.id}"
+                class="flex flex-col gap-3 rounded-lg border p-3"
+              >
+                <input type="hidden" name="leaveId" value={l.id} />
+                <AttachmentField
+                  label={l.attachment && !l.attachment.deletedAt ? "Ganti lampiran" : "Lampiran surat"}
+                  hint="Foto (JPG/PNG) atau PDF, paling besar 2 MB."
+                />
+              </ActionForm>
+              <div><Button type="button" variant="ghost" onclick={() => (attaching = null)}>Tutup</Button></div>
+            {:else}
+              <div>
+                <Button type="button" variant="outline" onclick={() => (attaching = l.id)}>
+                  {l.attachment && !l.attachment.deletedAt ? "Ganti lampiran" : "Tambah lampiran"}
+                </Button>
+              </div>
+            {/if}
             <ConfirmActionButton
               action="?/cancel"
               fields={{ leaveId: String(l.id) }}

@@ -118,6 +118,15 @@ export const relations = defineRelations(schema, (r) => ({
     student: r.one.students({ from: r.leaveRequests.studentId, to: r.students.id, optional: false }),
     creator: r.one.users({ from: r.leaveRequests.createdBy, to: r.users.id, optional: false, alias: "leave_created_by" }),
     reviewer: r.one.users({ from: r.leaveRequests.reviewedBy, to: r.users.id, alias: "leave_reviewed_by" }),
+    /** I4-16: lampiran surat, paling banyak satu. */
+    attachment: r.one.leaveAttachments({ from: r.leaveRequests.id, to: r.leaveAttachments.leaveRequestId }),
+  },
+  leaveAttachments: {
+    leaveRequest: r.one.leaveRequests({
+      from: r.leaveAttachments.leaveRequestId,
+      to: r.leaveRequests.id,
+      optional: false,
+    }),
   },
   counselingNotes: {
     student: r.one.students({ from: r.counselingNotes.studentId, to: r.students.id, optional: false }),

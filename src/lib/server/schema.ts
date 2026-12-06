@@ -624,6 +624,45 @@ export const leaveRequests = pgTable(
   ],
 );
 
+/**
+ * I4-16 (DB-16): lampiran surat izin atau surat dokter, satu per pengajuan. Filenya disimpan di folder
+ * `UPLOAD_DIR` dengan nama acak (`file_name`), bukan di database. Lampiran yang diganti langsung dihapus
+ * filenya. Setelah masa simpan berakhir, filenya dihapus dan `deleted_at` diisi, tetapi barisnya tetap ada
+ * agar halaman bisa menjelaskan bahwa lampirannya sudah dihapus.
+ */
+export const leaveAttachments = pgTable(
+  "leave_attachments",
+  {
+    id: serial().primaryKey(),
+    leaveRequestId: integer("leave_request_id").notNull(),
+    /** Nama file di folder lampiran, acak. Tidak memuat nama atau NIS siswa. */
+    fileName: varchar("file_name", { length: 100 }).notNull(),
+    /** `image/jpeg`, `image/png`, atau `application/pdf`, dari isi file (bukan dari nama file). */
+    mimeType: varchar("mime_type", { length: 50 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    uploadedBy: integer("uploaded_by").notNull(),
+    uploadedAt: utcTimestamp("uploaded_at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    /** Diisi saat file dihapus karena masa simpan berakhir. */
+    deletedAt: utcTimestamp("deleted_at"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.leaveRequestId],
+      foreignColumns: [leaveRequests.id],
+      name: "leave_attachments_leave_request_id_fkey",
+    })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    foreignKey({ columns: [table.uploadedBy], foreignColumns: [users.id], name: "leave_attachments_uploaded_by_fkey" })
+      .onUpdate("cascade")
+      .onDelete("restrict"),
+    uniqueIndex("leave_attachments_leave_request_id_key").using("btree", table.leaveRequestId.asc().nullsLast()),
+    uniqueIndex("leave_attachments_file_name_key").using("btree", table.fileName.asc().nullsLast()),
+  ],
+);
+
 /** Catatan tindak lanjut Guru BK per siswa. Hanya terlihat oleh BK dan wali kelas siswa. */
 export const counselingNotes = pgTable(
   "counseling_notes",

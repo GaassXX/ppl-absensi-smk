@@ -30,6 +30,8 @@ npm run dev
 
 Lalu buka **http://localhost:5173** di browser.
 
+> **Menguji lampiran izin di versi build (`npm start`)?** Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (contohnya di `.env.example`). Tanpa itu, lampiran di atas 512 KB ditolak dengan halaman error.
+
 > **Database lama, dibuat sebelum 6 Desember 2026?** `npm run db:migrate` akan gagal dengan pesan `type "AttendanceMethod" already exists`, karena database itu dibuat aplikasi versi lama. Jalankan `npm run db:reset`. Semua data lama di laptop Anda terhapus, lalu diisi ulang dengan data contoh.
 >
 > Data contoh berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
@@ -263,6 +265,9 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 |---|---|---|---|
 | 2.12.1 | Ubah **Batas alpa**, **Batas terlambat**, dan **Periode (hari)** → **Simpan pengaturan** | "Pengaturan disimpan." Daftar di halaman Guru BK menyesuaikan | |
 | 2.12.2 | Ubah **Lama 1 jam pelajaran** menjadi `40` → **Simpan jam pelajaran**. Buka **Tambah jadwal**, pilih jam mulai `07:00`, klik **2 JP**. Kembalikan ke `45` setelah uji | "Lama jam pelajaran disimpan." Jam selesai terisi `08:20`. Jadwal yang sudah ada tidak berubah | |
+| 2.12.3 | Bagian **Lampiran surat izin dan surat dokter**: ubah **Surat dokter wajib jika sakit** menjadi `6` → **Simpan aturan lampiran**. Kembalikan ke `5` setelah uji | Tersimpan. Teks bantuan di form izin siswa ikut menyebut 6 hari sekolah | |
+| 2.12.4 | Bagian **Penyimpanan lampiran** setelah siswa mengirim beberapa lampiran | Tampil jumlah dan total ukuran lampiran, serta waktu pembersihan terakhir | |
+| 2.12.5 | Klik **Bersihkan sekarang** → **Ya, lanjutkan** | "Pembersihan selesai: ... lampiran dihapus karena masa simpan berakhir." Lampiran izin semester ini **tidak** ikut terhapus | |
 
 ### 2.13 Tahun Ajaran dan Semester
 
@@ -361,6 +366,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.4.3 | **Izin** → **Setujui** satu pengajuan, **Tolak** yang lain | Status berubah. Siswa melihat hasilnya | |
 | 3.4.4 | Login sebagai guru yang **bukan** wali kelas | Menu **Kelas Saya** dan **Izin** tidak ada | |
 | 3.4.5 | Login `guru1`, buka menu **Izin** | Pengajuan dari kelas XI RPL 2 (kelas `guru2`) tidak terlihat | |
+| 3.4.7 | Menu **Izin**, pengajuan yang berlampiran foto → klik gambar kecilnya | Foto tampil besar di halaman yang sama, dengan tombol **Tutup** dan **Buka di tab baru**. Lampiran PDF dibuka di tab baru | |
+| 3.4.8 | Login `guru2`, buka alamat lampiran milik siswa kelas `guru1` (salin alamat dari 3.4.7, bentuknya `/lampiran/<angka>`) | "Halaman tidak ditemukan" | |
 
 ---
 
@@ -408,6 +415,14 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 4.3.4 | Kirim pengajuan lain di tanggal yang sama | Ditolak: sudah ada pengajuan lain | |
 | 4.3.5 | **Batalkan** pengajuan yang masih menunggu | Pengajuan hilang | |
 | 4.3.6 | Lihat dispensasi dari guru | Berstatus Disetujui, tanpa tombol Batalkan | |
+| 4.3.7 | **Izin** → pilih foto surat di **Lampiran surat (opsional)** | Pratinjau foto tampil dengan ukurannya. Foto besar bertuliskan "sudah dikecilkan". **Hapus pilihan** mengosongkan isian | |
+| 4.3.8 | Kirim pengajuan dengan foto itu | Di **Pengajuan saya** ada gambar kecil **Lihat lampiran** yang bisa diperbesar | |
+| 4.3.9 | Pilih file PDF di atas 2 MB | Langsung ditolak dengan pesan ukuran file, sebelum dikirim | |
+| 4.3.10 | Ganti nama file teks menjadi `surat.jpg`, lalu kirim | Ditolak "Lampiran harus berupa foto (JPG atau PNG) atau file PDF.", isian lain tidak hilang | |
+| 4.3.11 | Kirim **Sakit** Senin sampai Jumat (minggu sekolah penuh) tanpa lampiran | Ditolak "Sakit 5 hari sekolah atau lebih wajib melampirkan surat dokter." | |
+| 4.3.12 | Kirim **Sakit** Senin sampai Kamis tanpa lampiran, lalu kirim lagi **Sakit** hari Jumat tanpa lampiran | Yang pertama diterima. Yang kedua ditolak dengan pesan yang sama, karena bersambung menjadi 5 hari sekolah | |
+| 4.3.13 | Pada pengajuan yang masih menunggu, klik **Tambah lampiran**, pilih file → **Kirim lampiran**. Ulangi dengan **Ganti lampiran** | "Lampiran ditambahkan." lalu "Lampiran diganti." Lampiran yang tampil adalah yang terbaru | |
+| 4.3.14 | Setelah pengajuan dikonfirmasi wali kelas | Tombol **Tambah lampiran** atau **Ganti lampiran** tidak ada lagi | |
 
 ---
 
@@ -419,6 +434,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 5.2 | Pilih anak dan ubah periode → **Tampilkan** | Ringkasan (Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Kehadiran %), kalimat "Untuk rapor (per hari): sakit ... hari, izin ... hari", riwayat per pelajaran, dan daftar izin anak itu. Anak yang dipilih tetap sama | |
 | 5.3 | Ubah angka `anak=` di alamat menjadi ID siswa lain | "Halaman tidak ditemukan" | |
 | 5.4 | Login orang tua yang belum dihubungkan ke siswa | Pesan untuk menghubungi Admin TU | |
+| 5.5 | Anak yang izinnya berlampiran (4.3.8): lihat daftar izin | Lampiran bisa dibuka. Orang tua siswa lain yang membuka alamat lampiran itu mendapat "Halaman tidak ditemukan" | |
 
 ---
 
@@ -463,6 +479,7 @@ Kamera dan GPS di HP hanya bisa dipakai lewat **HTTPS**. Alamat seperti `http://
 | 7.6 | Absen masuk, kunci layar, buka lagi setelah 2/3 pelajaran, lalu scan | Absen selesai berhasil | |
 | 7.7 | Menu ⋮ → **Instal aplikasi** | Ikon "Absensi SMK" muncul di layar utama dan bisa dipakai absen | |
 | 7.8 | Semua halaman di layar HP | Tidak ada yang perlu digeser ke samping. Siswa punya navigasi bawah (Beranda, Absen, Riwayat, Izin) | |
+| 7.10 | Siswa: **Izin** → **Lampiran surat** di HP | HP menawarkan kamera, galeri, atau file. Foto dari kamera langsung tampil di pratinjau, sudah dikecilkan, lalu bisa dikirim | |
 | 7.9 | Android: **Setelan** → **Tampilan** → **Ukuran font** paling besar. Buka beranda guru, halaman sesi guru, beranda siswa, izin siswa, dan beranda orang tua | Tidak ada teks terpotong atau saling menimpa. Tombol tetap mudah disentuh (minimal seukuran ujung jari) | |
 
 ---

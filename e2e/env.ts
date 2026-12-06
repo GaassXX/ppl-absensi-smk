@@ -9,6 +9,9 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const E2E_PORT = 3200;
 
+/** Folder lampiran izin untuk tes E2E (I4-16), dikosongkan di global-setup. */
+export const E2E_UPLOAD_DIR = fileURLToPath(new URL("../.e2e-uploads", import.meta.url));
+
 function e2eDatabaseUrl() {
   const base = process.env.DATABASE_URL;
   if (!base) throw new Error("DATABASE_URL belum diisi di .env");

@@ -9,6 +9,7 @@
   import type { LeaveStatus } from "#lib/enums.js";
   import type { LeaveQueueRow } from "#lib/server/queries/leave.js";
   import { cn } from "#lib/utils.js";
+  import LeaveAttachment from "./leave-attachment.svelte";
   import LeaveStatusBadge from "./leave-status-badge.svelte";
 
   let {
@@ -79,7 +80,12 @@
               diajukan {l.createdText}
             </span>
           </TableCell>
-          <TableCell class="max-w-xs whitespace-normal">{l.reason}</TableCell>
+          <TableCell class="max-w-xs whitespace-normal">
+            <div class="flex flex-col gap-2">
+              <span>{l.reason}</span>
+              <LeaveAttachment attachment={l.attachment} />
+            </div>
+          </TableCell>
           <TableCell>
             {#if current === "PENDING"}
               <div class="flex flex-col gap-2">

@@ -60,7 +60,7 @@ function leaveWhere(studentIds: number[], from: string, to: string) {
  * Bahan hari efektif per kelas (PU-11): hari jadwal pelajaran per semester dan hari libur di
  * kalender sekolah. Tanggal sesi ditambahkan pemanggil.
  */
-async function schoolDaysByClass(classIds: number[], from: string, to: string) {
+export async function schoolDaysByClass(classIds: number[], from: string, to: string) {
   const [schedules, events] = await Promise.all([
     db.query.schedules.findMany({
       where: { classId: { in: classIds } },
@@ -286,6 +286,8 @@ export async function getStudentReport(studentId: number, from: string, to: stri
     db.query.leaveRequests.findMany({
       where: { studentId, dateFrom: { lte: dbDate(to) }, dateTo: { gte: dbDate(from) } },
       orderBy: { dateFrom: "desc" },
+      // I4-16: lampiran surat untuk daftar izin di riwayat siswa.
+      with: { attachment: { columns: { id: true, mimeType: true, deletedAt: true } } },
     }),
     getCalendarEvents(from, to, classIds),
     schoolDaysByClass(classIds, from, to),

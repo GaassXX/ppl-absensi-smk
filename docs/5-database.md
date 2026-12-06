@@ -13,7 +13,7 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 | Akun dan orang | Akun login, lalu profil Admin TU, guru, Guru BK, orang tua, dan siswa | `users`, `admins`, `teachers`, `counselors`, `parents`, `students` |
 | Data sekolah | Tahun ajaran, semester, jurusan, kelas, riwayat kelas siswa, mata pelajaran, jadwal, lokasi sekolah, kalender, pengaturan | `academic_years`, `semesters`, `majors`, `classes`, `class_enrollments`, `subjects`, `schedules`, `school_locations`, `school_events`, `school_event_classes`, `app_settings` |
 | Kehadiran | Sesi yang dibuka guru (berisi QR), catatan hadir per siswa, dan lokasi saat absen masuk dan absen selesai | `attendance_sessions`, `attendance`, `attendance_events` |
-| Izin | Pengajuan izin dan sakit, serta dispensasi | `leave_requests` |
+| Izin | Pengajuan izin dan sakit, dispensasi, dan lampiran surat | `leave_requests`, `leave_attachments` |
 | Pemantauan | Catatan tindak lanjut Guru BK, dan catatan siapa melakukan apa (audit log) | `counseling_notes`, `audit_logs` |
 
 **Hal yang perlu diketahui:**
@@ -38,7 +38,7 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 
 Rancangan mengikuti class diagram SRS (Gambar 13, bagian 3.4), ditambah hal-hal di bawah agar kebutuhan fungsional bisa terpenuhi. Tambahan ini perlu dicatat sebagai revisi SRS (D-14 di `3-keputusan.md`).
 
-Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16), semuanya digabung dalam migrasi `drizzle/20261205222514_init` dan `20261205222515_aturan_manual`.
+Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16), semuanya digabung dalam migrasi `drizzle/20261205222514_init` dan `20261205222515_aturan_manual`. Tambahan sesudahnya punya migrasi sendiri, ditulis di tabelnya.
 
 **Sejak awal:**
 
@@ -79,6 +79,12 @@ Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16)
 | Unique index parsial `school_locations` | Hanya satu lokasi sekolah yang aktif | DB-09 |
 | Dihapus: `students.class_name`, `schedules.class_name`, `schedules.subject`, `school_events.class_names`, tabel `homerooms`, `attendance.monitoring_status`, enum `MonitoringStatus`, nilai `HEARTBEAT` | Digantikan relasi di atas, atau tidak dipakai lagi | D-08, DB-18 |
 
+**Dari iterasi 4 langkah 4** (migrasi `drizzle/20261206170858_lampiran_izin`):
+
+| Perubahan | Alasan | Dasar |
+|---|---|---|
+| Tabel `leave_attachments` | Lampiran surat izin dan surat dokter. Filenya di folder server, tabel ini hanya menyimpan nama file acak dan keterangannya | DB-16, D-05, I4-16 |
+
 ## 3. Kekurangan Desain yang Ditemukan
 
 Ditinjau 2 Desember 2026. Kode memakai awalan `DB`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati.
@@ -102,7 +108,7 @@ Masalah terbesar waktu itu: ada data yang bisa mengubah rekap masa lalu tanpa te
 | DB-13 | Data siswa minim | Tidak ada NISN, jenis kelamin, angkatan, dan status | Kolom `nisn`, `gender`, `entry_year`, `status` | S | Selesai (I4-05) |
 | DB-14 | Pembuat dispensasi disimpan di kolom penyetuju | Satu kolom dipakai untuk dua arti | Kolom `created_by` | S | Selesai (I4-01) |
 | DB-15 | Dispensasi untuk banyak siswa tidak dikelompokkan | Dispensasi 5 siswa menjadi 5 baris lepas | Tabel `dispensations` atau kolom `batch_id` | C | Di luar lingkup |
-| DB-16 | Tidak ada lampiran surat | Surat dokter tidak bisa dilampirkan | Kolom atau tabel lampiran | S | Belum (I4-16) |
+| DB-16 | Tidak ada lampiran surat | Surat dokter tidak bisa dilampirkan | Tabel `leave_attachments` | S | Selesai (I4-16) |
 | DB-17 | Izin selalu seharian | Izin pulang lebih awal tidak bisa dicatat | Kolom jam mulai dan jam selesai | C | Di luar lingkup |
 | DB-18 | Kolom peninggalan pemantauan berkala tidak terpakai | Membingungkan | Dihapus | S | Selesai (D-08) |
 | DB-19 | Belum ada persetujuan orang tua, koordinat disimpan selamanya | Tidak sesuai UU PDP Pasal 25 | Tabel `guardian_consents` dan aturan masa simpan | S | Belum (I4-20) |
@@ -140,6 +146,7 @@ erDiagram
   ATTENDANCE ||--o{ ATTENDANCE_EVENTS : "memiliki"
   STUDENTS ||--o{ LEAVE_REQUESTS : "untuk siswa"
   USERS ||--o{ LEAVE_REQUESTS : "membuat dan mengonfirmasi"
+  LEAVE_REQUESTS ||--o| LEAVE_ATTACHMENTS : "lampiran"
   USERS ||--o{ AUDIT_LOGS : "melakukan"
   STUDENTS ||--o{ COUNSELING_NOTES : "dicatat"
   COUNSELORS ||--o{ COUNSELING_NOTES : "menulis"
@@ -400,7 +407,7 @@ Pengajuan izin atau sakit dari siswa, dan dispensasi dari wali kelas/Admin TU (`
 |---|---|---|---|
 | id | integer | PK | |
 | user_id | integer | FK → users.id, nullable | Kosong jika login gagal tanpa akun dikenal |
-| action | varchar | NN | Contoh: `LOGIN`, `STUDENT_CREATE`, `STUDENT_MOVE`, `STUDENT_EXIT`, `SESSION_OPEN`, `ATTENDANCE_MANUAL`, `LEAVE_APPROVE`, `DISPENSATION_CREATE`, `ACADEMIC_YEAR_CREATE`, `CLASS_CREATE`, `CLASS_PROMOTE`, `CLASS_PROMOTE_UNDO`, `SUBJECT_CREATE`, `SCHEDULE_COPY`, `SCHEDULE_DEACTIVATE`, `HOMEROOM_SET`, `EVENT_CREATE`, `COUNSELING_NOTE_CREATE`, `SETTINGS_UPDATE` |
+| action | varchar | NN | Contoh: `LOGIN`, `STUDENT_CREATE`, `STUDENT_MOVE`, `STUDENT_EXIT`, `SESSION_OPEN`, `ATTENDANCE_MANUAL`, `LEAVE_APPROVE`, `LEAVE_ATTACHMENT_ADD`, `LEAVE_ATTACHMENT_REPLACE`, `LEAVE_ATTACHMENT_CLEANUP`, `DISPENSATION_CREATE`, `ACADEMIC_YEAR_CREATE`, `CLASS_CREATE`, `CLASS_PROMOTE`, `CLASS_PROMOTE_UNDO`, `SUBJECT_CREATE`, `SCHEDULE_COPY`, `SCHEDULE_DEACTIVATE`, `HOMEROOM_SET`, `EVENT_CREATE`, `COUNSELING_NOTE_CREATE`, `SETTINGS_UPDATE` |
 | entity | varchar | nullable | Nama tabel terkait |
 | entity_id | integer | nullable | |
 | detail | jsonb | nullable | Data tambahan, jangan simpan password atau token |
@@ -464,9 +471,23 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
-| key | varchar(50) | PK | `attention` dan `lesson` |
-| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). Nilai default dipakai jika belum diatur |
+| key | varchar(50) | PK | `attention`, `lesson`, `attachment`, dan `attachment_cleanup` |
+| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). `attachment`: `{ "sickNoteMinDays": 5, "keepSemesters": 1 }`, batas hari sekolah sakit yang wajib surat dokter dan masa simpan lampiran (I4-16). `attachment_cleanup`: waktu dan hasil pembersihan lampiran terakhir, diisi aplikasi. Nilai default dipakai jika belum diatur |
 | updated_at | timestamp | NN | |
+
+### 6.24 `leave_attachments`
+Lampiran surat izin atau surat dokter (I4-16), paling banyak satu per pengajuan. Filenya disimpan di folder `UPLOAD_DIR` (awalnya `uploads/`), bukan di database (D-05).
+
+| Kolom | Tipe | Constraint | Keterangan |
+|---|---|---|---|
+| id | integer | PK | |
+| leave_request_id | integer | FK → leave_requests.id (cascade), UQ, NN | Pengajuan dibatalkan = barisnya ikut terhapus, filenya dihapus aplikasi |
+| file_name | varchar(100) | UQ, NN | Nama file acak (UUID), tanpa nama atau NIS siswa |
+| mime_type | varchar(50) | NN | `image/jpeg`, `image/png`, atau `application/pdf`, dibaca dari isi file |
+| size_bytes | integer | NN | Paling besar 2 MB (dicek di aplikasi) |
+| uploaded_by | integer | FK → users.id, NN | |
+| uploaded_at | timestamp | NN, default now | |
+| deleted_at | timestamp | nullable | Diisi saat file dihapus karena masa simpan berakhir. Barisnya tetap ada |
 
 ## 7. Index
 
@@ -493,6 +514,7 @@ Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
 | attendance | index (`student_id`, `check_in_at`) | Riwayat siswa dan orang tua |
 | attendance_events | index (`attendance_id`, `recorded_at`) | Riwayat lokasi per absensi |
 | leave_requests | index (`student_id`, `date_from`) | |
+| leave_attachments | UQ `leave_request_id`, UQ `file_name` | Satu lampiran per pengajuan |
 | audit_logs | index (`user_id`, `created_at`) | Penelusuran aktivitas |
 
 ## 8. Aturan
@@ -526,6 +548,7 @@ Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan di
 11. **Pindah kelas (I4-05).** Riwayat kelas lama ditutup sehari sebelum tanggal mulai di kelas baru. Jika tanggal mulainya sama dengan tanggal masuk kelas lama, riwayat itu diperbaiki (kelasnya diganti), untuk kasus salah input.
 12. **Kenaikan kelas dan kelulusan (I4-06).** Dikerjakan per kelas asal dalam satu transaksi. Riwayat kelas lama ditutup pada hari terakhir tahun ajaran asal, dan riwayat kelas baru (naik atau tinggal kelas) dimulai pada hari pertama tahun ajaran tujuan. Siswa kelas XII yang lulus diberi `status = LULUS` dan akunnya dinonaktifkan. Riwayat kelasnya berlaku sampai akhir tahun ajaran. Kenaikan satu kelas bisa dibatalkan sekaligus sampai tahun ajaran tujuan dimulai. Setelah itu, perbaikan dilakukan per siswa lewat pindah kelas.
 13. **Salin jadwal (I4-07).** Jadwal aktif semester sumber disalin ke semester tujuan. Dalam tahun ajaran yang sama, kelasnya tetap. Dari tahun ajaran lain, kelas dicocokkan berdasarkan nama. Jadwal yang kelasnya tidak ada, mapel atau gurunya nonaktif, sudah ada, atau bentrok tidak disalin. Alasannya ditampilkan di pratinjau dan dicatat di audit log.
+14. **Lampiran izin (I4-16).** Hanya siswa itu, orang tuanya, wali kelasnya (kelas hari ini atau kelas pada tanggal izin), Admin TU, dan Guru BK yang bisa membuka file, lewat `/lampiran/[id]`. Lampiran bisa ditambah atau diganti selama pengajuan `PENDING`; file lama langsung dihapus. Sakit yang bersambung sampai `sickNoteMinDays` hari sekolah atau lebih wajib berlampiran (dicek di server). Masa simpan: sampai akhir semester ke-`keepSemesters` setelah semester tanggal izin. Setelah itu filenya dihapus dan `deleted_at` diisi, sekali sehari atau lewat tombol di Pengaturan. Jika semester tujuannya belum dibuat, file tetap disimpan.
 
 ## 9. Contoh Query
 
