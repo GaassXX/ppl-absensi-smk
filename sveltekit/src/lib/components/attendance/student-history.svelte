@@ -1,0 +1,126 @@
+<script lang="ts">
+  // Ringkasan dan riwayat kehadiran satu siswa (student-history.tsx). Dipakai orang tua, admin, wali kelas, dan
+  // Guru BK. Datanya dari studentHistoryView (#lib/server/attendance/history.ts): jam dan tanggal sudah berupa teks.
+  import { LEAVE_TYPE_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
+  import { Badge } from "#lib/components/ui/badge/index.js";
+  import type { HistoryItem, StudentHistoryView } from "#lib/server/attendance/history.js";
+  import CalendarEventList from "./calendar-event-list.svelte";
+  import LeaveStatusBadge from "./leave-status-badge.svelte";
+  import ReportBadge from "./report-badge.svelte";
+
+  let { report }: { report: StudentHistoryView } = $props();
+
+  const WARNING_TEXT = "text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning";
+
+  const c = $derived(report.counts);
+  const summary = $derived<[string, number, string][]>([
+    ["Hadir", c.HADIR, "text-success"],
+    ["Terlambat", c.TERLAMBAT, WARNING_TEXT],
+    ["Izin", c.IZIN, "text-info"],
+    ["Sakit", c.SAKIT, "text-info"],
+    ["Dispensasi", c.DISPENSASI, "text-info"],
+    // PU-10: hanya tampil jika ada, supaya biasanya tetap enam kotak.
+    ...(c.MENUNGGU > 0 ? [["Izin menunggu", c.MENUNGGU, WARNING_TEXT] as [string, number, string]] : []),
+    ["Alpa", c.ALPA, "text-destructive"],
+  ]);
+
+  /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". */
+  const detail = (item: HistoryItem) =>
+    `${item.dateText} · ${item.teacherName}${item.checkInText ? ` · masuk ${item.checkInText}` : ""}${
+      item.checkOutText ? ` · selesai ${item.checkOutText}` : ""
+    }`;
+</script>
+
+{#snippet sessionList(items: HistoryItem[])}
+  <ul class="flex flex-col gap-2">
+    {#each items as item (item.sessionId)}
+      <li class="surface flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+        <div>
+          <p class="font-semibold">{item.subject}</p>
+          <p class="text-muted-foreground">{detail(item)}</p>
+          {#if item.manualReason}<p class="text-sm text-muted-foreground">Absen manual: {item.manualReason}</p>{/if}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          <ReportBadge status={item.status} />
+          {#if item.manualReason}<Badge variant="outline">Manual</Badge>{/if}
+          {#if item.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
+        </div>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
+
+<div class="flex flex-col gap-5">
+  <!-- Label dan angka setiap kotak ditulis bersambung: di React tidak ada spasi di antaranya, dan tes membaca
+       teksnya bersambung (misalnya "Sakit1"). Svelte mengubah baris baru di antara tag menjadi spasi, jadi
+       Prettier tidak boleh memecahnya. -->
+  <div class="grid grid-cols-3 gap-2 {c.MENUNGGU > 0 ? 'sm:grid-cols-8' : 'sm:grid-cols-7'}" data-testid="student-summary">
+    <!-- prettier-ignore -->
+    <div class="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 sm:order-last sm:col-span-1 sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:p-3"><p class="text-sm font-medium text-accent-foreground">Kehadiran</p><p class="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p></div>
+    {#each summary as [label, value, color] (label)}
+      <!-- prettier-ignore -->
+      <div class="surface p-3"><p class="text-sm text-muted-foreground">{label}</p><p class="text-2xl font-bold tabular-nums {value > 0 ? color : ''}">{value}</p></div>
+    {/each}
+  </div>
+  <p class="text-sm text-muted-foreground" data-testid="leave-days">
+    Angka di atas dihitung per pelajaran. Untuk rapor (per hari): sakit <strong class="text-foreground">{c.hariSakit}</strong>
+    hari, izin <strong class="text-foreground">{c.hariIzin}</strong> hari.
+  </p>
+  {#if c.MENUNGGU > 0}
+    <p class="text-sm text-muted-foreground" data-testid="pending-note">
+      {c.MENUNGGU} pelajaran tertutup izin yang masih menunggu konfirmasi wali kelas. Belum dihitung alpa; jika izinnya ditolak, pelajaran
+      itu menjadi alpa.
+    </p>
+  {/if}
+  {#if c.tidakSelesai > 0}
+    <p
+      class="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+      data-testid="checkout-missing-note"
+    >
+      {c.tidakSelesai} kali hadir tetapi tidak absen selesai.
+    </p>
+  {/if}
+  {#if c.manual > 0}
+    <p class="text-sm text-muted-foreground" data-testid="manual-note">
+      {c.manual} kehadiran dicatat manual oleh guru karena QR Code, HP, atau GPS bermasalah.
+    </p>
+  {/if}
+
+  <section class="flex flex-col gap-2">
+    <h2 class="font-semibold">Riwayat per pelajaran</h2>
+    {#if report.items.length === 0}
+      <p class="text-sm text-muted-foreground">Belum ada sesi absensi pada periode ini.</p>
+    {/if}
+    {@render sessionList(report.items)}
+  </section>
+
+  {#if report.eventItems.length > 0}
+    <section class="flex flex-col gap-2" data-testid="event-history">
+      <h2 class="font-semibold">Kehadiran kegiatan sekolah</h2>
+      <p class="text-sm text-muted-foreground">
+        Dicatat terpisah dan tidak memengaruhi rekap pelajaran: hadir {report.eventCounts.HADIR + report.eventCounts.TERLAMBAT} dari
+        {report.eventCounts.total} sesi kegiatan.
+      </p>
+      {@render sessionList(report.eventItems)}
+    </section>
+  {/if}
+
+  <CalendarEventList events={report.calendar} title="Hari libur dan kegiatan sekolah" />
+
+  {#if report.leaves.length > 0}
+    <section class="flex flex-col gap-2">
+      <h2 class="font-semibold">Izin, sakit, dan dispensasi</h2>
+      <ul class="flex flex-col gap-2">
+        {#each report.leaves as l (l.id)}
+          <li class="surface flex flex-col gap-1 p-3 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium">{LEAVE_TYPE_LABEL[l.type]} · {formatLeaveRange(l.dateFrom, l.dateTo)}</span>
+              <LeaveStatusBadge status={l.status} />
+            </div>
+            <p class="text-muted-foreground">{l.reason}</p>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+</div>
