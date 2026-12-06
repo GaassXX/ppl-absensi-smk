@@ -1,7 +1,7 @@
 <script lang="ts">
   // MD-06: membuat dispensasi untuk beberapa siswa sekaligus dan melihat dispensasi yang sudah dibuat
-  // (dispensation-manager.tsx). Dipakai guru (/guru/dispensasi) dan Admin TU (/admin/dispensasi), yang sama-sama
-  // punya action `create` dan `cancel` (#lib/server/dispensation.ts).
+  // (dispensation-manager.tsx). Dipakai wali kelas (/guru/dispensasi) dan Admin TU (/admin/dispensasi), yang
+  // sama-sama punya action `create` dan `cancel` (#lib/server/dispensation.ts).
   import { formatLeaveRange } from "#lib/attendance/labels.js";
   import { EmptyRow } from "#lib/components/data-list/index.js";
   import { ActionForm, ConfirmActionButton, FieldError, TextAreaField, TextField } from "#lib/components/form/index.js";
@@ -19,6 +19,7 @@
     dispensations,
     classDispensations,
     homeroomLabel,
+    notHomeroomMessage,
     currentUserId,
     isAdmin,
   }: {
@@ -28,10 +29,12 @@
     students: { id: number; nis: string; name: string }[];
     today: string;
     dispensations: DispensationRow[];
-    /** Untuk wali kelas: semua dispensasi siswa kelasnya, dari guru mana pun (PU-15). */
+    /** Untuk wali kelas: semua dispensasi siswa kelasnya, termasuk buatan Admin TU (PU-15). */
     classDispensations?: DispensationRow[] | null;
     /** Nama kelas wali, misalnya "XI RPL 1". */
     homeroomLabel?: string;
+    /** Diisi untuk guru yang bukan wali kelas: form diganti penjelasan ini (D-01 revisi). */
+    notHomeroomMessage?: string;
     currentUserId: number;
     isAdmin: boolean;
   } = $props();
@@ -40,6 +43,13 @@
   const canCancel = (d: DispensationRow) => isAdmin || d.createdBy === currentUserId;
   // Wali kelas tidak bisa membatalkan dispensasi buatan guru lain: beri tahu caranya, hanya jika ada.
   const hasOthers = $derived(classDispensations?.some((d) => !canCancel(d)) ?? false);
+  // Wali kelas dengan satu kelas: kelasnya sudah terpilih, jadi pilihan kelas tidak perlu ditampilkan.
+  const singleClass = $derived(classNames.length === 1 && className !== undefined);
+  // Guru: daftar buatan sendiri hanya berisi yang tidak ada di daftar kelas wali, jadi sering kosong.
+  const showOwn = $derived(isAdmin || dispensations.length > 0);
+  const ownTitle = $derived(
+    isAdmin ? "Dispensasi terbaru" : classDispensations ? "Dispensasi lain yang Anda buat" : "Dispensasi yang Anda buat",
+  );
 </script>
 
 {#snippet dispensationTable(rows: DispensationRow[], showCreator: boolean)}
@@ -89,53 +99,61 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
-  <section class="surface flex flex-col gap-4 p-4">
-    <h2 class="font-semibold">Buat dispensasi</h2>
-    <form method="get" action={basePath} class="flex flex-wrap items-end gap-2">
-      <label class="flex flex-col gap-1 text-sm font-medium">
-        Kelas
-        <select name="kelas" value={className ?? ""} class="{selectClassName} min-w-40">
-          <option value="">Pilih kelas</option>
-          {#each classNames as c (c)}
-            <option value={c}>{c}</option>
-          {/each}
-        </select>
-      </label>
-      <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan siswa</button>
-    </form>
+  {#if notHomeroomMessage}
+    <p role="status" class="surface p-4 text-sm" data-testid="not-homeroom">{notHomeroomMessage}</p>
+  {:else}
+    <section class="surface flex flex-col gap-4 p-4">
+      <h2 class="font-semibold">Buat dispensasi</h2>
+      {#if !singleClass}
+        <form method="get" action={basePath} class="flex flex-wrap items-end gap-2">
+          <label class="flex flex-col gap-1 text-sm font-medium">
+            Kelas
+            <select name="kelas" value={className ?? ""} class="{selectClassName} min-w-40">
+              <option value="">Pilih kelas</option>
+              {#each classNames as c (c)}
+                <option value={c}>{c}</option>
+              {/each}
+            </select>
+          </label>
+          <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan siswa</button>
+        </form>
+      {/if}
 
-    {#if className}
-      <ActionForm action="?/create" submitLabel="Simpan dispensasi" class="flex flex-col gap-4">
-        <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-sm font-medium">Siswa kelas {className}</legend>
-          {#if students.length === 0}
-            <p class="text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</p>
-          {/if}
-          <div class="grid gap-1 sm:grid-cols-2">
-            {#each students as s (s.id)}
-              <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                <input type="checkbox" name="studentIds" value={s.id} class="size-4 accent-primary" />
-                <span>{s.name} <span class="font-mono text-sm text-muted-foreground">{s.nis}</span></span>
-              </label>
-            {/each}
+      {#if className}
+        <ActionForm action="?/create" submitLabel="Simpan dispensasi" class="flex flex-col gap-4">
+          <fieldset class="flex flex-col gap-2">
+            <legend class="mb-1 text-sm font-medium">Siswa kelas {className}</legend>
+            {#if students.length === 0}
+              <p class="text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</p>
+            {/if}
+            <div class="grid gap-1 sm:grid-cols-2">
+              {#each students as s (s.id)}
+                <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                  <input type="checkbox" name="studentIds" value={s.id} class="size-4 accent-primary" />
+                  <span>{s.name} <span class="font-mono text-sm text-muted-foreground">{s.nis}</span></span>
+                </label>
+              {/each}
+            </div>
+            <FieldError name="studentIds" />
+            {#if classNames.length > 1}
+              <p class="text-sm text-muted-foreground">Ada siswa dari kelas lain? Simpan dulu, lalu pilih kelasnya.</p>
+            {/if}
+          </fieldset>
+          <div class="grid grid-cols-2 gap-3">
+            <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={today} required />
+            <TextField name="dateTo" label="Sampai tanggal" type="date" defaultValue={today} required />
           </div>
-          <FieldError name="studentIds" />
-          <p class="text-sm text-muted-foreground">Ada siswa dari kelas lain? Simpan dulu, lalu pilih kelasnya.</p>
-        </fieldset>
-        <div class="grid grid-cols-2 gap-3">
-          <TextField name="dateFrom" label="Dari tanggal" type="date" defaultValue={today} required />
-          <TextField name="dateTo" label="Sampai tanggal" type="date" defaultValue={today} required />
-        </div>
-        <TextAreaField
-          name="reason"
-          label="Kegiatan"
-          maxlength={500}
-          placeholder="Contoh: Lomba LKS tingkat kota, didampingi Bapak Budi."
-          hint="Langsung berlaku. Siswa tidak dihitung alpa pada tanggal itu."
-        />
-      </ActionForm>
-    {/if}
-  </section>
+          <TextAreaField
+            name="reason"
+            label="Kegiatan"
+            maxlength={500}
+            placeholder="Contoh: Lomba LKS tingkat kota, didampingi Bapak Budi."
+            hint="Langsung berlaku. Siswa tidak dihitung alpa pada tanggal itu."
+          />
+        </ActionForm>
+      {/if}
+    </section>
+  {/if}
 
   {#if classDispensations}
     <section class="flex flex-col gap-2" aria-labelledby="class-dispensations" data-testid="class-dispensations">
@@ -147,8 +165,10 @@
     </section>
   {/if}
 
-  <section class="flex flex-col gap-2">
-    <h2 class="font-semibold">{isAdmin ? "Dispensasi terbaru" : "Dispensasi yang Anda buat"}</h2>
-    {@render dispensationTable(dispensations, isAdmin)}
-  </section>
+  {#if showOwn}
+    <section class="flex flex-col gap-2">
+      <h2 class="font-semibold">{ownTitle}</h2>
+      {@render dispensationTable(dispensations, isAdmin)}
+    </section>
+  {/if}
 </div>

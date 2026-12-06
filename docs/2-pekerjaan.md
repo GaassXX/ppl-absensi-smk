@@ -38,7 +38,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | I4-19 | Ringkasan alpa dan terlambat untuk orang tua | | S | | [ ] |
 | I4-20 | Persetujuan orang tua dan masa simpan GPS | D-10, I4-15 | S | | [ ] |
 | I4-21 | QR yang berganti setiap 30 detik | | S | | [ ] |
-| I4-22 | Dispensasi diinput Admin TU | D-01 revisi | S | | [ ] |
+| I4-22 | Dispensasi hanya dari wali kelas dan Admin TU | D-01 revisi | S | | [~] |
 
 **Presentasi (pertemuan 14):**
 - [ ] Skenario demo disusun dan dilatih
@@ -185,26 +185,18 @@ Melanjutkan PU-16. Sudah dibuat, menunggu ditinjau. Tempat menyimpan file sudah 
 - Tampilannya berupa daftar dengan huruf besar, tanpa tabel lebar yang harus digeser.
 - Notifikasi WhatsApp otomatis belum termasuk.
 
-#### I4-22 Dispensasi diinput Admin TU (S)
+#### I4-22 Dispensasi hanya dari wali kelas dan Admin TU (S)
 
-**Jangan dikerjakan sebelum usulan revisi D-01 disetujui tim** (`3-keputusan.md` bagian 1.1).
+Dari hasil uji 3 Desember: guru yang bukan wali kelas siswa bisa membuat dispensasi untuknya. Keputusannya di `3-keputusan.md` bagian 1.1 (pilihan f).
 
-- Hanya Admin yang bisa membuat dan membatalkan dispensasi. Pemeriksaannya ada di server (`createDispensation` dan `cancelDispensation` di `src/app/actions/dispensation.ts`), bukan hanya dengan menyembunyikan tombol.
-- Form dispensasi Admin mendapat isian **Nomor surat** (opsional). Nilainya disimpan di kolom baru `leave_requests.letter_number` dan tampil di daftar dispensasi. Kolom ini ikut migrasi langkah 4.
-- Halaman dispensasi guru (`/guru/dispensasi`):
-  - Form pembuatan dihapus.
-  - Wali kelas tetap melihat bagian "Dispensasi siswa kelas X" beserta nama Admin TU yang menginput.
-  - Menu Dispensasi hanya tampil untuk wali kelas. Guru mapel tetap melihat status Dispensasi di daftar hadir sesinya, seperti sekarang.
-  - Halaman menjelaskan caranya: "Dispensasi dicatat Admin TU dari surat dispensasi yang sudah ditandatangani. Untuk siswa yang ikut lomba atau kegiatan, serahkan suratnya ke TU."
-- Tes:
-  - Sesuaikan `e2e/15-masukan-dosen.spec.ts` dan `e2e/18-hasil-uji-iterasi-3.spec.ts`, yang sekarang membuat dispensasi dari akun guru.
-  - Tambah tes bahwa akun guru ditolak saat mencoba membuat dispensasi.
-- Dokumen yang ikut diubah:
-  - `3-keputusan.md`: pindahkan D-01 ke bagian "Sudah berlaku".
-  - `4-riset-sekolah.md`: status PS-12.
-  - Komentar `LeaveType` (nilai `DISPENSASI`) di `src/lib/enums.ts` dan `5-database.md`.
-  - Bagian Dispensasi di `pengujian/panduan-uji.md`.
-- **Uji ulang:** butir 2.10.3 (`2-admin-tu.txt`) dan 3.3.1 sampai 3.3.4 (`3-guru.txt`).
+- **Sudah dikerjakan (6 Desember 2026, belum di-merge):**
+  - Server menolak dispensasi dari guru untuk siswa yang hari ini tidak terdaftar di kelas walinya, juga jika kiriman form diubah di browser. Penolakan dicatat di audit log (`DISPENSATION_REJECTED`). Admin TU tetap bisa untuk siswa kelas mana pun.
+  - Menu Dispensasi hanya tampil untuk wali kelas. Guru lain yang membuka alamatnya mendapat penjelasan "Dispensasi dibuat oleh wali kelas siswa atau Admin TU".
+  - Wali kelas hanya bisa memilih kelas walinya. Jika hanya satu kelas, kelasnya langsung terpilih.
+  - Dispensasi lama yang dibuat guru sebelum aturan ini tetap bisa dibatalkan pembuatnya atau Admin TU.
+  - Tes E2E: D-01, D-03, D-04, W-04 di `e2e/15-masukan-dosen.spec.ts`, dan PU-15 di `e2e/18-hasil-uji-iterasi-3.spec.ts`.
+- **Belum:** isian **Nomor surat** di form dispensasi Admin (kolom baru `leave_requests.letter_number`, ikut migrasi langkah 4). Opsional.
+- **Uji ulang:** butir 2.10.3 (`2-admin-tu.txt`) dan 3.3.1 sampai 3.3.5 (`3-guru.txt`).
 
 ### Langkah 5: Privasi
 

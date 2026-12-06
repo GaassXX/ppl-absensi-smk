@@ -16,7 +16,7 @@ Mesin fingerprint di sekolah sering gagal membaca sidik jari dan pemantauan keha
 | Peran | Kegunaan |
 |---|---|
 | Admin (TU) | Mengelola data siswa, akun, jadwal, wali kelas, kalender sekolah, lokasi sekolah, pengaturan, dan melihat laporan. Cadangan konfirmasi izin |
-| Guru | Membuka sesi absensi (membuat QR Code), memantau kehadiran, absen manual jika QR bermasalah, dan membuat dispensasi |
+| Guru | Membuka sesi absensi (membuat QR Code), memantau kehadiran, absen manual jika QR bermasalah. Wali kelas juga membuat dispensasi untuk siswa kelasnya |
 | Wali kelas (guru) | Guru yang ditetapkan Admin sebagai wali kelas: memantau rekap kelasnya dan mengonfirmasi izin/sakit siswanya |
 | Guru BK | Melihat kehadiran semua kelas (tanpa mengubah data), daftar siswa perlu perhatian, dan catatan tindak lanjut |
 | Siswa | Check-in dan check-out dengan scan QR + GPS, mengajukan izin atau sakit, melihat riwayat |
@@ -367,7 +367,7 @@ Migrasi yang belum dijalankan di database mana pun boleh dihapus foldernya, lalu
 - Semua validasi (token QR, jadwal, lokasi, duplikasi) dilakukan di sisi server.
 - **Alpa** dihitung saat menyusun laporan: siswa tidak absen pada sesi pelajaran yang sudah berakhir dan tidak punya izin/sakit/dispensasi yang disetujui. Hari tanpa sesi (libur, tanpa KBM) tidak menghasilkan alpa.
 - **Absen manual** hanya oleh guru pemilik sesi atau Admin TU, pada hari yang sama dengan sesi, wajib dengan alasan. Ditandai "Manual" di daftar hadir, laporan, dan Excel, serta dicatat di audit log.
-- **Izin/sakit** dikonfirmasi wali kelas siswa; Admin TU tetap bisa sebagai cadangan. **Dispensasi** bisa dibuat semua guru (misalnya pembina kegiatan) atau Admin TU, langsung berlaku, dan dihitung hadir dalam persentase kehadiran. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya.
+- **Izin/sakit** dikonfirmasi wali kelas siswa; Admin TU tetap bisa sebagai cadangan. **Dispensasi** dibuat wali kelas (untuk siswa kelasnya) atau Admin TU (untuk siswa kelas mana pun), langsung berlaku, dan dihitung hadir dalam persentase kehadiran. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya.
 - **Password awal** siswa hasil impor CSV adalah NIS-nya. Sampai password diganti, siswa hanya bisa membuka halaman ganti password. Setiap pengguna bisa mengganti password sendiri di `/akun`.
 - **Sesi login** memakai JWT tanpa tabel sesi, sehingga mengganti password tidak mengeluarkan perangkat lain yang sudah login. Perangkat itu tetap masuk sampai tokennya habis (paling lama 8 jam). Untuk mengeluarkan seseorang segera, Admin TU menonaktifkan akunnya.
 - Pada **hari libur** di kalender sekolah, sesi pelajaran untuk kelas yang terdampak tidak bisa dibuka. **Sesi kegiatan** dibuka guru penanggung jawab dan dicatat terpisah dari rekap pelajaran.

@@ -288,16 +288,21 @@ test("W-04 guru yang bukan wali kelas tidak melihat menu wali kelas", async ({ p
   );
   await login(page, teacherUser, undefined, "/guru");
   const nav = page.getByRole("navigation", { name: "Navigasi utama" }).filter({ visible: true });
-  await expect(nav.getByRole("link", { name: "Dispensasi" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Kelas Saya" })).toHaveCount(0);
+  // D-01 revisi: dispensasi hanya dibuat wali kelas atau Admin TU.
+  await expect(nav.getByRole("link", { name: "Dispensasi" })).toHaveCount(0);
   await page.goto("/guru/kelas");
   await expect(page.getByText("Anda belum ditetapkan sebagai wali kelas.")).toBeVisible();
+  await page.goto(`/guru/dispensasi?kelas=${encodeURIComponent(CLASS)}`);
+  await expect(page.getByTestId("not-homeroom")).toContainText("Dispensasi dibuat oleh wali kelas siswa atau Admin TU.");
+  await expect(page.getByRole("button", { name: "Simpan dispensasi" })).toHaveCount(0);
 });
 
 // ---------- MD-06: dispensasi ----------
 
-test("D-01 guru membuat dispensasi untuk beberapa siswa sekaligus", async ({ browser, page }) => {
-  await login(page, "guru1", undefined, "/guru");
+test("D-01 wali kelas membuat dispensasi untuk beberapa siswa sekaligus", async ({ browser, page }) => {
+  // guru2 menjadi wali kelas ini di W-01. Satu-satunya kelas wali lainnya XI RPL 2, jadi kelas dipilih lewat alamat.
+  await login(page, "guru2", undefined, "/guru");
   await page.goto(`/guru/dispensasi?kelas=${encodeURIComponent(CLASS)}`);
   await page.getByLabel(/Masukan 3/).check(); // sudah izin disetujui hari ini, harus dilewati
   await page.getByLabel(/Masukan 4/).check();
@@ -312,6 +317,9 @@ test("D-01 guru membuat dispensasi untuk beberapa siswa sekaligus", async ({ bro
   ]);
   expect(leave).toEqual({ status: "APPROVED", type: "DISPENSASI" });
 
+  // Sesinya milik guru1 (guru mapel).
+  await logout(page);
+  await login(page, "guru1", undefined, "/guru");
   await page.goto(`/guru/sesi/${sessionId}`);
   await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("Dispensasi");
   await expect(page.getByTestId("roster-summary")).toContainText("Dispensasi: 1");
@@ -330,7 +338,62 @@ test("D-02 dispensasi tidak muncul di antrean konfirmasi izin Admin TU", async (
   await expect(page.getByRole("row", { name: /Masukan 4/ })).toHaveCount(0);
   await page.goto("/admin/dispensasi");
   // Nama pembuat, bukan username (PU-15).
-  await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("Budi Santoso");
+  await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("Siti Rahmawati");
+});
+
+test("D-03 wali kelas tidak bisa membuat dispensasi untuk siswa kelas lain, Admin TU bisa", async ({ page }) => {
+  const reason = "E2E Lomba kelas lain";
+  // 2024001 ada di XI RPL 1 (wali kelas guru1), bukan kelas wali guru2.
+  const [other] = await db<{ id: number }>("SELECT id FROM students WHERE nis = '2024001'");
+  try {
+    await login(page, "guru2", undefined, "/guru");
+    await page.goto(`/guru/dispensasi?kelas=${encodeURIComponent("XI RPL 1")}`);
+    // Kelas yang bukan kelas wali tidak bisa dipilih, jadi form tidak muncul.
+    await expect(page.getByRole("button", { name: "Simpan dispensasi" })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: "XI RPL 1" })).toHaveCount(0);
+
+    // Kiriman yang diubah di browser tetap ditolak server.
+    await page.goto(`/guru/dispensasi?kelas=${encodeURIComponent(CLASS)}`);
+    const box = page.getByLabel(/Masukan 1/);
+    await box.evaluate((el, id) => el.setAttribute("value", String(id)), other.id);
+    await box.check();
+    await field(page, "Kegiatan").fill(reason);
+    await page.getByRole("button", { name: "Simpan dispensasi" }).click();
+    await expect(page.getByText(/Anda hanya bisa membuat dispensasi untuk siswa kelas wali Anda/)).toBeVisible();
+    expect(await db("SELECT 1 FROM leave_requests WHERE reason = $1", [reason])).toHaveLength(0);
+    expect(
+      await db("SELECT 1 FROM audit_logs WHERE action = 'DISPENSATION_REJECTED' AND detail->'studentIds' @> $1::jsonb", [
+        JSON.stringify([other.id]),
+      ]),
+    ).not.toHaveLength(0);
+    await logout(page);
+
+    await loginAdmin(page);
+    await page.goto(`/admin/dispensasi?kelas=${encodeURIComponent("XI RPL 1")}`);
+    await page.getByLabel(/Rizky Wijaya/).check();
+    await field(page, "Kegiatan").fill(reason);
+    await page.getByRole("button", { name: "Simpan dispensasi" }).click();
+    await expect(page.getByText("Dispensasi dibuat untuk 1 siswa.")).toBeVisible();
+  } finally {
+    await db("DELETE FROM leave_requests WHERE reason = $1", [reason]);
+  }
+});
+
+test("D-04 wali kelas dengan satu kelas langsung melihat siswa kelasnya", async ({ page }) => {
+  // Guru uji dari W-04, sementara dijadikan wali satu kelas.
+  const id = await ensureClass("XII DISPENSASI", { homeroom: "guru_e2e_biasa" });
+  await ensureStudent("9940031", "Dispensasi Satu", id);
+  try {
+    await login(page, "guru_e2e_biasa", undefined, "/guru");
+    const nav = page.getByRole("navigation", { name: "Navigasi utama" }).filter({ visible: true });
+    await nav.getByRole("link", { name: "Dispensasi" }).click();
+    await expect(page.getByText("Siswa kelas XII DISPENSASI", { exact: true })).toBeVisible();
+    await expect(page.getByLabel(/Dispensasi Satu/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tampilkan siswa" })).toHaveCount(0);
+    await expect(page.getByText("Ada siswa dari kelas lain?")).toHaveCount(0);
+  } finally {
+    await setHomeroom(id, null);
+  }
 });
 
 // ---------- MD-07 dan MD-09: kalender dan sesi kegiatan ----------

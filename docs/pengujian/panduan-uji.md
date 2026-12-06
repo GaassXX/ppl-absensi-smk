@@ -245,7 +245,7 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 |---|---|---|---|
 | 2.10.1 | **Izin & Sakit** setelah ada siswa yang mengajukan | Pengajuan tampil di tab **Menunggu** beserta nama wali kelasnya | |
 | 2.10.2 | Klik **Setujui** pada satu pengajuan dan **Tolak** pada yang lain | Pindah ke tab Disetujui/Ditolak. Siswa melihat status yang sama | |
-| 2.10.3 | **Dispensasi** | Tampil semua dispensasi dengan "Dibuat oleh" berisi **nama** guru pembuatnya (bukan username). Dispensasi tidak ikut di antrean Izin & Sakit | |
+| 2.10.3 | **Dispensasi** | Tampil semua dispensasi dengan "Dibuat oleh" berisi **nama** pembuatnya (bukan username). Semua kelas bisa dipilih. Dispensasi tidak ikut di antrean Izin & Sakit | |
 
 ### 2.11 Laporan dan Excel
 
@@ -350,10 +350,11 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 3.3.1 | **Dispensasi** → pilih kelas, centang beberapa siswa, isi tanggal dan kegiatan → **Simpan dispensasi** | "Dispensasi dibuat untuk N siswa". Di daftar hadir, siswa itu berstatus **Dispensasi** | |
+| 3.3.1 | Login `guru1` (wali kelas XI RPL 1) → **Dispensasi** → centang beberapa siswa, isi tanggal dan kegiatan → **Simpan dispensasi** | Siswa XI RPL 1 langsung tampil tanpa perlu memilih kelas. "Dispensasi dibuat untuk N siswa". Di daftar hadir, siswa itu berstatus **Dispensasi** | |
 | 3.3.2 | Buat dispensasi untuk siswa yang sudah punya izin di tanggal itu | Siswa itu dilewati dan namanya disebutkan | |
 | 3.3.3 | Klik **Batalkan** pada dispensasi buatan sendiri | Dispensasi terhapus | |
-| 3.3.4 | Login `guru2` (bukan wali kelas XI RPL 1), buat dispensasi untuk siswa XI RPL 1. Lalu login `guru1` (wali kelas XI RPL 1) → **Dispensasi** | Di bagian **Dispensasi siswa kelas XI RPL 1** tampil dispensasi itu dengan "Dibuat oleh Siti Rahmawati", tanpa tombol **Batalkan**. Halaman menjelaskan bahwa semua guru boleh membuat dispensasi | |
+| 3.3.4 | Login `admin`, buat dispensasi untuk siswa XI RPL 1. Lalu login `guru1` (wali kelas XI RPL 1) → **Dispensasi** | Di bagian **Dispensasi siswa kelas XI RPL 1** tampil dispensasi itu dengan "Dibuat oleh Admin TU", tanpa tombol **Batalkan** | |
+| 3.3.5 | Login `guru2` (wali kelas XI RPL 2), buka alamat `/guru/dispensasi?kelas=XI RPL 1`. Lalu login guru yang bukan wali kelas | `guru2`: XI RPL 1 tidak ada di pilihan kelas dan form tidak tampil. Guru bukan wali kelas: menu **Dispensasi** tidak ada, dan alamatnya menampilkan "Dispensasi dibuat oleh wali kelas siswa atau Admin TU" | |
 
 ### 3.4 Wali Kelas
 

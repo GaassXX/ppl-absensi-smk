@@ -31,7 +31,7 @@ export const EventType = defineEnum(EVENT_TYPE_VALUES);
 export type EventType = (typeof EVENT_TYPE_VALUES)[number];
 
 export const LEAVE_TYPE_VALUES = ["IZIN", "SAKIT", "DISPENSASI"] as const;
-/** DISPENSASI: dibuat guru/wali kelas/Admin TU untuk siswa yang mengikuti kegiatan sekolah. Langsung disetujui. */
+/** DISPENSASI: dibuat wali kelas/Admin TU untuk siswa yang mengikuti kegiatan sekolah. Langsung disetujui. */
 export const LeaveType = defineEnum(LEAVE_TYPE_VALUES);
 export type LeaveType = (typeof LEAVE_TYPE_VALUES)[number];
 

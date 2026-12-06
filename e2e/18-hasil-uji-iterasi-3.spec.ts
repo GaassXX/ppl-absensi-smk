@@ -209,14 +209,14 @@ test.describe("PU-13 input jam jadwal", () => {
   });
 });
 
-test.describe("PU-15 dispensasi dari guru lain terlihat oleh wali kelas", () => {
+test.describe("PU-15 dispensasi dari Admin TU terlihat oleh wali kelas", () => {
   const REASON = "E2E Lomba Debat";
 
-  test("wali kelas melihat dispensasi kelasnya beserta nama guru pembuatnya", async ({ page }) => {
+  test("wali kelas melihat dispensasi kelasnya beserta nama pembuatnya", async ({ page }) => {
     const date = addDays(jakartaNow().date, 10);
-    // guru2 bukan wali kelas XI RPL 1 (D-01: semua guru boleh membuat dispensasi).
-    await login(page, "guru2", undefined, "/guru");
-    await page.goto(`/guru/dispensasi?kelas=${encodeURIComponent("XI RPL 1")}`);
+    // D-01 revisi: selain wali kelas, hanya Admin TU yang bisa membuat dispensasi.
+    await loginAdmin(page);
+    await page.goto(`/admin/dispensasi?kelas=${encodeURIComponent("XI RPL 1")}`);
     await page.getByLabel(/Putri Ayu/).check();
     await field(page, "Dari tanggal").fill(date);
     await field(page, "Sampai tanggal").fill(date);
@@ -232,14 +232,9 @@ test.describe("PU-15 dispensasi dari guru lain terlihat oleh wali kelas", () => 
       await expect(classList).toContainText("Dispensasi siswa kelas XI RPL 1");
       const row = classList.getByRole("row", { name: new RegExp(REASON) });
       await expect(row).toContainText("Putri Ayu");
-      await expect(row).toContainText("Siti Rahmawati");
+      await expect(row).toContainText("Dibuat oleh Admin TU");
       // Hanya pembuat atau Admin TU yang bisa membatalkan.
       await expect(row.getByRole("button", { name: "Batalkan" })).toHaveCount(0);
-
-      await logout(page);
-      await loginAdmin(page);
-      await page.goto("/admin/dispensasi");
-      await expect(page.getByRole("row", { name: new RegExp(REASON) })).toContainText("Siti Rahmawati");
     } finally {
       await db("DELETE FROM leave_requests WHERE reason = $1", [REASON]);
     }
