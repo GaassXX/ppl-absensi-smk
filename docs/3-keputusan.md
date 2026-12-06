@@ -10,7 +10,6 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 | Kode | Pertanyaan | Kondisi sekarang | Usulan | Harus diputuskan sebelum |
 |---|---|---|---|---|
-| D-01 (revisi) | Siapa yang boleh membuat dispensasi? | Semua guru, untuk siswa kelas mana pun, langsung berlaku | Hanya Admin TU, dari surat dispensasi yang sudah ditandatangani. Lihat 1.1 | I4-22 |
 | D-05 | Di mana file lampiran (foto surat dokter) disimpan? | Belum ada fitur lampiran | Kode menyimpan file lewat satu modul. Awalnya folder di server. Jika hosting tidak punya penyimpanan permanen, modul itu diganti ke penyimpanan awan (S3/R2) tanpa mengubah halaman. Bergantung pada D-13 | I4-16 |
 | D-09 | Bagaimana menentukan tahun ajaran dan semester yang sedang berjalan? | **Sudah diterapkan:** otomatis dari tanggal hari ini. Saat libur antarsemester, dipakai semester terakhir yang sudah dimulai. Admin tidak perlu "mengaktifkan" apa pun | Pertahankan | Tinggal dinyatakan setuju |
 | D-10 | Bagaimana dengan siswa yang orang tuanya belum menyetujui pemakaian data (UU PDP)? | Belum ada fitur persetujuan | Absensi tetap berjalan agar siswa tidak dirugikan. Admin melihat daftar siswa yang belum disetujui orang tuanya. Koordinat GPS dihapus setelah masa simpan | I4-20 |
@@ -22,7 +21,9 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 Keputusan yang **sudah berjalan** tetapi masih perlu **dikonfirmasi ke dosen**: absen selesai menggantikan pemantauan keluar area (bagian 3, keputusan 4 November 2026). Ini mengubah cara memenuhi FR-10 di SRS.
 
-### 1.1 Usulan revisi D-01: dispensasi dicatat Admin TU
+### 1.1 Revisi D-01: siapa yang membuat dispensasi (sudah diputuskan)
+
+**Diputuskan 6 Desember 2026: pilihan (f).** Wali kelas membuat dispensasi untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun. Alasannya, hasil uji 3 Desember (penguji guru dan penguji Admin TU) sama-sama meminta dispensasi hanya dari wali kelas. Isi di bawah ini adalah pembahasan sebelum keputusan.
 
 **Kenapa dibuka lagi.** D-01 (semua guru boleh) disepakati dengan anggapan dispensasi biasanya dibuat guru pembina kegiatan. Riset tambahan tidak menemukan sumber untuk anggapan itu (`4-riset-sekolah.md` bagian 2.5). Di contoh nyata, surat dispensasi adalah surat resmi sekolah:
 
@@ -39,8 +40,9 @@ Keputusan yang **sudah berjalan** tetapi masih perlu **dikonfirmasi ke dosen**: 
 | (a) Semua guru | Seperti sekarang | Tidak sesuai contoh nyata |
 | (d) Admin TU saja | TU menginput dispensasi dari surat yang sudah ditandatangani, dengan nomor surat. Guru dan wali kelas hanya melihat | Sama dengan alur kertas: TU memang mengetik dan mengarsipkan suratnya |
 | (e) Guru mengusulkan, TU menyetujui | Dispensasi dari guru menunggu persetujuan TU | Menambah langkah, padahal persetujuan sudah terjadi lewat tanda tangan di surat |
+| (f) Wali kelas dan Admin TU | Wali kelas untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun | **Dipilih.** Wali kelas kenal siswanya. Lomba yang pesertanya dari banyak kelas dicatat Admin TU sekaligus, atau oleh tiap wali kelas |
 
-**Usulan: (d).**
+**Usulan awal: (d).**
 - Persetujuan sudah terjadi di atas kertas sebelum sampai ke sistem. Sistem cukup mencatat surat yang sudah sah.
 - Menutup celah "satu guru bisa menghapus alpa siswa mana pun".
 - Surat yang terlambat sampai ke TU tetap bisa dicatat, karena dispensasi boleh diinput sampai 7 hari setelah tanggal kegiatan.
@@ -72,7 +74,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | 2 | Berapa kali alpa atau terlambat sebelum siswa diserahkan ke BK atau orang tua dipanggil? Pakai sistem poin? | Alpa 3 kali atau terlambat 5 kali dalam 30 hari | Pengaturan (sudah ada) |
 | 3 | Sakit berapa hari yang wajib surat dokter? Berapa lama surat izin boleh disusulkan? | Surat dokter wajib untuk sakit 5 hari sekolah atau lebih. Izin boleh diajukan sampai 7 hari setelah tanggalnya | Aturan sekolah (I4-16, I4-13) |
 | 4 | Siapa yang menerima surat izin: wali kelas, guru piket, atau TU? Lewat WhatsApp? | Wali kelas, dengan Admin TU sebagai cadangan. Pilihan "izin dari siswa perlu dikonfirmasi orang tua" mati | Aturan sekolah (I4-18) |
-| 5 | Siapa yang menerbitkan dan menandatangani surat dispensasi? Bolehkah guru pembina memberi dispensasi tanpa surat? Dispensasi dihitung hadir atau izin di rapor? | Semua guru boleh membuat (diusulkan diubah, lihat D-01). Dihitung hadir | Hak akses (I4-22). Hadir/izin di Aturan sekolah (I4-14) |
+| 5 | Siapa yang menerbitkan dan menandatangani surat dispensasi? Bolehkah guru pembina memberi dispensasi tanpa surat? Dispensasi dihitung hadir atau izin di rapor? | Wali kelas (untuk siswa kelasnya) dan Admin TU yang membuat (D-01). Dihitung hadir | Hak akses (I4-22). Hadir/izin di Aturan sekolah (I4-14) |
 | 6 | Wali kelas menghitung ketidakhadiran di e-Rapor dari absen harian atau dari jurnal per jam pelajaran? | Hadir di minimal satu pelajaran = 1 hari hadir (lihat `4-riset-sekolah.md` bagian 5.3) | Aturan sekolah (I4-14) |
 | 7 | Ada syarat kehadiran minimal untuk naik kelas? Berapa persen? | Kosong, tidak ada siswa yang ditandai. Angka 80–90% yang sering beredar bukan aturan nasional | Aturan sekolah (I4-14) |
 | 8 | Apakah ada guru piket? Apa tugasnya terkait absensi? | Belum ada peran guru piket | Di luar lingkup iterasi 4 |
@@ -108,7 +110,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 
 | Kode | Keputusan | Catatan |
 |---|---|---|
-| D-01 | Semua guru boleh membuat dispensasi untuk siswa kelas mana pun. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya | **Sedang diusulkan direvisi**, lihat 1.1 |
+| D-01 | Dispensasi dibuat **wali kelas** untuk siswa kelasnya, dan **Admin TU** untuk siswa kelas mana pun. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya | Direvisi 6 Desember 2026 (lihat 1.1). Sebelumnya semua guru boleh, untuk siswa kelas mana pun |
 | D-02 | Password awal siswa hasil impor = NIS, dan wajib diganti saat login pertama | Paling mudah untuk Admin. Risikonya ditutup dengan wajib ganti |
 | D-03 | Kelas menjadi tabel sendiri, dan semua data memakai kelas dari tabel itu (versi lengkap) | Menggantikan versi ringan dari masukan dosen. Data development boleh direset |
 | D-04 | Izin dihitung **per pelajaran** untuk persentase kehadiran, dan **per hari** untuk bahan rapor, di kolom terpisah | |
