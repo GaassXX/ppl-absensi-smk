@@ -40,6 +40,7 @@ const OCTOBER = "dari=2026-10-01&sampai=2026-10-31";
 /** Tanggal acuan skenario per hari: kelasnya ada di tahun ajaran yang memuat tanggal ini. */
 const OCT_5 = "2026-10-05";
 
+let todayClassId = 0;
 let todaySessionId = 0;
 let homeroomTeacherName = "";
 
@@ -75,6 +76,7 @@ test.describe("skenario hari ini", () => {
 
   test.beforeAll(async () => {
     const classId = await resetClass(TODAY_CLASS);
+    todayClassId = classId;
     const ids = await addStudents(classId, TODAY_NIS, "Iterasi");
     const scheduleId = await addSchedule(classId, "Uji Iterasi 2", jakartaNow().weekday);
     homeroomTeacherName = (
@@ -87,13 +89,20 @@ test.describe("skenario hari ini", () => {
       expiresAt: "now() - interval '1 minute'",
       status: "CLOSED",
     });
-    await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, now() - interval '14 minutes', 'HADIR')", [
-      todaySessionId,
-      ids[0],
-    ]);
+    await db(
+      "INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, now() - interval '14 minutes', 'HADIR')",
+      [todaySessionId, ids[0]],
+    );
     const today = jakartaNow().date;
     await insertLeave(ids[1], { type: "SAKIT", from: today, reason: "Demam tinggi sejak pagi", status: "APPROVED" });
     await insertLeave(ids[2], { type: "IZIN", from: today, reason: "Acara keluarga mendadak", status: "PENDING" });
+  });
+
+  // Jadwal guru2 sepanjang hari ini dihapus lagi setelah skenario selesai. Jika tertinggal, jadwal lain untuk guru2
+  // di hari yang sama ditolak karena bentrok. Contohnya PU-13 (file 18), yang memakai hari Minggu: tes itu gagal
+  // setiap kali seluruh tes dijalankan pada hari Minggu.
+  test.afterAll(async () => {
+    if (todayClassId) await clearClassData(todayClassId);
   });
 
   test("PU-07 dashboard admin memisahkan izin dari tidak hadir", async ({ page }) => {
@@ -201,12 +210,24 @@ test.describe("PU-11 hitungan per hari untuk rapor (D-04 pilihan c)", () => {
       expiresAt: "'2026-10-05 02:00:00'",
       status: "CLOSED",
     });
-    await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, '2026-10-05 01:02:00', 'HADIR')", [
-      sessionId,
-      ids[1],
-    ]);
-    await insertLeave(ids[0], { type: "SAKIT", from: "2026-10-05", to: "2026-10-14", reason: "Dirawat di rumah sakit", status: "APPROVED" });
-    await insertLeave(ids[1], { type: "IZIN", from: "2026-10-05", to: "2026-10-07", reason: "Mengantar orang tua berobat", status: "APPROVED" });
+    await db(
+      "INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, '2026-10-05 01:02:00', 'HADIR')",
+      [sessionId, ids[1]],
+    );
+    await insertLeave(ids[0], {
+      type: "SAKIT",
+      from: "2026-10-05",
+      to: "2026-10-14",
+      reason: "Dirawat di rumah sakit",
+      status: "APPROVED",
+    });
+    await insertLeave(ids[1], {
+      type: "IZIN",
+      from: "2026-10-05",
+      to: "2026-10-07",
+      reason: "Mengantar orang tua berobat",
+      status: "APPROVED",
+    });
     await insertLeave(ids[2], { type: "IZIN", from: "2026-10-05", reason: "Belum diproses wali kelas", status: "PENDING" });
   });
 

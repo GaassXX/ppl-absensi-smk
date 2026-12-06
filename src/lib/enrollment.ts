@@ -1,6 +1,6 @@
 // Aturan riwayat kelas siswa (I4-05 dan I4-06). Fungsi murni tanpa database, diuji di enrollment.test.ts.
 // Riwayat kelas: `joinedAt` hari pertama, `leftAt` hari terakhir (inklusif), `null` = masih di kelas itu.
-import { enrollmentCovers, isoDate, shiftDate } from "@/lib/academic";
+import { enrollmentCovers, isoDate, shiftDate } from "#lib/academic.js";
 
 export type EnrollmentRow = { id: number; classId: number; joinedAt: Date; leftAt: Date | null };
 
@@ -42,7 +42,8 @@ export function planMove(enrollments: EnrollmentRow[], date: string, classId: nu
 export function planExit(enrollments: EnrollmentRow[], lastDay: string) {
   const covering = enrollments.find((e) => enrollmentCovers(e, lastDay));
   return {
-    close: covering && (covering.leftAt === null || isoDate(covering.leftAt) > lastDay) ? { id: covering.id, leftAt: lastDay } : null,
+    close:
+      covering && (covering.leftAt === null || isoDate(covering.leftAt) > lastDay) ? { id: covering.id, leftAt: lastDay } : null,
     removeIds: enrollments.filter((e) => isoDate(e.joinedAt) > lastDay).map((e) => e.id),
   };
 }

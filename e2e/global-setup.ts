@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { Client } from "pg";
 import { E2E_DATABASE_URL } from "./env";
 
-// Membuat ulang database absensi_e2e dari nol: migrasi lalu seed.
+// Membuat ulang database absensi_e2e dari nol: migrasi (drizzle/) lalu seed (scripts/seed.ts).
 export default async function globalSetup() {
   const target = new URL(E2E_DATABASE_URL);
   const dbName = target.pathname.slice(1);
@@ -17,6 +17,6 @@ export default async function globalSetup() {
   await client.end();
 
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
-  execSync("npx prisma migrate deploy", { env, stdio: "ignore" });
-  execSync("npx prisma db seed", { env, stdio: "ignore" });
+  execSync("npm run db:migrate", { env, stdio: "ignore" });
+  execSync("npm run db:seed", { env, stdio: "ignore" });
 }

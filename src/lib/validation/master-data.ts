@@ -44,7 +44,12 @@ export const gender = z.preprocess(emptyToUndefined, z.enum(["L", "P"], { error:
 
 export const entryYear = z.preprocess(
   emptyToUndefined,
-  z.coerce.number({ error: "Angkatan berupa tahun, contoh 2026." }).int("Angkatan berupa tahun, contoh 2026.").min(2000, "Angkatan tidak valid.").max(2100, "Angkatan tidak valid.").optional(),
+  z.coerce
+    .number({ error: "Angkatan berupa tahun, contoh 2026." })
+    .int("Angkatan berupa tahun, contoh 2026.")
+    .min(2000, "Angkatan tidak valid.")
+    .max(2100, "Angkatan tidak valid.")
+    .optional(),
 );
 
 const nip = z
@@ -52,20 +57,18 @@ const nip = z
   .trim()
   .regex(/^\d{8,30}$/, "NIP hanya berisi angka, 8-30 digit.");
 
-const optionalId = z.preprocess(
-  emptyToUndefined,
-  z.coerce.number().int().positive("Pilihan tidak valid.").optional(),
-);
+const optionalId = z.preprocess(emptyToUndefined, z.coerce.number().int().positive("Pilihan tidak valid.").optional());
 
 const requiredId = (label: string) =>
   z.preprocess(
     emptyToUndefined,
-    z.coerce.number({ error: `${label} wajib dipilih.` }).int().positive(`${label} wajib dipilih.`),
+    z.coerce
+      .number({ error: `${label} wajib dipilih.` })
+      .int()
+      .positive(`${label} wajib dipilih.`),
   );
 
-const time = z
-  .string({ error: "Jam wajib diisi." })
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format jam HH:MM, contoh 07:30.");
+const time = z.string({ error: "Jam wajib diisi." }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format jam HH:MM, contoh 07:30.");
 
 // ---------- Siswa (I4-05) ----------
 
@@ -125,11 +128,7 @@ export const scheduleSchema = z
     classId: requiredId("Kelas"),
     subjectId: requiredId("Mata pelajaran"),
     teacherId: requiredId("Guru"),
-    day: z.coerce
-      .number({ error: "Hari wajib dipilih." })
-      .int()
-      .min(1, "Hari wajib dipilih.")
-      .max(7, "Hari tidak valid."),
+    day: z.coerce.number({ error: "Hari wajib dipilih." }).int().min(1, "Hari wajib dipilih.").max(7, "Hari tidak valid."),
     startTime: time,
     endTime: time,
   })

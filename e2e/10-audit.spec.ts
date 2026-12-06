@@ -34,7 +34,9 @@ test("G-01..09 aksi penting tercatat tanpa data rahasia", async () => {
   expect(update.detail).toHaveProperty("before");
   expect(update.detail).toHaveProperty("after");
 
-  const leaks = await db("SELECT id FROM audit_logs WHERE detail::text ~* '(password\"\\s*:\\s*\"|\\$argon2|rahasia123|passwordbaru1)'");
+  const leaks = await db(
+    "SELECT id FROM audit_logs WHERE detail::text ~* '(password\"\\s*:\\s*\"|\\$argon2|rahasia123|passwordbaru1)'",
+  );
   expect(leaks, "detail audit log tidak boleh berisi password atau hash").toHaveLength(0);
 
   const [login] = await db<{ ip_address: string | null }>("SELECT ip_address FROM audit_logs WHERE action = 'LOGIN' LIMIT 1");

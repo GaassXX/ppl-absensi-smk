@@ -2,7 +2,7 @@
 
 Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana aturannya. Bagian 1 bisa dibaca siapa saja. Bagian 2 dan 3 berisi perbedaan dari class diagram SRS beserta kekurangan yang ditemukan. Bagian 4 dan seterusnya adalah rincian teknis untuk programmer.
 
-> **Acuan utama:** `prisma/schema.prisma`. Jika dokumen ini berbeda dengan file itu, file itu yang benar. Perbarui dokumen ini setiap kali ada migrasi yang mengubah struktur database.
+> **Acuan utama:** `src/lib/server/schema.ts` (tabel dan kolom) dan `src/lib/enums.ts` (nilai enum). Aturan yang tidak bisa ditulis di skema ada di migrasi `drizzle/20261205222515_aturan_manual`. Jika dokumen ini berbeda dengan file-file itu, file itu yang benar. Perbarui dokumen ini setiap kali ada migrasi yang mengubah struktur database.
 
 ## 1. Gambaran Singkat
 
@@ -27,7 +27,7 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 | Hal | Nilai |
 |---|---|
 | Database | PostgreSQL |
-| ORM | Prisma 7 (driver adapter `@prisma/adapter-pg`) |
+| ORM | Drizzle ORM 1.0 (`drizzle-orm/node-postgres`, driver `pg`). Sampai Desember 2026 memakai Prisma 7 (D-16) |
 | Penamaan tabel dan kolom | `snake_case`, nama tabel jamak (`users`, `attendance_sessions`) |
 | Penyimpanan waktu | UTC (`timestamp`), diubah ke `Asia/Jakarta` di aplikasi |
 | Penyimpanan tanggal | `date` berisi tanggal lokal sekolah (tahun ajaran, semester, riwayat kelas, `session_date`, izin, kalender) |
@@ -37,6 +37,8 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 ## 2. Perbedaan dari Class Diagram SRS
 
 Rancangan mengikuti class diagram SRS (Gambar 13, bagian 3.4), ditambah hal-hal di bawah agar kebutuhan fungsional bisa terpenuhi. Tambahan ini perlu dicatat sebagai revisi SRS (D-14 di `3-keputusan.md`).
+
+Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16), semuanya digabung dalam migrasi `drizzle/20261205222514_init` dan `20261205222515_aturan_manual`.
 
 **Sejak awal:**
 
@@ -256,7 +258,7 @@ Jurusan (kompetensi atau konsentrasi keahlian).
 | name | varchar(100) | NN | Contoh: `Rekayasa Perangkat Lunak` |
 
 ### 6.9 `classes`
-Kelas (rombongan belajar) dalam satu tahun ajaran. Model Prisma-nya `SchoolClass`, karena `class` adalah kata kunci JavaScript.
+Kelas (rombongan belajar) dalam satu tahun ajaran. Di kode, tabelnya `classes` di `schema.ts` (dulu model Prisma `SchoolClass`, karena `class` adalah kata kunci JavaScript).
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
@@ -281,9 +283,9 @@ Riwayat kelas siswa (I4-05, I4-06).
 | joined_at | date | NN | Hari pertama di kelas ini |
 | left_at | date | nullable | Hari terakhir di kelas ini (inklusif). Kosong = masih di kelas ini |
 
-Constraint tambahan (ditulis manual di migrasi):
+Constraint tambahan:
 - CHECK `class_enrollments_date_range_check`: `left_at` tidak sebelum `joined_at`.
-- EXCLUDE `class_enrollments_no_overlap` (butuh ekstensi `btree_gist`): rentang tanggal milik satu siswa tidak boleh tumpang tindih, jadi pada satu tanggal siswa hanya di satu kelas.
+- EXCLUDE `class_enrollments_no_overlap` (butuh ekstensi `btree_gist`, ditulis manual di migrasi `aturan_manual` karena tidak bisa ditulis di skema Drizzle): rentang tanggal milik satu siswa tidak boleh tumpang tindih, jadi pada satu tanggal siswa hanya di satu kelas.
 
 ### 6.11 `subjects`
 Mata pelajaran (I4-04).
@@ -609,7 +611,7 @@ WHERE a.session_id = $1
 
 ## 10. Data Contoh (Seed)
 
-Data contoh diisi dengan `npx prisma db seed`, supaya semua anggota tim punya data uji yang sama.
+Data contoh diisi dengan `npm run db:seed` (isinya di `scripts/seed.ts`), supaya semua anggota tim punya data uji yang sama.
 
 | Data | Jumlah | Catatan |
 |---|---|---|

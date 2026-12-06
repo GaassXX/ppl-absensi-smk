@@ -18,8 +18,26 @@ describe("impor siswa per kelas (PU-14, I4-05)", () => {
     const { rows, errors } = ok('nis,nama\n9024301,"Saputra, Andi"\n9024302,Bunga Citra\n', X_RPL_1);
     assert.deepEqual(errors, []);
     assert.deepEqual(rows, [
-      { line: 2, nis: "9024301", nisn: null, name: "Saputra, Andi", gender: null, entryYear: 2026, classId: 1, className: "X RPL 1" },
-      { line: 3, nis: "9024302", nisn: null, name: "Bunga Citra", gender: null, entryYear: 2026, classId: 1, className: "X RPL 1" },
+      {
+        line: 2,
+        nis: "9024301",
+        nisn: null,
+        name: "Saputra, Andi",
+        gender: null,
+        entryYear: 2026,
+        classId: 1,
+        className: "X RPL 1",
+      },
+      {
+        line: 3,
+        nis: "9024302",
+        nisn: null,
+        name: "Bunga Citra",
+        gender: null,
+        entryYear: 2026,
+        classId: 1,
+        className: "X RPL 1",
+      },
     ]);
   });
 
@@ -36,7 +54,9 @@ describe("impor siswa per kelas (PU-14, I4-05)", () => {
   });
 
   test("tanpa kelas di form: kolom kelas dicocokkan ke daftar kelas", () => {
-    const { rows, errors } = ok("﻿nis,nama,kelas\n9024301,Andi,x  rpl 1\n9024302,Bunga,XI TKJ 2\n9024303,Citra,\n9024304,Dewi,XI RPL 9\n");
+    const { rows, errors } = ok(
+      "﻿nis,nama,kelas\n9024301,Andi,x  rpl 1\n9024302,Bunga,XI TKJ 2\n9024303,Citra,\n9024304,Dewi,XI RPL 9\n",
+    );
     assert.deepEqual(
       rows.map((r) => [r.classId, r.className, r.entryYear]),
       [
@@ -51,7 +71,10 @@ describe("impor siswa per kelas (PU-14, I4-05)", () => {
   });
 
   test("kolom opsional nisn, jk, dan angkatan", () => {
-    const { rows, errors } = ok("nis,nama,nisn,jk,angkatan\n9024301,Andi,0081234567,Laki-laki,2025\n9024302,Bunga,,p,\n9024303,Citra,123,X,\n", X_RPL_1);
+    const { rows, errors } = ok(
+      "nis,nama,nisn,jk,angkatan\n9024301,Andi,0081234567,Laki-laki,2025\n9024302,Bunga,,p,\n9024303,Citra,123,X,\n",
+      X_RPL_1,
+    );
     assert.deepEqual(
       rows.map((r) => [r.nisn, r.gender, r.entryYear]),
       [
@@ -80,11 +103,17 @@ describe("impor siswa per kelas (PU-14, I4-05)", () => {
       ok: false,
       fileError: "Baris pertama harus berisi judul kolom: nis, nama.",
     });
-    assert.deepEqual(parseStudentCsv("nis,nama\n", { classForAll: X_RPL_1, classes: CLASSES }), { ok: false, fileError: "File tidak berisi data siswa." });
+    assert.deepEqual(parseStudentCsv("nis,nama\n", { classForAll: X_RPL_1, classes: CLASSES }), {
+      ok: false,
+      fileError: "File tidak berisi data siswa.",
+    });
   });
 
   test("NIS salah format, NIS kembar, dan NISN kembar dilaporkan dengan nomor baris", () => {
-    const { rows, errors } = ok("nis,nama,nisn\n9024201,Andi,0081234567\nxx,B,\n9024201,Dobel,\n9024205,Eka,0081234567\n", X_RPL_1);
+    const { rows, errors } = ok(
+      "nis,nama,nisn\n9024201,Andi,0081234567\nxx,B,\n9024201,Dobel,\n9024205,Eka,0081234567\n",
+      X_RPL_1,
+    );
     assert.equal(rows.length, 1);
     assert.equal(errors.length, 3);
     assert.match(errors[0], /^Baris 3: NIS hanya berisi angka/);

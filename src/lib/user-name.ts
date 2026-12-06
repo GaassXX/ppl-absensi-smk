@@ -1,14 +1,6 @@
 // Nama tampilan pengguna dari profil perannya (admin, guru, siswa, orang tua, Guru BK).
 
-/** Bagian `select` Prisma untuk `userDisplayName`. */
-export const USER_NAME_SELECT = {
-  username: true,
-  admin: { select: { name: true } },
-  teacher: { select: { name: true } },
-  student: { select: { name: true } },
-  parent: { select: { name: true } },
-  counselor: { select: { name: true } },
-} as const;
+// Bagian query untuk fungsi ini ada di #lib/server/user-name.ts (USER_NAME_WITH).
 
 type NamedProfile = { name: string } | null;
 

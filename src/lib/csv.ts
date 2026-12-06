@@ -2,7 +2,7 @@
 // (Excel dengan pengaturan bahasa Indonesia menyimpan CSV memakai titik koma).
 
 export function parseCsv(text: string): string[][] {
-  const clean = text.replace(/^﻿/, ""); // buang BOM dari Excel
+  const clean = text.replace(/^\uFEFF/, ""); // buang BOM dari Excel
   const firstLine = clean.split(/\r?\n/, 1)[0] ?? "";
   const delimiter = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
 

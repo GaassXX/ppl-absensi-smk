@@ -31,7 +31,13 @@ export type ReportCounts = Record<Exclude<ReportStatus, "BELUM">, number> & {
 };
 
 export type LeaveType = "IZIN" | "SAKIT" | "DISPENSASI";
-export type LeaveRecord = { studentId: number; type: LeaveType; status: "PENDING" | "APPROVED" | "REJECTED"; dateFrom: Date; dateTo: Date };
+export type LeaveRecord = {
+  studentId: number;
+  type: LeaveType;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  dateFrom: Date;
+  dateTo: Date;
+};
 export type AttendanceRecord = { status: "HADIR" | "TERLAMBAT"; checkOutAt: Date | null; method: "QR" | "MANUAL" };
 
 /** "YYYY-MM-DD" ditambah n hari. */
@@ -76,7 +82,19 @@ export function finalize(c: ReportCounts): ReportCounts {
   return c;
 }
 
-const SUMMED = ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "DISPENSASI", "MENUNGGU", "ALPA", "tidakSelesai", "manual", "hariIzin", "hariSakit"] as const;
+const SUMMED = [
+  "HADIR",
+  "TERLAMBAT",
+  "IZIN",
+  "SAKIT",
+  "DISPENSASI",
+  "MENUNGGU",
+  "ALPA",
+  "tidakSelesai",
+  "manual",
+  "hariIzin",
+  "hariSakit",
+] as const;
 
 export function sumCounts(list: ReportCounts[]) {
   const acc = emptyCounts();
@@ -127,7 +145,12 @@ export function isCheckoutMissing(attendance: AttendanceRecord | undefined, sess
 }
 
 /** Menambahkan satu sesi ke hitungan siswa. */
-export function addToCounts(c: ReportCounts, status: ReportStatus, attendance: AttendanceRecord | undefined, sessionOpen: boolean) {
+export function addToCounts(
+  c: ReportCounts,
+  status: ReportStatus,
+  attendance: AttendanceRecord | undefined,
+  sessionOpen: boolean,
+) {
   if (status !== "BELUM") c[status]++;
   if (isCheckoutMissing(attendance, sessionOpen)) c.tidakSelesai++;
   if (attendance?.method === "MANUAL") c.manual++;
@@ -247,7 +270,8 @@ export function needsAttention(c: Pick<ReportCounts, "ALPA" | "TERLAMBAT">, t: A
 
 /** Membaca filter tanggal dari URL; default awal bulan ini sampai hari ini. Maksimal 1 tahun. */
 export function parsePeriod(dari: unknown, sampai: unknown, today: string) {
-  const valid = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+  const valid = (v: unknown): v is string =>
+    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
   let from = valid(dari) ? dari : `${today.slice(0, 7)}-01`;
   let to = valid(sampai) ? sampai : today;
   if (from > to) [from, to] = [to, from];

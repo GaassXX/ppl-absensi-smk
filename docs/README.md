@@ -11,6 +11,7 @@ Folder ini berisi semua dokumen proyek selain kode. Dokumen ditulis supaya bisa 
 | Tahu apa yang sudah diputuskan, apa yang perlu dibahas tim, dan apa yang perlu ditanyakan ke sekolah | [`3-keputusan.md`](3-keputusan.md) |
 | Tahu cara sekolah sungguhan mengurus absensi, dan bedanya dengan aplikasi kita | [`4-riset-sekolah.md`](4-riset-sekolah.md) |
 | Tahu data apa yang disimpan aplikasi (untuk programmer: struktur database) | [`5-database.md`](5-database.md) |
+| Tahu kenapa dan bagaimana aplikasi dipindah ke SvelteKit (untuk programmer) | [`6-migrasi-sveltekit.md`](6-migrasi-sveltekit.md) |
 | Menguji aplikasi | [`pengujian/panduan-uji.md`](pengujian/panduan-uji.md) |
 | Melihat pekerjaan yang sudah selesai | [`arsip/`](arsip/) |
 
@@ -22,6 +23,7 @@ docs/
 ├── 3-keputusan.md          keputusan: menunggu, pertanyaan ke sekolah, sudah berlaku
 ├── 4-riset-sekolah.md      riset cara sekolah mengurus absensi
 ├── 5-database.md           data yang disimpan aplikasi
+├── 6-migrasi-sveltekit.md  pemindahan aplikasi dari Next.js ke SvelteKit
 ├── pengujian/
 │   ├── panduan-uji.md      langkah uji semua fitur
 │   └── hasil/2026-12-03/   hasil uji putaran pertama (1-login-keamanan, 2-admin-tu, 3-guru, 4-siswa)
@@ -33,8 +35,9 @@ docs/
     └── uji-*.md                panduan uji lama per sprint
 ```
 
-## Status Singkat (3 Desember 2026)
+## Status Singkat (6 Desember 2026)
 
+- **Teknologi:** sejak 6 Desember 2026 aplikasi memakai SvelteKit dan Drizzle, menggantikan Next.js dan Prisma (D-16). Fitur dan tampilan tetap sama.
 - **Sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, absen selesai, izin dan sakit, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas.
 - **Sedang direncanakan:** rekap untuk rapor, lampiran surat dokter, izin dari orang tua, persetujuan orang tua untuk data, QR yang berganti-ganti (iterasi 4 langkah 2 sampai 6).
 - **Sebelum demo:** uji menyeluruh, uji di HP, pasang di hosting, revisi SRS.
@@ -54,7 +57,8 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-18 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `2-pekerjaan.md` (sisanya) |
-| D-01 sampai D-15 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-16 | Keputusan tim | `3-keputusan.md` |
+| MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `6-migrasi-sveltekit.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |
 | 1.1, 2.3.4, 8.11 | Nomor butir di panduan uji | `pengujian/panduan-uji.md` |
@@ -107,7 +111,8 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 | PIC | Orang yang bertanggung jawab atas satu pekerjaan |
 | Branch | Salinan kode untuk mengerjakan satu fitur tanpa mengganggu kode utama (`main`) |
 | Pull Request (PR) | Permintaan agar perubahan di branch ditinjau lalu digabung ke `main` |
-| Migrasi | File yang mengubah struktur database. Setiap anggota tim menjalankannya di laptop masing-masing |
+| Framework | Kerangka kode program. Aplikasi ini memakai SvelteKit untuk tampilan dan server, dan Drizzle untuk berbicara dengan database |
+| Migrasi | File yang mengubah struktur database. Setiap anggota tim menjalankannya di laptop masing-masing. Kata ini juga dipakai untuk pemindahan aplikasi ke SvelteKit (`6-migrasi-sveltekit.md`) |
 | Seed (data contoh) | Akun dan data palsu untuk mencoba aplikasi, sama untuk semua anggota tim |
 | Tes otomatis | Program yang mencoba aplikasi seperti pengguna (tes E2E, di folder `e2e/`) atau memeriksa satu aturan hitungan (unit test) |
 | Audit log | Catatan siapa melakukan apa dan kapan, misalnya siapa mencatat absen manual |
@@ -119,7 +124,7 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 1. **Tulis untuk orang yang bukan programmer.** Kalimat pendek, satu gagasan per kalimat. Istilah teknis dijelaskan saat pertama dipakai, atau ditambahkan ke kamus di atas.
 2. **Satu hal, satu tempat.** Keputusan hanya ditulis di `3-keputusan.md`. Pekerjaan yang belum selesai hanya ditulis di `2-pekerjaan.md`. Dokumen lain cukup merujuk.
 3. **Pekerjaan yang sudah selesai dipindah ke `arsip/`**, supaya dokumen aktif tetap pendek.
-4. **Kode tidak diganti dan tidak dipakai ulang.** Keputusan baru mendapat kode berikutnya (D-16, dan seterusnya).
+4. **Kode tidak diganti dan tidak dipakai ulang.** Keputusan baru mendapat kode berikutnya (D-17, dan seterusnya).
 5. **Nomor butir panduan uji tidak diubah**, karena dipakai di file hasil uji.
 6. **Tanggal ditulis lengkap**, misalnya "3 Desember 2026", bukan "kemarin" atau "minggu lalu".
 

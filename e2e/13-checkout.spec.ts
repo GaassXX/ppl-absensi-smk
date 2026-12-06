@@ -15,7 +15,12 @@ let sessionId: number;
 let token: string;
 
 async function student(browser: Browser, nis: string, position = { ...SCHOOL, accuracy: 10 }): Promise<Page> {
-  const context = await browser.newContext({ geolocation: position, permissions: ["geolocation"], locale: "id-ID", timezoneId: "Asia/Jakarta" });
+  const context = await browser.newContext({
+    geolocation: position,
+    permissions: ["geolocation"],
+    locale: "id-ID",
+    timezoneId: "Asia/Jakarta",
+  });
   const page = await context.newPage();
   await login(page, nis, undefined, "/siswa");
   return page;
@@ -24,8 +29,13 @@ const status = (page: Page) => page.getByTestId("attendance-status");
 
 test.beforeAll(async () => {
   scheduleId = await ensureLiveSchedule(CLASS, "Uji Selesai", STUDENTS, "Selesai");
-  await db("DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)", [scheduleId]);
-  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [scheduleId]);
+  await db(
+    "DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)",
+    [scheduleId],
+  );
+  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [
+    scheduleId,
+  ]);
   await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
   // Pelajaran 30 menit: mulai 5 menit lalu, selesai 25 menit lagi -> absen selesai dibuka 15 menit lagi.
   await setLessonWindow(scheduleId, -5, 25);
@@ -49,7 +59,11 @@ test("C-02 setelah 2/3 pelajaran: absen selesai tetap divalidasi lokasi", async 
   // Pelajaran 30 menit: mulai 25 menit lalu, selesai 5 menit lagi -> menit ke-20 sudah lewat.
   await setLessonWindow(scheduleId, -25, 5);
 
-  const outside = await student(browser, STUDENTS[0], { latitude: SCHOOL.latitude + 0.004, longitude: SCHOOL.longitude, accuracy: 10 });
+  const outside = await student(browser, STUDENTS[0], {
+    latitude: SCHOOL.latitude + 0.004,
+    longitude: SCHOOL.longitude,
+    accuracy: 10,
+  });
   // Lokasi diperiksa sebelum konfirmasi: dari luar sekolah langsung ditolak.
   await outside.goto(`/siswa/absen?t=${token}`);
   await expect(status(outside)).toContainText("di luar area sekolah");
@@ -90,7 +104,10 @@ test("C-04 lewat waktu tambahan: absen selesai ditolak", async ({ browser }) => 
   await expect(status(page)).toContainText("Waktu absen selesai sudah lewat");
 });
 
-test("C-05 yang tidak absen selesai ditandai di daftar hadir, dashboard, laporan, dan halaman siswa", async ({ browser, page }) => {
+test("C-05 yang tidak absen selesai ditandai di daftar hadir, dashboard, laporan, dan halaman siswa", async ({
+  browser,
+  page,
+}) => {
   await db("UPDATE attendance_sessions SET status = 'CLOSED' WHERE id = $1", [sessionId]);
 
   await login(page, "guru1", undefined, "/guru");
@@ -109,7 +126,20 @@ test("C-05 yang tidak absen selesai ditandai di daftar hadir, dashboard, laporan
   await expect(row).toBeVisible();
   // Tetap dihitung hadir (persentase 100%), dengan keterangan 1 kali tidak absen selesai.
   // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit
-  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["1", "0", "0", "0", "0", "0", "0", "1", "0", "100%", "0", "0"]);
+  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual([
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "0",
+    "100%",
+    "0",
+    "0",
+  ]);
 
   const s3 = await student(browser, STUDENTS[2]);
   await expect(s3.getByTestId("lesson-checkout")).toContainText("Tidak absen selesai");

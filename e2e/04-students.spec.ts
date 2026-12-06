@@ -83,7 +83,10 @@ test.describe("Data siswa", () => {
 
     // D-05 ubah NIS dan lepas orang tua, password dikosongkan
     await page.goto("/admin/siswa");
-    await page.getByRole("row", { name: new RegExp(nis) }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: new RegExp(nis) })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await expect(field(page, "NIS")).toHaveValue(nis);
     await expect(field(page, "Orang tua / wali")).toHaveValue(/\d+/);
     await field(page, "NIS").fill(newNis);
@@ -95,7 +98,10 @@ test.describe("Data siswa", () => {
     await expect(page.getByRole("row", { name: new RegExp(newNis) })).toContainText("-");
 
     // D-07 NIS milik siswa lain ditolak
-    await page.getByRole("row", { name: new RegExp(newNis) }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: new RegExp(newNis) })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await field(page, "NIS").fill("2024001");
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(page.getByText("NIS sudah terdaftar.")).toBeVisible();

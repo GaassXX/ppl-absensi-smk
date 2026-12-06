@@ -23,14 +23,14 @@ Jalankan perintah ini di terminal, di folder project:
 ```bash
 npm install
 docker compose up -d
-npx prisma migrate dev
-npx prisma db seed
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
-Lalu buka **http://localhost:3000** di browser.
+Lalu buka **http://localhost:5173** di browser.
 
-> **Database lama dari sebelum iterasi 4?** `npx prisma migrate dev` akan gagal dengan pesan "butuh database kosong". Jalankan `npx prisma migrate reset` lalu `npx prisma db seed`. Semua data lama di laptop Anda terhapus.
+> **Database lama, dibuat sebelum 6 Desember 2026?** `npm run db:migrate` akan gagal dengan pesan `type "AttendanceMethod" already exists`, karena database itu dibuat aplikasi versi lama. Jalankan `npm run db:reset`. Semua data lama di laptop Anda terhapus, lalu diisi ulang dengan data contoh.
 >
 > Data contoh berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
 
@@ -442,9 +442,14 @@ Agar ada siswa yang muncul, perlu ada siswa dengan minimal 3 alpa dalam 30 hari.
 
 Kamera dan GPS di HP hanya bisa dipakai lewat **HTTPS**. Alamat seperti `http://192.168.x.x:3000` tidak akan bisa membuka kamera.
 
-1. Jalankan aplikasi: `npm run build && npm run start`
-2. Di terminal lain jalankan `cloudflared tunnel --url http://localhost:3000`, lalu catat alamat `https://....trycloudflare.com`.
-3. Login admin lewat alamat itu, lalu atur **Lokasi Sekolah** ke tempat Anda menguji (radius 100 m).
+1. Jalankan tunnel: `cloudflared tunnel --url http://localhost:3000`, lalu catat alamat `https://....trycloudflare.com`.
+2. Di terminal lain jalankan aplikasi dengan alamat tunnel itu sebagai `ORIGIN`:
+   ```bash
+   npm run build
+   PORT=3000 ORIGIN=https://....trycloudflare.com npm start
+   ```
+   Tanpa `ORIGIN` yang sama dengan alamat tunnel, semua form ditolak. Cara di Windows ada di `README.md` langkah 6.
+3. Login admin lewat alamat tunnel itu (juga di laptop, bukan `localhost`), lalu atur **Lokasi Sekolah** ke tempat Anda menguji (radius 100 m).
 4. Guru membuka sesi di laptop. Siswa membuka alamat yang sama di HP.
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |

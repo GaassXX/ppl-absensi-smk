@@ -46,7 +46,9 @@ test.describe("Data guru", () => {
     await page.getByRole("link", { name: "Lihat jadwal" }).click();
     await expect(page).toHaveURL(/\/admin\/jadwal\?guru=\d+/);
     // Daftar kosong menyebut nama guru dan semesternya, bukan hanya "tidak ada hasil".
-    await expect(page.getByText(/^Guru Uji E2E, S\.Kom\. belum punya jadwal di Semester (Ganjil|Genap) \d{4}\/\d{4}\.$/)).toBeVisible();
+    await expect(
+      page.getByText(/^Guru Uji E2E, S\.Kom\. belum punya jadwal di Semester (Ganjil|Genap) \d{4}\/\d{4}\.$/),
+    ).toBeVisible();
 
     await logout(page);
     await login(page, `guru.e2e${suffix}`, "password123", "/guru");
@@ -69,12 +71,17 @@ test.describe("Data orang tua", () => {
     await field(page, "Password awal").fill("password123");
     await page.getByRole("button", { name: "Tambah orang tua" }).click();
     await expect(page).toHaveURL("/admin/orang-tua");
-    await expect(page.getByTestId("flash-message")).toContainText(`Orang tua Ortu Uji E2E ditambahkan dan bisa login dengan username ${username}.`);
+    await expect(page.getByTestId("flash-message")).toContainText(
+      `Orang tua Ortu Uji E2E ditambahkan dan bisa login dengan username ${username}.`,
+    );
     await expect(page.getByRole("row", { name: new RegExp(username) })).toContainText("Belum terhubung");
 
     // Hubungkan ke siswa 2024005 (Dimas Pratama)
     await page.goto("/admin/siswa?q=2024005");
-    await page.getByRole("row", { name: /2024005/ }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: /2024005/ })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await field(page, "Orang tua / wali").selectOption({ label: `Ortu Uji E2E (${username})` });
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
     // Setelah disimpan, admin tetap di halaman siswa itu dengan pesan yang menyebut namanya.

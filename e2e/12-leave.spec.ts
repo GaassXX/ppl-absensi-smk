@@ -1,7 +1,18 @@
 // Pengajuan izin/sakit dan konfirmasi Admin TU (S2-09, FR-11).
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_STUDENTS, db, ensureLiveSchedule, field, insertSession, jakartaNow, login, loginAdmin, logout, tooCloseToMidnight } from "./helpers";
+import {
+  E2E_STUDENTS,
+  db,
+  ensureLiveSchedule,
+  field,
+  insertSession,
+  jakartaNow,
+  login,
+  loginAdmin,
+  logout,
+  tooCloseToMidnight,
+} from "./helpers";
 
 test.skip(tooCloseToMidnight(), "Tes ini memakai tanggal hari ini; jalankan di luar 22:50-00:20 WIB.");
 test.describe.configure({ mode: "serial" });
@@ -27,23 +38,26 @@ async function submitLeave(page: Page, v: { type: string; from: string; to: stri
 
 test.beforeAll(async () => {
   const scheduleId = await ensureLiveSchedule();
-  await db(
-    `DELETE FROM leave_requests WHERE student_id IN (SELECT id FROM students WHERE nis = ANY($1::text[]))`,
-    [[SICK_STUDENT, OTHER_STUDENT]],
-  );
+  await db(`DELETE FROM leave_requests WHERE student_id IN (SELECT id FROM students WHERE nis = ANY($1::text[]))`, [
+    [SICK_STUDENT, OTHER_STUDENT],
+  ]);
   // Pastikan ada sesi aktif hari ini untuk jadwal uji (bisa sudah dibuat oleh 11-attendance).
   // Satu jadwal hanya punya satu sesi per tanggal (I4-01), jadi sesi hari ini dibuka lagi jika sudah ditutup.
-  const [todaySession] = await db<{ id: number }>("SELECT id FROM attendance_sessions WHERE schedule_id = $1 AND session_date = $2::date", [
-    scheduleId,
-    jakartaNow().date,
-  ]);
+  const [todaySession] = await db<{ id: number }>(
+    "SELECT id FROM attendance_sessions WHERE schedule_id = $1 AND session_date = $2::date",
+    [scheduleId, jakartaNow().date],
+  );
   if (todaySession) {
-    await db("UPDATE attendance_sessions SET status = 'ACTIVE', expires_at = greatest(expires_at, now() + interval '1 hour') WHERE id = $1", [
-      todaySession.id,
-    ]);
+    await db(
+      "UPDATE attendance_sessions SET status = 'ACTIVE', expires_at = greatest(expires_at, now() + interval '1 hour') WHERE id = $1",
+      [todaySession.id],
+    );
     sessionId = todaySession.id;
   } else {
-    sessionId = await insertSession(scheduleId, { token: randomBytes(32).toString("base64url"), expiresAt: "now() + interval '1 hour'" });
+    sessionId = await insertSession(scheduleId, {
+      token: randomBytes(32).toString("base64url"),
+      expiresAt: "now() + interval '1 hour'",
+    });
   }
 });
 
@@ -55,14 +69,24 @@ test("I2-01 isian tidak valid ditolak", async ({ page }) => {
   await expect(page.getByText("Tanggal selesai tidak boleh sebelum tanggal mulai.")).toBeVisible();
   await expect(field(page, "Alasan")).toHaveValue("demam");
 
-  await submitLeave(page, { type: "Sakit", from: shiftDate(today, -10), to: shiftDate(today, -10), reason: "Sakit minggu lalu, lupa lapor" });
+  await submitLeave(page, {
+    type: "Sakit",
+    from: shiftDate(today, -10),
+    to: shiftDate(today, -10),
+    reason: "Sakit minggu lalu, lupa lapor",
+  });
   await expect(page.getByText(/paling lambat 7 hari/)).toBeVisible();
 });
 
 test("I2-02 siswa mengajukan sakit; pengajuan bertabrakan ditolak", async ({ page }) => {
   const today = jakartaNow().date;
   await login(page, SICK_STUDENT, undefined, "/siswa");
-  await submitLeave(page, { type: "Sakit", from: today, to: today, reason: "Demam tinggi sejak semalam, surat dokter menyusul." });
+  await submitLeave(page, {
+    type: "Sakit",
+    from: today,
+    to: today,
+    reason: "Demam tinggi sejak semalam, surat dokter menyusul.",
+  });
   await expect(page.getByText("Pengajuan terkirim dan menunggu konfirmasi Admin TU.")).toBeVisible();
   await expect(page.getByTestId("leave-item").first()).toContainText("Sakit");
   await expect(page.getByTestId("leave-item").first()).toContainText("Menunggu");

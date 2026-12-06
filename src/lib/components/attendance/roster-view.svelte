@@ -1,0 +1,132 @@
+<script lang="ts">
+  // Ringkasan dan tabel daftar hadir satu sesi (FR-13), dari roster-view.tsx. Dipakai guru dan Admin TU.
+  // Halaman yang memakainya menyediakan action `manual` dan `cancelManual` (#lib/server/attendance/manual.ts).
+  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+  import { ConfirmActionButton } from "#lib/components/form/index.js";
+  import { Badge } from "#lib/components/ui/badge/index.js";
+  import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
+  import type { SessionPageData } from "#lib/server/attendance/session-page.js";
+  import AttendanceBadge from "./attendance-badge.svelte";
+  import ManualAttendanceForm from "./manual-attendance-form.svelte";
+
+  let {
+    roster,
+    open,
+    className,
+    checkoutOpensAt,
+    manual,
+    showClass = false,
+  }: {
+    roster: SessionPageData["roster"];
+    open: boolean;
+    className: string;
+    /** Jam absen selesai dibuka, sudah diformat ("08:20"). */
+    checkoutOpensAt: string;
+    /** MD-01: jika diisi, guru/admin bisa menandai kehadiran secara manual di sesi ini. */
+    manual: SessionPageData["manual"];
+    /** Tampilkan kelas siswa (untuk sesi kegiatan yang diikuti beberapa kelas). */
+    showClass?: boolean;
+  } = $props();
+
+  const summary = $derived(roster.summary);
+</script>
+
+{#snippet chip(dot: string, label: string, value: string | number)}
+  <span class="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 shadow-xs">
+    <span class="size-2 rounded-full {dot}" aria-hidden="true"></span>
+    <span>{label}: <strong>{value}</strong></span>
+  </span>
+{/snippet}
+
+<section class="flex flex-col gap-3">
+  <div class="flex flex-wrap items-center gap-2 text-sm" aria-label="Ringkasan kehadiran" data-testid="roster-summary">
+    {@render chip("bg-success", "Hadir", summary.hadir)}
+    {@render chip("bg-warning", "Terlambat", summary.terlambat)}
+    {@render chip("bg-info", "Izin/Sakit", summary.izin)}
+    {#if summary.dispensasi > 0}{@render chip("bg-info", "Dispensasi", summary.dispensasi)}{/if}
+    {#if summary.menunggu > 0}{@render chip("bg-warning/60", "Izin menunggu", summary.menunggu)}{/if}
+    {@render chip(open ? "bg-muted-foreground/50" : "bg-destructive", open ? "Belum absen" : "Tidak hadir", summary.belum)}
+    {@render chip("bg-primary", "Absen selesai", `${summary.sudahSelesai}/${summary.qrPresent}`)}
+    {#if summary.manual > 0}{@render chip("bg-muted-foreground", "Manual", summary.manual)}{/if}
+    <span class="px-1 text-muted-foreground">dari {summary.total} siswa</span>
+  </div>
+  {#if summary.tidakSelesai > 0}
+    <p
+      class="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+      data-testid="checkout-alert"
+    >
+      <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        <strong>{summary.tidakSelesai}</strong> siswa hadir tetapi tidak absen selesai. Kemungkinan meninggalkan kelas sebelum pelajaran
+        berakhir.
+      </span>
+    </p>
+  {/if}
+  {#if open}
+    <p class="text-sm text-muted-foreground">
+      Absen selesai dibuka pukul {checkoutOpensAt}. Daftar diperbarui otomatis setiap 10 detik.
+    </p>
+  {/if}
+  {#if manual}
+    <p class="text-sm text-muted-foreground">
+      QR Code, kamera, atau GPS siswa bermasalah? Gunakan <strong>Absen manual</strong> pada baris siswa (hanya hari ini). Setiap absen
+      manual dicatat beserta alasannya dan ditandai "Manual" di laporan.
+    </p>
+  {/if}
+  <div class="surface overflow-x-auto">
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Nama</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Masuk</TableHead>
+          <TableHead>Selesai</TableHead>
+          {#if manual}<TableHead>Aksi</TableHead>{/if}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {#if roster.rows.length === 0}
+          <TableRow>
+            <TableCell colspan={manual ? 5 : 4} class="py-8 text-center text-muted-foreground">
+              Belum ada siswa aktif di kelas {className}.
+            </TableCell>
+          </TableRow>
+        {/if}
+        {#each roster.rows as r (r.studentId)}
+          <TableRow>
+            <TableCell>
+              <span class="font-semibold">{r.name}</span>
+              <span class="block font-mono text-sm text-muted-foreground">{r.nis}{showClass ? ` · ${r.className}` : ""}</span>
+            </TableCell>
+            <TableCell>
+              <div class="flex flex-wrap gap-1">
+                <AttendanceBadge status={r.status} ended={!open} />
+                {#if r.manual}<Badge variant="outline">Manual</Badge>{/if}
+                {#if r.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
+              </div>
+              {#if r.manualReason}
+                <p class="mt-1 max-w-56 text-sm whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>
+              {/if}
+            </TableCell>
+            <TableCell class="tabular-nums">{r.checkIn ?? "-"}</TableCell>
+            <TableCell class="tabular-nums">{r.checkOut ?? "-"}</TableCell>
+            {#if manual}
+              <TableCell>
+                {#if !r.attendanceId}
+                  <ManualAttendanceForm studentId={r.studentId} studentName={r.name} defaultStatus={manual.defaultStatus} />
+                {:else if r.manual}
+                  <ConfirmActionButton
+                    action="?/cancelManual"
+                    fields={{ attendanceId: String(r.attendanceId) }}
+                    label="Batalkan manual"
+                    confirmLabel="Batalkan absen manual ini?"
+                  />
+                {/if}
+              </TableCell>
+            {/if}
+          </TableRow>
+        {/each}
+      </TableBody>
+    </Table>
+  </div>
+</section>

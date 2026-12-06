@@ -44,7 +44,9 @@ function shiftDate(date: string, days: number) {
 
 async function cleanEvents() {
   const events = "SELECT id FROM school_events WHERE name LIKE 'E2E %'";
-  await db(`DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.event_id IN (${events}))`);
+  await db(
+    `DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.event_id IN (${events}))`,
+  );
   await db(`DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE event_id IN (${events}))`);
   await db(`DELETE FROM attendance_sessions WHERE event_id IN (${events})`);
   await db("DELETE FROM school_events WHERE name LIKE 'E2E %'");
@@ -75,10 +77,17 @@ test.beforeAll(async () => {
   await cleanEvents();
   scheduleId = await ensureLiveSchedule(CLASS, "Uji Masukan", NIS, "Masukan");
   await ensureLiveSchedule(HOLIDAY_CLASS, "Uji Libur", ["9940011"], "Libur");
-  studentIds = (await db<{ id: number }>("SELECT id FROM students WHERE nis = ANY($1::text[]) ORDER BY nis", [NIS])).map((r) => r.id);
+  studentIds = (await db<{ id: number }>("SELECT id FROM students WHERE nis = ANY($1::text[]) ORDER BY nis", [NIS])).map(
+    (r) => r.id,
+  );
 
-  await db("DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)", [scheduleId]);
-  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [scheduleId]);
+  await db(
+    "DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)",
+    [scheduleId],
+  );
+  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [
+    scheduleId,
+  ]);
   await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
   await db("DELETE FROM leave_requests WHERE student_id = ANY($1::int[])", [studentIds]);
   // W-01 menetapkan wali kelas lewat halaman Kelas, jadi mulai tanpa wali kelas.
@@ -115,10 +124,16 @@ test("M-01 guru menandai absen manual dengan alasan dan tercatat di audit log", 
     [sessionId, NIS[0]],
   );
   expect(attendance).toEqual({ method: "MANUAL", manual_reason: "HP siswa mati", status: "TERLAMBAT" });
-  const audit = await db("SELECT 1 FROM audit_logs WHERE action = 'ATTENDANCE_MANUAL' AND detail->>'nis' = $1 AND detail->>'reason' = 'HP siswa mati'", [NIS[0]]);
+  const audit = await db(
+    "SELECT 1 FROM audit_logs WHERE action = 'ATTENDANCE_MANUAL' AND detail->>'nis' = $1 AND detail->>'reason' = 'HP siswa mati'",
+    [NIS[0]],
+  );
   expect(audit).toHaveLength(1);
   // Absen manual tidak menyimpan koordinat.
-  const events = await db("SELECT 1 FROM attendance_events e JOIN attendance a ON a.id = e.attendance_id WHERE a.session_id = $1", [sessionId]);
+  const events = await db(
+    "SELECT 1 FROM attendance_events e JOIN attendance a ON a.id = e.attendance_id WHERE a.session_id = $1",
+    [sessionId],
+  );
   expect(events).toHaveLength(0);
 });
 
@@ -168,7 +183,20 @@ test("M-05 laporan dan detail siswa menandai absen manual", async ({ page }) => 
   const row = page.getByRole("row", { name: /Masukan 1/ });
   await expect(row).toBeVisible();
   // Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran, Hari izin, Hari sakit
-  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual(["0", "1", "0", "0", "0", "0", "0", "0", "1", "100%", "0", "0"]);
+  expect((await row.getByRole("cell").allTextContents()).slice(2)).toEqual([
+    "0",
+    "1",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0",
+    "1",
+    "100%",
+    "0",
+    "0",
+  ]);
 
   await row.getByRole("link", { name: "Masukan 1" }).click();
   await expect(page.getByTestId("manual-note")).toContainText("1 kehadiran dicatat manual");
@@ -228,7 +256,10 @@ test("W-02 izin siswa dikonfirmasi wali kelasnya, bukan guru lain", async ({ pag
     [studentIds[2]],
   );
   expect(leave).toEqual({ status: "APPROVED", reviewer: "guru2" });
-  const audit = await db("SELECT 1 FROM audit_logs WHERE action = 'LEAVE_APPROVE' AND detail->>'reviewerRole' = 'WALI_KELAS' AND detail->>'className' = $1", [CLASS]);
+  const audit = await db(
+    "SELECT 1 FROM audit_logs WHERE action = 'LEAVE_APPROVE' AND detail->>'reviewerRole' = 'WALI_KELAS' AND detail->>'className' = $1",
+    [CLASS],
+  );
   expect(audit.length).toBeGreaterThan(0);
 });
 
@@ -251,7 +282,10 @@ test("W-04 guru yang bukan wali kelas tidak melihat menu wali kelas", async ({ p
     `INSERT INTO users (username, password_hash, role) SELECT $1::text, password_hash, 'TEACHER' FROM users WHERE username = 'admin' ON CONFLICT (username) DO NOTHING`,
     [teacherUser],
   );
-  await db(`INSERT INTO teachers (user_id, nip, name) SELECT id, '19990101000000001', 'Guru Biasa' FROM users WHERE username = $1 ON CONFLICT (nip) DO NOTHING`, [teacherUser]);
+  await db(
+    `INSERT INTO teachers (user_id, nip, name) SELECT id, '19990101000000001', 'Guru Biasa' FROM users WHERE username = $1 ON CONFLICT (nip) DO NOTHING`,
+    [teacherUser],
+  );
   await login(page, teacherUser, undefined, "/guru");
   const nav = page.getByRole("navigation", { name: "Navigasi utama" }).filter({ visible: true });
   await expect(nav.getByRole("link", { name: "Dispensasi" })).toBeVisible();
@@ -273,7 +307,9 @@ test("D-01 guru membuat dispensasi untuk beberapa siswa sekaligus", async ({ bro
   await expect(page.getByText(/1 siswa dilewati .*Masukan 3/)).toBeVisible();
   await expect(page.getByRole("row", { name: /Masukan 4/ })).toContainText("Lomba LKS tingkat kota");
 
-  const [leave] = await db<{ status: string; type: string }>("SELECT status, type FROM leave_requests WHERE student_id = $1", [studentIds[3]]);
+  const [leave] = await db<{ status: string; type: string }>("SELECT status, type FROM leave_requests WHERE student_id = $1", [
+    studentIds[3],
+  ]);
   expect(leave).toEqual({ status: "APPROVED", type: "DISPENSASI" });
 
   await page.goto(`/guru/sesi/${sessionId}`);
@@ -318,7 +354,9 @@ test("K-01 hari libur untuk satu kelas: sesi pelajaran kelas itu tidak bisa dibu
   await expect(holidayCard).toContainText("Libur: E2E Libur Kelas");
   await expect(holidayCard.getByRole("button", { name: /Buka sesi/ })).toHaveCount(0);
   // Kelas lain di hari yang sama tetap bisa dibuka.
-  await expect(page.locator("[data-slot=card]", { hasText: "Uji Masukan" }).getByRole("link", { name: /Tampilkan QR/ })).toBeVisible();
+  await expect(
+    page.locator("[data-slot=card]", { hasText: "Uji Masukan" }).getByRole("link", { name: /Tampilkan QR/ }),
+  ).toBeVisible();
 
   const student = await studentPage(browser, "9940011");
   await expect(student.getByTestId("today-events")).toContainText("Libur: E2E Libur Kelas");
@@ -382,7 +420,14 @@ test.describe("Guru BK", () => {
     await db("DELETE FROM counseling_notes WHERE student_id = $1", [bkStudentId]);
     await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_id = $1)", [bkClass]);
     await db("DELETE FROM schedules WHERE class_id = $1", [bkClass]);
-    const scheduleId = await insertSchedule({ classId: bkClass, subject: "Uji BK", day: 1, start: "07:00", end: "08:00", teacher: "guru2" });
+    const scheduleId = await insertSchedule({
+      classId: bkClass,
+      subject: "Uji BK",
+      day: 1,
+      start: "07:00",
+      end: "08:00",
+      teacher: "guru2",
+    });
     // Tiga sesi yang sudah ditutup dalam 30 hari terakhir tanpa kehadiran: alpa 3 kali.
     for (const days of [2, 3, 4]) {
       await insertSession(scheduleId, {
@@ -467,7 +512,9 @@ test.describe("Guru BK", () => {
     await field(page, "Password awal").fill("password123");
     await page.getByRole("button", { name: "Tambah Guru BK" }).click();
     await expect(page).toHaveURL("/admin/bk");
-    await expect(page.getByTestId("flash-message")).toContainText(`Guru BK Guru BK Uji ditambahkan dan bisa login dengan username bk.uji${suffix}.`);
+    await expect(page.getByTestId("flash-message")).toContainText(
+      `Guru BK Guru BK Uji ditambahkan dan bisa login dengan username bk.uji${suffix}.`,
+    );
     await expect(page.getByRole("row", { name: new RegExp(`bk.uji${suffix}`) })).toContainText("Aktif");
     await logout(page);
 

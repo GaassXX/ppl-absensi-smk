@@ -1,4 +1,4 @@
-import type { Role } from "@/generated/prisma/enums";
+import type { Role } from "#lib/enums.js";
 
 /** Halaman akun (ganti password) untuk semua peran (PU-12). */
 export const ACCOUNT_PATH = "/akun";

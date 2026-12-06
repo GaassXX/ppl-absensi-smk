@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Sistem absensi digital siswa berbasis QR Code dan GPS" />
+    <meta name="application-name" content="Absensi SMK" />
+    <meta name="theme-color" content="#1e59cd" />
+    <!-- Bisa dipasang ke layar utama HP (S3-08). Isi manifest ada di static/manifest.webmanifest. -->
+    <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Absensi SMK" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    %sveltekit.head%
+  </head>
+  <body class="flex min-h-full flex-col" data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

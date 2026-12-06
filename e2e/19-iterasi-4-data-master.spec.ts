@@ -57,7 +57,14 @@ test.beforeAll(async () => {
   const term = await termOn(today());
   const [year] = await db<{ name: string }>("SELECT name FROM academic_years WHERE id = $1", [term.yearId]);
   const start = startYearOf(year.name)!;
-  current = { id: term.yearId, name: year.name, start, yearStart: term.yearStart, yearEnd: term.yearEnd, semesterId: term.semesterId };
+  current = {
+    id: term.yearId,
+    name: year.name,
+    start,
+    yearStart: term.yearStart,
+    yearEnd: term.yearEnd,
+    semesterId: term.semesterId,
+  };
   nextName = academicYearName(start + 1);
 
   const promoSource = await ensureClass(PROMO.source, { grade: 10, section: 98 });
@@ -83,7 +90,15 @@ test.beforeAll(async () => {
     [COPY.teacher, COPY.teacherName],
   );
   const [existing] = await db("SELECT 1 FROM schedules WHERE class_id = $1", [copyClass]);
-  if (!existing) await insertSchedule({ classId: copyClass, subject: COPY.subject, day: 1, start: "13:00", end: "14:00", teacher: COPY.teacher });
+  if (!existing)
+    await insertSchedule({
+      classId: copyClass,
+      subject: COPY.subject,
+      day: 1,
+      start: "13:00",
+      end: "14:00",
+      teacher: COPY.teacher,
+    });
 });
 
 test("I4-10 dashboard menampilkan langkah persiapan tahun ajaran yang belum selesai", async ({ page }) => {
@@ -151,7 +166,9 @@ test("I4-03 tambah kelas: nama terisi otomatis, kelas kembar ditolak dengan usul
 
   await fillClass();
   await expect(
-    page.getByText(`Kelas XII TKJ 7 sudah ada di tahun ajaran ${current.name}. Nomor rombel berikutnya yang belum dipakai: 8 (XII TKJ 8).`),
+    page.getByText(
+      `Kelas XII TKJ 7 sudah ada di tahun ajaran ${current.name}. Nomor rombel berikutnya yang belum dipakai: 8 (XII TKJ 8).`,
+    ),
   ).toBeVisible();
 });
 
@@ -244,8 +261,12 @@ test("I4-06 kenaikan kelas: salin kelas, naik dan tinggal kelas, lalu dibatalkan
   // Usulan tujuan: tingkat berikutnya, jurusan dan rombel sama. Yang tinggal kelas: kelas setingkat.
   await expect(field(page, "Kelas tujuan untuk siswa yang naik").locator("option:checked")).toHaveText(PROMO.target);
   await page.getByRole("checkbox", { name: /Kenaikan 3/ }).uncheck();
-  await expect(page.getByLabel(`Kelas Kenaikan 3 di tahun ajaran ${nextName}`).locator("option:checked")).toHaveText(PROMO.source);
-  await expect(page.getByTestId("promotion-preview")).toContainText(`${PROMO.source} → ${PROMO.target}: 2 siswa naik, 1 tinggal kelas.`);
+  await expect(page.getByLabel(`Kelas Kenaikan 3 di tahun ajaran ${nextName}`).locator("option:checked")).toHaveText(
+    PROMO.source,
+  );
+  await expect(page.getByTestId("promotion-preview")).toContainText(
+    `${PROMO.source} → ${PROMO.target}: 2 siswa naik, 1 tinggal kelas.`,
+  );
 
   await page.getByRole("button", { name: `Simpan kenaikan ${PROMO.source}` }).click();
   const dialog = page.getByRole("alertdialog");
@@ -259,7 +280,13 @@ test("I4-06 kenaikan kelas: salin kelas, naik dan tinggal kelas, lalu dibatalkan
 
   // Kelas lama ditutup di hari terakhir tahun ajaran; kelas baru berlaku mulai tahun ajaran berikutnya.
   const nextStart = `${current.start + 1}-07-01`;
-  const oldRow = (n: string) => ({ nis: n, class_name: PROMO.source, year_name: current.name, joined: current.yearStart, left_at: current.yearEnd });
+  const oldRow = (n: string) => ({
+    nis: n,
+    class_name: PROMO.source,
+    year_name: current.name,
+    joined: current.yearStart,
+    left_at: current.yearEnd,
+  });
   expect(await enrollmentsOf(nis)).toEqual([
     oldRow(nis[0]),
     { nis: nis[0], class_name: PROMO.target, year_name: nextName, joined: nextStart, left_at: null },
@@ -273,9 +300,13 @@ test("I4-06 kenaikan kelas: salin kelas, naik dan tinggal kelas, lalu dibatalkan
   await row.getByRole("link", { name: /Lihat/ }).click();
   await expect(page.getByRole("heading", { name: "Sudah diproses (3)" })).toBeVisible();
   await page.getByRole("button", { name: `Batalkan kenaikan ${PROMO.source}` }).click();
-  await expect(page.getByText(`3 siswa dikembalikan ke ${PROMO.source} (${current.name}) dan kelasnya di ${nextName} dihapus. Lanjutkan?`)).toBeVisible();
+  await expect(
+    page.getByText(`3 siswa dikembalikan ke ${PROMO.source} (${current.name}) dan kelasnya di ${nextName} dihapus. Lanjutkan?`),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Ya, lanjutkan" }).click();
-  await expect(flash(page)).toContainText(`Kenaikan ${PROMO.source} dibatalkan. 3 siswa kembali tercatat di ${PROMO.source} (${current.name}).`);
+  await expect(flash(page)).toContainText(
+    `Kenaikan ${PROMO.source} dibatalkan. 3 siswa kembali tercatat di ${PROMO.source} (${current.name}).`,
+  );
   await expect(row).toContainText("Belum diproses");
   expect(await enrollmentsOf(nis)).toEqual(nis.map((n) => ({ ...oldRow(n), left_at: null })));
 });
@@ -293,7 +324,9 @@ test("I4-06 kelulusan kelas XII menonaktifkan akun siswa, dan bisa dibatalkan", 
   await expect(row).toContainText("Lulus");
   await row.getByRole("link", { name: /Proses/ }).click();
 
-  await expect(field(page, "Kelas tujuan untuk siswa yang naik").locator("option:checked")).toHaveText("Lulus (tidak ada kelas tujuan)");
+  await expect(field(page, "Kelas tujuan untuk siswa yang naik").locator("option:checked")).toHaveText(
+    "Lulus (tidak ada kelas tujuan)",
+  );
   await expect(page.getByTestId("promotion-preview")).toContainText(`${GRAD.class}: 2 siswa lulus.`);
   await page.getByRole("button", { name: `Simpan kenaikan ${GRAD.class}` }).click();
   const dialog = page.getByRole("alertdialog");
@@ -307,7 +340,9 @@ test("I4-06 kelulusan kelas XII menonaktifkan akun siswa, dan bisa dibatalkan", 
   await row.getByRole("link", { name: /Lihat/ }).click();
   await page.getByRole("button", { name: `Batalkan kenaikan ${GRAD.class}` }).click();
   await page.getByRole("button", { name: "Ya, lanjutkan" }).click();
-  await expect(flash(page)).toContainText(`Kenaikan ${GRAD.class} dibatalkan. 2 siswa kembali tercatat di ${GRAD.class} (${current.name}).`);
+  await expect(flash(page)).toContainText(
+    `Kenaikan ${GRAD.class} dibatalkan. 2 siswa kembali tercatat di ${GRAD.class} (${current.name}).`,
+  );
   expect(await statuses()).toEqual(nis.map((n) => ({ nis: n, status: "AKTIF", is_active: true })));
 });
 
@@ -348,7 +383,10 @@ test("I4-08 libur untuk semua kelas XI lewat tombol cepat, lalu dihapus", async 
 });
 
 test("I4-07 salin jadwal ke semester lain, lalu satu jadwal dinonaktifkan", async ({ page }) => {
-  const [other] = await db<{ id: number }>("SELECT id FROM semesters WHERE academic_year_id = $1 AND id <> $2", [current.id, current.semesterId]);
+  const [other] = await db<{ id: number }>("SELECT id FROM semesters WHERE academic_year_id = $1 AND id <> $2", [
+    current.id,
+    current.semesterId,
+  ]);
   const copyHref = `/admin/jadwal/salin?dari=${current.semesterId}&ke=${other.id}`;
   const scheduleRow = (page: Page) => page.getByRole("row", { name: new RegExp(COPY.subject) });
   await loginAdmin(page);

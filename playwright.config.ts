@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_DATABASE_URL, E2E_PORT } from "./e2e/env";
 
@@ -26,10 +25,11 @@ export default defineConfig({
   ],
   webServer: {
     // Memakai hasil build production agar perilakunya sama dengan saat deploy.
-    command: `npm run build && npx next start -p ${E2E_PORT}`,
+    command: "npm run build && npm start",
+    // adapter-node membaca PORT, dan butuh ORIGIN untuk memeriksa asal kiriman form (CSRF).
+    env: { DATABASE_URL: E2E_DATABASE_URL, PORT: String(E2E_PORT), ORIGIN: `http://localhost:${E2E_PORT}` },
     url: `http://localhost:${E2E_PORT}/login`,
     reuseExistingServer: false,
     timeout: 300_000,
-    env: { DATABASE_URL: E2E_DATABASE_URL },
   },
 });

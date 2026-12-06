@@ -57,7 +57,10 @@ test("X-05 dashboard menghitung siswa berstatus Aktif, bukan akun yang bisa logi
   const expectCount = (n: number) => expect(page.getByRole("link", { name: new RegExp(`Siswa aktif\\s*${n}$`) })).toBeVisible();
 
   await page.goto(`/admin/siswa?q=${nis}`);
-  await page.getByRole("row", { name: new RegExp(nis) }).getByRole("link", { name: "Ubah" }).click();
+  await page
+    .getByRole("row", { name: new RegExp(nis) })
+    .getByRole("link", { name: "Ubah" })
+    .click();
   await page.getByRole("button", { name: "Nonaktifkan akun" }).click();
   await page.getByRole("button", { name: "Ya, lanjutkan" }).click();
   await expect(page.getByRole("button", { name: "Aktifkan kembali" })).toBeVisible();

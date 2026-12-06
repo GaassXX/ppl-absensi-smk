@@ -9,7 +9,6 @@ import {
   extractToken,
   holidayFor,
   isSessionOpen,
-  isUniqueViolation,
   onTimeDeadline,
   planSessionOpen,
   sessionWindow,
@@ -31,8 +30,7 @@ describe("onTimeDeadline (PU-04: jam batas tepat waktu yang ditampilkan)", () =>
 
   test("5 menit setelah sesi dibuka, detiknya ikut", () =>
     assert.deepEqual(onTimeDeadline(opened, 5), new Date("2026-11-02T14:05:12Z")));
-  test("absen tepat pada batas masih Hadir", () =>
-    assert.equal(attendanceStatus(opened, onTimeDeadline(opened, 5), 5), "HADIR"));
+  test("absen tepat pada batas masih Hadir", () => assert.equal(attendanceStatus(opened, onTimeDeadline(opened, 5), 5), "HADIR"));
   test("absen 1 detik setelah batas Terlambat", () =>
     assert.equal(attendanceStatus(opened, new Date(onTimeDeadline(opened, 5).getTime() + 1000), 5), "TERLAMBAT"));
 });
@@ -156,19 +154,25 @@ describe("pembukaan sesi ganda (I4-09, rencana bagian 5.3)", () => {
     assert.deepEqual(planSessionOpen(null, now), { kind: "create" });
   });
   test("sesi hari itu sudah dibuka dan masih berjalan: pakai sesi yang sama tanpa membuka ulang", () => {
-    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: later }, now), { kind: "reuse", sessionId: 7, reopen: false });
+    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: later }, now), {
+      kind: "reuse",
+      sessionId: 7,
+      reopen: false,
+    });
   });
   test("sesi hari itu sudah ditutup guru: sesi yang sama dibuka kembali, bukan sesi kedua", () => {
-    assert.deepEqual(planSessionOpen({ id: 7, status: "CLOSED", expiresAt: later }, now), { kind: "reuse", sessionId: 7, reopen: true });
+    assert.deepEqual(planSessionOpen({ id: 7, status: "CLOSED", expiresAt: later }, now), {
+      kind: "reuse",
+      sessionId: 7,
+      reopen: true,
+    });
   });
   test("sesi aktif tetapi sudah lewat jam selesai: dibuka kembali", () => {
     assert.equal(isSessionOpen({ status: "ACTIVE", expiresAt: earlier }, now), false);
-    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: earlier }, now), { kind: "reuse", sessionId: 7, reopen: true });
-  });
-  test("tombol ditekan dua kali bersamaan: error unique dari database dikenali, error lain tidak", () => {
-    assert.equal(isUniqueViolation({ code: "P2002", meta: { target: ["schedule_id", "session_date"] } }), true);
-    assert.equal(isUniqueViolation({ code: "P2025" }), false);
-    assert.equal(isUniqueViolation(new Error("koneksi putus")), false);
-    assert.equal(isUniqueViolation(null), false);
+    assert.deepEqual(planSessionOpen({ id: 7, status: "ACTIVE", expiresAt: earlier }, now), {
+      kind: "reuse",
+      sessionId: 7,
+      reopen: true,
+    });
   });
 });

@@ -10,7 +10,17 @@
 import { randomBytes } from "node:crypto";
 import ExcelJS from "exceljs";
 import { expect, test } from "@playwright/test";
-import { clearClassData, db, ensureClass, ensureStudent, insertLeave, insertSchedule, insertSession, login, loginAdmin } from "./helpers";
+import {
+  clearClassData,
+  db,
+  ensureClass,
+  ensureStudent,
+  insertLeave,
+  insertSchedule,
+  insertSession,
+  login,
+  loginAdmin,
+} from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -26,9 +36,20 @@ test.beforeAll(async () => {
   ids = [];
   for (const [i, nis] of NIS.entries()) ids.push(await ensureStudent(nis, `Lapor ${i + 1}`, classId));
   // Lapor 2 adalah anak ortu2 (yang juga orang tua siswa seed 2024003).
-  await db("UPDATE students SET parent_id = (SELECT p.id FROM parents p JOIN users u ON u.id = p.user_id WHERE u.username = 'ortu2') WHERE id = $1", [ids[1]]);
+  await db(
+    "UPDATE students SET parent_id = (SELECT p.id FROM parents p JOIN users u ON u.id = p.user_id WHERE u.username = 'ortu2') WHERE id = $1",
+    [ids[1]],
+  );
 
-  const scheduleId = await insertSchedule({ classId, subject: "Uji Laporan", day: 1, start: "08:00", end: "09:00", teacher: "guru2", date: "2026-10-05" });
+  const scheduleId = await insertSchedule({
+    classId,
+    subject: "Uji Laporan",
+    day: 1,
+    start: "08:00",
+    end: "09:00",
+    teacher: "guru2",
+    date: "2026-10-05",
+  });
   const session = (day: string) =>
     insertSession(scheduleId, {
       token: randomBytes(32).toString("base64url"),
@@ -40,7 +61,10 @@ test.beforeAll(async () => {
   const s2 = await session("2026-10-06");
 
   const attend = (sessionId: number, studentId: number, status: string, at: string) =>
-    db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, $3::timestamp, $4::\"AttendanceStatus\")", [sessionId, studentId, at, status]);
+    db(
+      'INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, $3::timestamp, $4::"AttendanceStatus")',
+      [sessionId, studentId, at, status],
+    );
   await attend(s1, ids[0], "HADIR", "2026-10-05 01:02:00");
   await attend(s2, ids[0], "HADIR", "2026-10-06 01:01:00");
   await attend(s1, ids[1], "TERLAMBAT", "2026-10-05 01:20:00");
@@ -154,7 +178,9 @@ test("P-03 orang tua tanpa anak terhubung mendapat petunjuk", async ({ page }) =
     `INSERT INTO users (username, password_hash, role) SELECT 'ortu.kosong', password_hash, 'PARENT' FROM users WHERE username = 'admin'
      ON CONFLICT (username) DO NOTHING`,
   );
-  await db("INSERT INTO parents (user_id, name) SELECT id, 'Ortu Kosong' FROM users WHERE username = 'ortu.kosong' ON CONFLICT (user_id) DO NOTHING");
+  await db(
+    "INSERT INTO parents (user_id, name) SELECT id, 'Ortu Kosong' FROM users WHERE username = 'ortu.kosong' ON CONFLICT (user_id) DO NOTHING",
+  );
   await login(page, "ortu.kosong", undefined, "/orang-tua");
   await expect(page.getByText("belum terhubung dengan data siswa")).toBeVisible();
 });
