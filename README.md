@@ -67,20 +67,22 @@ Iterasi 4 langkah 1, data master (lihat [`docs/arsip/iterasi-4-langkah-1.md`](do
 
 | Lapisan | Teknologi |
 |---|---|
-| Framework | Next.js (App Router) + TypeScript |
-| UI | Tailwind CSS + shadcn/ui |
+| Framework | SvelteKit 3 + Svelte 5 + TypeScript, dijalankan dengan Node.js (`adapter-node`) |
+| UI | Tailwind CSS + shadcn-svelte |
 | Database | PostgreSQL |
-| ORM | Prisma 7 (driver adapter `@prisma/adapter-pg`) |
+| ORM | Drizzle ORM `1.0.0-rc.6` (driver `pg`) |
 | Validasi | Zod |
 | Autentikasi | Sesi JWT dengan `jose`, hash password dengan `argon2` |
 | QR Code | `qrcode` (generate), `html5-qrcode` (scan) |
 | Logging | `pino` |
 
+Sampai 6 Desember 2026 aplikasi ini dibangun dengan Next.js dan Prisma. Alasan dan catatan pemindahannya ada di [`docs/6-migrasi-sveltekit.md`](docs/6-migrasi-sveltekit.md), dan keputusannya D-16 di [`docs/3-keputusan.md`](docs/3-keputusan.md).
+
 ## Prasyarat
 
 Pastikan sudah terpasang:
 
-- [Node.js](https://nodejs.org/) versi LTS terbaru
+- [Node.js](https://nodejs.org/) versi **22.17 ke atas** (cek dengan `node --version`)
 - [Docker](https://www.docker.com/) dengan Docker Compose (untuk database lokal)
 - [Git](https://git-scm.com/)
 
@@ -123,22 +125,22 @@ docker compose ps        # tunggu sampai status healthy
 ### 4. Pasang dependensi
 
 ```bash
-npm install              # otomatis menjalankan `prisma generate`
+npm install
 ```
+
+Peringatan npm tentang skrip pemasangan `argon2` dan `esbuild` boleh diabaikan. Keduanya sudah membawa file jadi.
 
 ### 5. Siapkan database
 
 ```bash
-npx prisma migrate dev   # menjalankan migrasi yang sudah ada di prisma/migrations
-npx prisma db seed       # mengisi data contoh untuk development
+npm run db:migrate   # membuat struktur database dari migrasi di folder drizzle/
+npm run db:seed      # mengisi data contoh untuk development
 ```
 
-**Sudah punya database dari sebelum iterasi 4?** Migrasi `iterasi_4_data_master` mengganti kolom teks kelas dan mapel dengan tabel baru tanpa memindahkan data lama, jadi hanya bisa dijalankan di database kosong. Kosongkan database development lalu isi ulang seed (semua data dev hilang):
+**Database dibuat dengan Prisma, sebelum 6 Desember 2026?** `npm run db:migrate` akan gagal dengan pesan `type "AttendanceMethod" already exists`. Pilih salah satu:
 
-```bash
-npx prisma migrate reset   # menghapus semua data, lalu menjalankan semua migrasi
-npx prisma db seed
-```
+- `npm run db:reset`: menghapus semua isi database, lalu membuatnya ulang dari migrasi dan seed. Paling sederhana untuk database di laptop.
+- `npm run db:baseline`: isi database tetap. Migrasi yang setara dengan migrasi Prisma lama hanya ditandai sudah dijalankan. Untuk database yang isinya tidak boleh hilang, misalnya di hosting. Backup dulu dengan `npm run db:backup`.
 
 Seed membuat tahun ajaran yang memuat tanggal hari ini (1 Juli sampai 30 Juni), lengkap dengan jurusan, kelas, mapel, dan jadwal contoh di semester berjalan.
 
@@ -152,17 +154,41 @@ Akun hasil seed (password semua akun: `password123`, **hanya untuk development**
 | Orang Tua | `ortu1`, `ortu2` |
 | Siswa | `2024001` sampai `2024006` (NIS) |
 
-Prisma Client di-generate ke `src/generated/prisma` (tidak di-commit). Jalankan `npx prisma generate` setiap kali `schema.prisma` berubah.
+Seed aman dijalankan ulang: data yang sudah ada tidak diubah.
 
 ### 6. Jalankan aplikasi
 
+**Mode development** (satu programmer, berubah otomatis saat kode disimpan):
+
 ```bash
-npm run dev
+systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000).
+Buka [http://localhost:5173](http://localhost:5173).
 
-> **Penting:** kamera (scan QR) dan GPS hanya bisa diakses browser lewat **HTTPS** atau `localhost`. Untuk mencoba dari HP saat development, gunakan tunnel HTTPS (misalnya Cloudflare Tunnel atau ngrok), bukan alamat IP lokal biasa.
+- `systemd-run` membatasi RAM dev server, supaya jika RAM habis hanya dev server yang mati, bukan seluruh PC. Di Windows dan macOS cukup `npm run dev`.
+- Jangan jalankan dua dev server sekaligus.
+- Jika dev server dibuka lewat tunnel HTTPS, isi `APP_URL` di `.env` dengan alamat tunnel. Tanpa itu, QR Code sesi berisi alamat `http://`, bukan `https://`.
+
+**Mode production** (uji bersama, uji di HP, dan demo):
+
+```bash
+npm run build
+PORT=3000 ORIGIN=http://localhost:3000 npm start
+```
+
+Di PowerShell (Windows):
+
+```powershell
+npm run build
+$env:PORT="3000"; $env:ORIGIN="http://localhost:3000"; npm start
+```
+
+- **`ORIGIN` wajib diisi** dengan alamat yang dibuka di browser. Tanpa itu, semua form ditolak dengan pesan _"Cross-site POST form submissions are forbidden"_.
+- **Lewat tunnel HTTPS** (uji di HP), jalankan tunnel dulu, lalu isi `ORIGIN` dengan alamat tunnel, misalnya `ORIGIN=https://contoh.trycloudflare.com`.
+- Di mode production, cookie login hanya dikirim lewat HTTPS atau `localhost`. Jadi dari HP harus lewat tunnel, bukan alamat IP lokal.
+
+> **Penting:** kamera (scan QR) dan GPS hanya bisa diakses browser lewat **HTTPS** atau `localhost`. Untuk mencoba dari HP, gunakan tunnel HTTPS (misalnya Cloudflare Tunnel atau ngrok), bukan alamat IP lokal biasa.
 
 ## Variabel Environment
 
@@ -177,6 +203,9 @@ Buka [http://localhost:3000](http://localhost:3000).
 | `OPEN_SESSION_EARLY_MINUTES` | Opsional. Guru boleh membuka sesi N menit sebelum jam mulai | `15` |
 | `CHECKOUT_AFTER_PERCENT` | Opsional. Absen selesai dibuka setelah sekian persen durasi pelajaran | `66.67` |
 | `CHECKOUT_GRACE_MINUTES` | Opsional. Absen selesai masih diterima N menit setelah jam pelajaran berakhir | `10` |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Opsional. Username dikunci sementara setelah sekian kali password salah dalam sekian menit | `5`, `15` |
+| `BODY_SIZE_LIMIT` | Batas ukuran kiriman form di mode production. Harus di atas 512 KB, batas file impor siswa | `1M` |
+| `PORT`, `ORIGIN` | Diisi saat `npm start`, bukan di `.env`. Port server dan alamat yang dibuka di browser | `3000`, `http://localhost:3000` |
 
 Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi anggota tim.
 
@@ -185,16 +214,21 @@ Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi
 | Perintah | Fungsi |
 |---|---|
 | `npm run dev` | Menjalankan server development |
-| `npm run build` | Build untuk production |
-| `npm run start` | Menjalankan hasil build |
-| `npm run lint` | Mengecek kode dengan ESLint |
+| `npm run build` | Build untuk production ke folder `build/` |
+| `npm start` | Menjalankan hasil build. Butuh `ORIGIN` (lihat langkah 6) |
+| `npm run check` | Pemeriksaan tipe TypeScript dan Svelte (svelte-check) |
+| `npm run lint` | Pemeriksaan format (Prettier) dan kode (ESLint) |
+| `npm run format` | Merapikan format kode |
 | `npm test` | Menjalankan unit test (Haversine, status Terlambat, jendela absen selesai, zona waktu, rekap/alpa, kalender, riwayat kelas, kenaikan kelas, salin jadwal) |
-| `npm run db:backup` | Membuat backup database ke folder `backups/` (lihat bagian Backup) |
 | `npm run test:e2e` | Menjalankan pengujian end-to-end (lihat bagian Pengujian) |
-| `npx prisma migrate dev` | Membuat dan menjalankan migrasi database |
-| `npx prisma migrate reset` | Mengosongkan database development lalu menjalankan ulang semua migrasi (data hilang) |
-| `npx prisma db seed` | Mengisi data contoh untuk development |
-| `npx prisma studio` | Membuka antarmuka untuk melihat isi database |
+| `npm run db:migrate` | Menjalankan migrasi di `drizzle/` yang belum dijalankan |
+| `npm run db:seed` | Mengisi data contoh untuk development |
+| `npm run db:reset` | Membuat ulang database dari nol, lalu migrasi dan seed. **Semua data hilang.** Menolak jalan di production |
+| `npm run db:baseline` | Menandai migrasi sudah dijalankan di database lama buatan Prisma, tanpa mengubah isinya |
+| `npm run db:generate` | Membuat migrasi baru dari perubahan di `src/lib/server/schema.ts` (lihat Mengubah Struktur Database) |
+| `npm run db:check-schema` | Memastikan skema Drizzle sama dengan database. Hanya membaca |
+| `npm run db:backup` | Membuat backup database ke folder `backups/` (lihat bagian Backup) |
+| `npx drizzle-kit studio` | Membuka antarmuka untuk melihat isi database |
 | `docker compose up -d` | Menjalankan PostgreSQL |
 | `docker compose down` | Menghentikan PostgreSQL (data tetap aman) |
 | `docker compose down -v` | Menghentikan dan menghapus data database |
@@ -230,7 +264,7 @@ npx playwright test e2e/04-students.spec.ts   # hanya satu file
 
 Yang terjadi saat tes dijalankan:
 - Database terpisah `absensi_e2e` dibuat ulang dari nol (migrasi + seed). **Database development `absensi` tidak tersentuh.**
-- Aplikasi di-build lalu dijalankan di port `3200`, jadi `npm run dev` di port 3000 boleh tetap menyala.
+- Aplikasi di-build lalu dijalankan di port `3200`, jadi `npm run dev` (port 5173) atau `npm start` di port 3000 boleh tetap menyala.
 - Tes berjalan di layar desktop, dan `e2e/mobile.spec.ts` di layar HP (Pixel 7).
 - Tes membuat kelas uji sendiri (misalnya `XII E2E`) di tahun ajaran seed, lengkap dengan siswa dan riwayat kelasnya. Tes absensi memakai jadwal yang sedang berlangsung dan memalsukan posisi GPS browser. Tes iterasi 4 (`e2e/19-iterasi-4-data-master.spec.ts`) juga membuat tahun ajaran berikutnya untuk menguji kenaikan kelas. Karena bergantung pada jam, tes absensi dilewati otomatis antara pukul 22:50 dan 00:20 WIB.
 - Jika ada yang gagal, screenshot dan rekaman langkah tersimpan di `test-results/`. Buka dengan `npm run test:e2e:report`.
@@ -272,24 +306,49 @@ Simpan salinan backup di tempat lain (misalnya Google Drive atau server lain), b
 
 ## Struktur Folder
 
-```
+```text
 absensi-smk/
-├── prisma/
-│   ├── schema.prisma        # Model data (dari class diagram SRS)
-│   ├── seed.ts              # Data contoh untuk development
-│   └── migrations/
-├── prisma.config.ts         # Konfigurasi Prisma CLI
 ├── src/
-│   ├── app/                 # Halaman dan route handler (App Router)
-│   ├── components/          # Komponen UI (shadcn/ui)
-│   └── lib/                 # Helper: prisma client, geofencing, auth, dll
-├── docs/                    # Rencana, pekerjaan, keputusan, riset, database, panduan uji (mulai dari docs/README.md)
+│   ├── hooks.server.ts      # Membaca sesi login di setiap request, mengalihkan ke /login
+│   ├── routes/              # Halaman: alamat sama dengan nama folder, misalnya routes/admin/kelas = /admin/kelas
+│   └── lib/
+│       ├── server/          # Hanya jalan di server: skema database (schema.ts), login, audit log, query
+│       ├── components/      # Komponen tampilan (ui/ dari shadcn-svelte)
+│       └── ...              # Aturan absensi, validasi, waktu, dan lainnya (bisa dipakai server dan browser)
+├── drizzle/                 # Migrasi database, satu folder per perubahan
+├── static/                  # Ikon, favicon, manifest PWA
+├── scripts/                 # Seed, reset, baseline, backup database, pemeriksa skema, skrip ukur
 ├── e2e/                     # Pengujian end-to-end (Playwright)
-├── scripts/                 # Backup database
+├── docs/                    # Rencana, pekerjaan, keputusan, riset, database, panduan uji (mulai dari docs/README.md)
+├── drizzle.config.ts        # Konfigurasi drizzle-kit
+├── vite.config.ts           # Konfigurasi SvelteKit dan Vite
 ├── docker-compose.yml       # PostgreSQL lokal
 ├── .env.example
 └── README.md
 ```
+
+## Mengubah Struktur Database
+
+1. Ubah `src/lib/server/schema.ts`.
+2. Buat migrasinya: `npm run db:generate -- --name <nama-perubahan>`. Hasilnya folder baru di `drizzle/`.
+3. Baca `migration.sql` di folder itu. Pastikan isinya sesuai maksud, terutama jika ada kolom atau tabel yang dihapus.
+4. Jalankan di database sendiri: `npm run db:migrate`.
+5. Commit folder migrasi itu bersama perubahan `schema.ts`, lalu umumkan ke tim. Anggota tim menjalankan `npm run db:migrate` setelah pull.
+6. Perbarui [`docs/5-database.md`](docs/5-database.md).
+
+Aturan yang tidak bisa ditulis di skema (misalnya EXCLUDE) ditulis manual di migrasi kosong dari `npm run db:generate -- --custom --name <nama>`.
+
+Migrasi yang belum dijalankan di database mana pun boleh dihapus foldernya, lalu dibuat ulang dengan `db:generate`. **Migrasi yang sudah dijalankan jangan diubah atau diganti namanya.** Drizzle mengenali migrasi dari nama foldernya, jadi folder yang namanya berubah dijalankan lagi, dan isi yang diubah tidak ikut ke database yang sudah menjalankannya.
+
+## Catatan untuk Programmer
+
+- Banyak contoh di internet masih untuk SvelteKit 2 atau Svelte 4. Daftar perbedaan yang sudah ditemui ada di [`docs/6-migrasi-sveltekit.md`](docs/6-migrasi-sveltekit.md) bagian 11.
+- Import dari `src/lib` ditulis `#lib/...` **lengkap dengan `.js`**, misalnya `import { db } from "#lib/server/db.js"`, walaupun filenya `.ts`.
+- Setiap `load` dan action memanggil `requireRole(locals, ...)` sendiri. Pemeriksaan di layout tidak melindungi action.
+- Ikon diimpor satu per satu, misalnya `import Eye from "@lucide/svelte/icons/eye"`, supaya dev server lebih ringan.
+- Judul tab browser diisi lewat `load` di `+page.ts` (`{ title: "Masuk" }`), bukan `<svelte:head>` di setiap halaman.
+- Tautan dan tombol form yang meniru tampilan aplikasi lama memakai `legacyButtonVariants`, termasuk bug lamanya (lihat `docs/6-migrasi-sveltekit.md` bagian 9). Untuk tombol baru, pakai `<Button>`.
+- Pasang ekstensi VS Code **Svelte for VS Code** (`svelte.svelte-vscode`). Tanpa ekstensi ini, file `.svelte` tidak diwarnai dan error tipe tidak muncul di editor.
 
 ## Aturan Bisnis Penting
 
@@ -319,7 +378,7 @@ Metode pengembangan: **Agile Scrum** (3 sprint, tiap sprint 2 pertemuan), dilanj
 | Masukan dosen, perbaikan hasil uji, iterasi 4 | setelah pengujian | Absen manual, wali kelas, Guru BK, dispensasi, kalender, data master, rekap rapor |
 | Presentasi | 14 | Demo dan presentasi |
 
-Rencana lengkap ada di [`docs/1-rencana.md`](docs/1-rencana.md), pekerjaan yang belum selesai di [`docs/2-pekerjaan.md`](docs/2-pekerjaan.md), dan keputusan tim di [`docs/3-keputusan.md`](docs/3-keputusan.md).
+Rencana lengkap ada di [`docs/1-rencana.md`](docs/1-rencana.md), pekerjaan yang belum selesai di [`docs/2-pekerjaan.md`](docs/2-pekerjaan.md), dan keputusan tim di [`docs/3-keputusan.md`](docs/3-keputusan.md). Pemindahan dari Next.js + Prisma ke SvelteKit + Drizzle (Desember 2026) dicatat di [`docs/6-migrasi-sveltekit.md`](docs/6-migrasi-sveltekit.md).
 
 ## Alur Kerja Git (Tim)
 
@@ -332,13 +391,19 @@ Rencana lengkap ada di [`docs/1-rencana.md`](docs/1-rencana.md), pekerjaan yang 
 
 **Port 5432 sudah dipakai.** Ubah mapping di `docker-compose.yml` menjadi `"5433:5432"` dan sesuaikan port pada `DATABASE_URL`.
 
-**Prisma tidak membaca `DATABASE_URL`.** Pastikan `prisma.config.ts` memiliki `import "dotenv/config";` di baris paling atas dan file `.env` berada di root project.
+**`DATABASE_URL belum diisi`.** Pastikan file `.env` ada di folder utama (salinan `.env.example`).
 
 **Kamera atau lokasi tidak muncul di HP.** Akses harus lewat HTTPS atau `localhost`, dan izin kamera/lokasi di browser harus diizinkan.
 
-**Migrasi `iterasi_4_data_master` gagal dengan pesan "butuh database kosong"**, atau muncul error kolom `class_name` tidak ada setelah menarik perubahan iterasi 4. Jalankan `npx prisma migrate reset` lalu `npx prisma db seed` (lihat langkah 5). Data development lama ikut terhapus.
+**`npm run db:migrate` gagal dengan `type "AttendanceMethod" already exists`.** Database dibuat dengan Prisma sebelum 6 Desember 2026. Jalankan `npm run db:reset` (data hilang) atau `npm run db:baseline` (data tetap), lihat langkah 5.
 
-**Error setelah mengubah `schema.prisma`.** Buat migrasi dengan `npx prisma migrate dev --name <nama-perubahan>`, lalu jalankan `npx prisma generate`.
+**Semua form ditolak dengan "Cross-site POST form submissions are forbidden".** `npm start` dijalankan tanpa `ORIGIN`, atau `ORIGIN` berbeda dengan alamat yang dibuka di browser. Lihat langkah 6.
+
+**Impor file siswa di atas 512 KB menampilkan halaman error, bukan pesan "Ukuran file maksimal 512 KB".** Tambahkan `BODY_SIZE_LIMIT=1M` di `.env` (contohnya di `.env.example`).
+
+**`npm run dev` menolak jalan karena versi Node.js.** SvelteKit 3 butuh Node.js 22.17 ke atas.
+
+**`npm run db:check-schema` menyebut skema berbeda.** Ada perubahan di `schema.ts` yang belum dibuat migrasinya (`npm run db:generate`), atau migrasinya belum dijalankan (`npm run db:migrate`).
 
 ## Tim Pengembang (Kelompok 7)
 
