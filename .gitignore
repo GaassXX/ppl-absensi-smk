@@ -40,6 +40,10 @@ Thumbs.db
 # Backup database
 /backups/
 
+# Lampiran surat izin (I4-16), berisi data pribadi siswa. Tes E2E memakai folder sendiri.
+/uploads/
+/.e2e-uploads/
+
 # AI agent / editor skills (lokal)
 /.agents/
 /.claude/

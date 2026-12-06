@@ -71,6 +71,8 @@ export async function getLeaveQueue(classIds: number[] | null, status: LeaveStat
           },
         },
         reviewer: { columns: { username: true }, with: USER_NAME_WITH },
+        // I4-16: lampiran surat, dilihat wali kelas sebelum mengonfirmasi.
+        attachment: { columns: { id: true, mimeType: true, deletedAt: true } },
       },
     }),
     countPendingLeaves(classIds),

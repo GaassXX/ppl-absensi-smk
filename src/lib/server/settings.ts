@@ -1,17 +1,24 @@
 // Pengaturan yang diubah Admin TU dari aplikasi, disimpan di tabel app_settings (MG-10), dari src/lib/settings.ts.
+import { z } from "zod";
 import {
+  attachmentSettingsSchema,
   attentionSchema,
+  DEFAULT_ATTACHMENT_SETTINGS,
   DEFAULT_ATTENTION,
   DEFAULT_LESSON,
   lessonSchema,
+  type AttachmentSettings,
   type AttentionSettings,
   type LessonSettings,
 } from "#lib/validation/settings.js";
+import type { JsonValue } from "./schema.js";
 import { db } from "./db.js";
 import { appSettings } from "./schema.js";
 
 const ATTENTION_KEY = "attention";
 const LESSON_KEY = "lesson";
+const ATTACHMENT_KEY = "attachment";
+const ATTACHMENT_CLEANUP_KEY = "attachment_cleanup";
 
 async function readSetting(key: string) {
   const row = await db.query.appSettings.findFirst({ where: { key }, columns: { value: true } });
@@ -19,7 +26,7 @@ async function readSetting(key: string) {
 }
 
 /** Pengganti `upsert` Prisma: `insert ... on conflict do update`. */
-async function saveSetting(key: string, value: AttentionSettings | LessonSettings) {
+async function saveSetting(key: string, value: { [key: string]: JsonValue }) {
   await db
     .insert(appSettings)
     .values({ key, value, updatedAt: new Date() })
@@ -41,3 +48,23 @@ export async function getLessonSettings(): Promise<LessonSettings> {
 }
 
 export const saveLessonSettings = (value: LessonSettings) => saveSetting(LESSON_KEY, value);
+
+/** I4-16: batas hari sakit yang wajib surat dokter, dan masa simpan lampiran. */
+export async function getAttachmentSettings(): Promise<AttachmentSettings> {
+  const parsed = attachmentSettingsSchema.safeParse(await readSetting(ATTACHMENT_KEY));
+  return parsed.success ? parsed.data : DEFAULT_ATTACHMENT_SETTINGS;
+}
+
+export const saveAttachmentSettings = (value: AttachmentSettings) => saveSetting(ATTACHMENT_KEY, value);
+
+const cleanupStatusSchema = z.object({ at: z.string(), expired: z.number(), orphans: z.number() });
+
+/** Hasil pembersihan lampiran terakhir, untuk ditampilkan di Pengaturan. `null` jika belum pernah berjalan. */
+export type AttachmentCleanupStatus = z.infer<typeof cleanupStatusSchema>;
+
+export async function getAttachmentCleanupStatus(): Promise<AttachmentCleanupStatus | null> {
+  const parsed = cleanupStatusSchema.safeParse(await readSetting(ATTACHMENT_CLEANUP_KEY));
+  return parsed.success ? parsed.data : null;
+}
+
+export const saveAttachmentCleanupStatus = (value: AttachmentCleanupStatus) => saveSetting(ATTACHMENT_CLEANUP_KEY, value);

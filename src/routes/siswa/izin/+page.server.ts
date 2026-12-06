@@ -1,18 +1,30 @@
 // FR-11: pengajuan izin/sakit oleh siswa (MG-14), dari src/app/siswa/izin/page.tsx dan actions.ts.
 // Pengajuan dikonfirmasi wali kelas dari kelas siswa hari ini; jika kelas belum punya wali kelas, Admin TU (MD-05).
+// I4-16: lampiran surat (opsional, wajib untuk sakit panjang) bisa dikirim bersama pengajuan, atau disusulkan dan
+// diganti selama pengajuan belum dikonfirmasi.
 import { fail } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { dbDate } from "#lib/academic.js";
 import { fieldError, invalidForm, type FormState } from "#lib/forms.js";
 import { parseId } from "#lib/params.js";
+import {
+  attachmentFileOf,
+  attachmentValues,
+  readUpload,
+  removeFile,
+  saveAttachment,
+  sickDaysWithPrevious,
+  writeUpload,
+} from "#lib/server/attachments.js";
 import { logAudit } from "#lib/server/audit.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { getHomeroomTeacher } from "#lib/server/homeroom.js";
 import { found } from "#lib/server/params.js";
 import { getStudentClassOn } from "#lib/server/queries/academic.js";
-import { leaveRequests } from "#lib/server/schema.js";
+import { leaveAttachments, leaveRequests } from "#lib/server/schema.js";
 import { schoolNow } from "#lib/server/school-time.js";
+import { getAttachmentSettings } from "#lib/server/settings.js";
 import { LEAVE_MAX_BACKDATE_DAYS, LEAVE_MAX_DAYS, leaveSchema } from "#lib/validation/leave.js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -33,18 +45,21 @@ async function homeroomOf(studentId: number, date?: string) {
 export const load: PageServerLoad = async ({ locals }) => {
   const { studentId } = await requireStudent(locals);
   const today = schoolNow().date;
-  const [leaves, homeroom] = await Promise.all([
+  const [leaves, homeroom, settings] = await Promise.all([
     db.query.leaveRequests.findMany({
       where: { studentId },
       orderBy: { createdAt: "desc" },
       limit: 30,
       columns: { id: true, type: true, status: true, dateFrom: true, dateTo: true, reason: true },
+      with: { attachment: { columns: { id: true, mimeType: true, deletedAt: true } } },
     }),
     homeroomOf(studentId, today),
+    getAttachmentSettings(),
   ]);
   return {
     today,
     leaves,
+    sickNoteMinDays: settings.sickNoteMinDays,
     homeroom: homeroom ? { name: homeroom.name, isActive: homeroom.user.isActive } : null,
   };
 };
@@ -62,6 +77,8 @@ export const actions: Actions = {
     });
     if (!parsed.success) return fail(400, invalidForm(parsed.error, formData));
     const data = parsed.data;
+    const file = await readUpload(formData);
+    if (!file.ok) return fail(400, fieldError("attachment", file.error, formData));
 
     const from = dbDate(data.dateFrom);
     const to = dbDate(data.dateTo);
@@ -97,16 +114,41 @@ export const actions: Actions = {
       );
     }
 
-    const [leave] = await db
-      .insert(leaveRequests)
-      .values({ studentId, type: data.type, dateFrom: from, dateTo: to, reason: data.reason, createdBy: user.id })
-      .returning({ id: leaveRequests.id });
+    // I4-16: sakit panjang (termasuk perpanjangan yang bersambung) wajib surat dokter. Dicek di server.
+    if (data.type === "SAKIT" && !file.upload) {
+      const { sickNoteMinDays } = await getAttachmentSettings();
+      if ((await sickDaysWithPrevious(studentId, data.dateFrom, data.dateTo)) >= sickNoteMinDays) {
+        return fail(
+          400,
+          fieldError("attachment", `Sakit ${sickNoteMinDays} hari sekolah atau lebih wajib melampirkan surat dokter.`, formData),
+        );
+      }
+    }
+
+    // File ditulis dulu, lalu pengajuan dan lampirannya disimpan sekaligus. Jika penyimpanan gagal, filenya dihapus.
+    const fileName = file.upload ? await writeUpload(file.upload) : null;
+    let leaveId: number;
+    try {
+      leaveId = await db.transaction(async (tx) => {
+        const [leave] = await tx
+          .insert(leaveRequests)
+          .values({ studentId, type: data.type, dateFrom: from, dateTo: to, reason: data.reason, createdBy: user.id })
+          .returning({ id: leaveRequests.id });
+        if (file.upload && fileName) {
+          await tx.insert(leaveAttachments).values(attachmentValues(leave.id, fileName, file.upload, user.id));
+        }
+        return leave.id;
+      });
+    } catch (err) {
+      if (fileName) await removeFile(fileName);
+      throw err;
+    }
     await logAudit({
       userId: user.id,
       action: "LEAVE_CREATE",
       entity: "leave_requests",
-      entityId: leave.id,
-      detail: { type: data.type, dateFrom: data.dateFrom, dateTo: data.dateTo },
+      entityId: leaveId,
+      detail: { type: data.type, dateFrom: data.dateFrom, dateTo: data.dateTo, attachment: !!file.upload },
     });
 
     // MD-05: wali kelas yang mengonfirmasi; jika kelas belum punya wali kelas, Admin TU.
@@ -126,8 +168,38 @@ export const actions: Actions = {
       return fail(400, { message: "Pengajuan yang sudah diproses tidak bisa dibatalkan." } satisfies FormState);
     }
 
+    // Lampirannya ikut dihapus: baris lewat ON DELETE CASCADE, filenya di sini.
+    const fileName = await attachmentFileOf(leave.id);
     await db.delete(leaveRequests).where(eq(leaveRequests.id, leave.id));
+    if (fileName) await removeFile(fileName);
     await logAudit({ userId: user.id, action: "LEAVE_CANCEL", entity: "leave_requests", entityId: leave.id });
     return { success: true, message: "Pengajuan dibatalkan." } satisfies FormState;
+  },
+
+  /** I4-16: menyusulkan atau mengganti lampiran selama pengajuan belum dikonfirmasi. */
+  attach: async ({ locals, request }) => {
+    const { user, studentId } = await requireStudent(locals);
+    const formData = await request.formData();
+    const leaveId = parseId(String(formData.get("leaveId") ?? ""));
+    const leave = leaveId
+      ? await db.query.leaveRequests.findFirst({ where: { id: leaveId }, columns: { id: true, studentId: true, status: true } })
+      : undefined;
+    if (!leave || leave.studentId !== studentId) return fail(400, { message: "Pengajuan tidak ditemukan." } satisfies FormState);
+    if (leave.status !== "PENDING") {
+      return fail(400, { message: "Lampiran hanya bisa diubah selama pengajuan belum dikonfirmasi." } satisfies FormState);
+    }
+    const file = await readUpload(formData);
+    if (!file.ok) return fail(400, fieldError("attachment", file.error, formData));
+    if (!file.upload) return fail(400, fieldError("attachment", "Pilih foto atau file PDF surat.", formData));
+
+    const { replaced } = await saveAttachment(leave.id, file.upload, user.id);
+    await logAudit({
+      userId: user.id,
+      action: replaced ? "LEAVE_ATTACHMENT_REPLACE" : "LEAVE_ATTACHMENT_ADD",
+      entity: "leave_requests",
+      entityId: leave.id,
+      detail: { mimeType: file.upload.type.mime, sizeBytes: file.upload.bytes.length },
+    });
+    return { success: true, message: replaced ? "Lampiran diganti." : "Lampiran ditambahkan." } satisfies FormState;
   },
 };

@@ -39,6 +39,7 @@ export function studentHistoryView(report: StudentReport) {
       dateFrom: l.dateFrom,
       dateTo: l.dateTo,
       reason: l.reason,
+      attachment: l.attachment,
     })),
   };
 }

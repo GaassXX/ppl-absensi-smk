@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ActionForm, FormSection, TextField } from "#lib/components/form/index.js";
+  import { formatBytes } from "#lib/attendance/attachment-rules.js";
+  import { ActionForm, ConfirmActionButton, FormSection, TextField } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import type { PageProps } from "./$types";
 
@@ -8,7 +9,7 @@
 
 <PageHeader
   title="Pengaturan"
-  description="Pengaturan laporan untuk Guru BK dan wali kelas, serta jam pelajaran untuk form jadwal."
+  description="Pengaturan laporan untuk Guru BK dan wali kelas, jam pelajaran untuk form jadwal, dan lampiran surat izin."
 />
 <ActionForm action="?/attention" submitLabel="Simpan pengaturan">
   <FormSection title="Siswa perlu perhatian">
@@ -73,3 +74,55 @@
     />
   </FormSection>
 </ActionForm>
+
+<ActionForm action="?/attachment" submitLabel="Simpan aturan lampiran" class="mt-8 flex max-w-xl flex-col gap-5">
+  <FormSection title="Lampiran surat izin dan surat dokter">
+    <p class="text-sm text-muted-foreground">
+      Siswa bisa melampirkan foto atau PDF surat saat mengajukan izin atau sakit. Lampiran hanya bisa dibuka siswa itu, orang
+      tuanya, wali kelasnya, Guru BK, dan Admin TU. Perubahan hanya berlaku untuk pengajuan berikutnya.
+    </p>
+    <TextField
+      name="sickNoteMinDays"
+      label="Surat dokter wajib jika sakit (hari sekolah)"
+      type="number"
+      inputmode="numeric"
+      min={1}
+      max={30}
+      defaultValue={data.attachment.sickNoteMinDays}
+      hint="Contoh: 5 berarti sakit Senin sampai Jumat wajib surat dokter. Sabtu, Minggu, dan hari libur tidak dihitung. Sakit yang diperpanjang tanpa jeda ikut dihitung."
+      required
+    />
+    <TextField
+      name="keepSemesters"
+      label="Masa simpan lampiran (semester)"
+      type="number"
+      inputmode="numeric"
+      min={1}
+      max={6}
+      defaultValue={data.attachment.keepSemesters}
+      hint="Contoh: 1 berarti lampiran izin di semester Ganjil 2026/2027 dihapus setelah semester Genap 2026/2027 berakhir. Data izinnya tetap ada."
+      required
+    />
+  </FormSection>
+</ActionForm>
+
+<section class="mt-6 flex max-w-xl flex-col gap-3" aria-labelledby="attachment-storage" data-testid="attachment-storage">
+  <h2 id="attachment-storage" class="font-semibold">Penyimpanan lampiran</h2>
+  <p class="text-sm">
+    <strong>{data.attachmentStats.count}</strong> lampiran tersimpan, total
+    <strong>{formatBytes(data.attachmentStats.bytes)}</strong>.
+  </p>
+  <p class="text-sm text-muted-foreground">
+    Lampiran yang masa simpannya habis dihapus otomatis sekali sehari.
+    {#if data.lastCleanup}
+      Terakhir dibersihkan {data.lastCleanup.text}: {data.lastCleanup.expired} lampiran dihapus.
+    {:else}
+      Pembersihan belum pernah berjalan.
+    {/if}
+  </p>
+  <ConfirmActionButton
+    action="?/cleanupAttachments"
+    label="Bersihkan sekarang"
+    confirmLabel="Hapus lampiran yang masa simpannya sudah habis?"
+  />
+</section>
