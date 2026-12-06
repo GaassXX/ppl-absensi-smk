@@ -1,5 +1,5 @@
 // Aturan kehadiran yang murni (tanpa database), agar mudah diuji.
-import type { AttendanceStatus } from "@/generated/prisma/enums";
+import type { AttendanceStatus } from "#lib/enums.js";
 
 /**
  * Batas absen masuk tepat waktu: `lateAfterMinutes` setelah sesi dibuka. Absen masuk sampai
@@ -14,9 +14,7 @@ export function attendanceStatus(openedAt: Date, checkInAt: Date, lateAfterMinut
   return checkInAt > onTimeDeadline(openedAt, lateAfterMinutes) ? "TERLAMBAT" : "HADIR";
 }
 
-export type SessionWindow =
-  | { ok: true }
-  | { ok: false; reason: "WRONG_DAY" | "TOO_EARLY" | "ENDED"; opensAtMinutes?: number };
+export type SessionWindow = { ok: true } | { ok: false; reason: "WRONG_DAY" | "TOO_EARLY" | "ENDED"; opensAtMinutes?: number };
 
 /**
  * FR-03: guru hanya boleh membuka sesi pada hari jadwal, mulai `earlyMinutes`
@@ -98,7 +96,10 @@ export function canRecordManual(sessionDate: string, today: string) {
 }
 
 /** MD-07: jadwal biasa tidak boleh dibuka pada hari libur yang berlaku untuk kelasnya. */
-export function holidayFor<T extends { type: string; classes: { class: { id: number } }[] }>(events: T[], classId: number): T | undefined {
+export function holidayFor<T extends { type: string; classes: { class: { id: number } }[] }>(
+  events: T[],
+  classId: number,
+): T | undefined {
   return events.find((e) => e.type === "LIBUR" && (e.classes.length === 0 || e.classes.some((c) => c.class.id === classId)));
 }
 
@@ -116,10 +117,5 @@ export function planSessionOpen(existing: { id: number; status: string; expiresA
   return { kind: "reuse" as const, sessionId: existing.id, reopen: !isSessionOpen(existing, now) };
 }
 
-/**
- * Error unique dari database (Prisma P2002). Saat tombol buka sesi ditekan dua kali, permintaan kedua
- * kalah oleh unique (schedule_id, session_date) dan cukup memakai sesi yang dibuat permintaan pertama.
- */
-export function isUniqueViolation(error: unknown) {
-  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002";
-}
+// `isUniqueViolation` versi Prisma (kode P2002) yang dulu ada di sini diganti `isUniqueViolation` di
+// #lib/server/db-errors.ts (kode PostgreSQL 23505) saat modul absensi dipindah (MG-13).

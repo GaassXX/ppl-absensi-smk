@@ -48,7 +48,8 @@ describe("statusFor (MD-02: alpa dihitung saat query)", () => {
 });
 
 describe("rosterStatus (daftar hadir, beranda siswa, dashboard)", () => {
-  test("catatan hadir lebih kuat daripada izin", () => assert.equal(rosterStatus({ status: "HADIR" }, approved("SAKIT")), "HADIR"));
+  test("catatan hadir lebih kuat daripada izin", () =>
+    assert.equal(rosterStatus({ status: "HADIR" }, approved("SAKIT")), "HADIR"));
   test("izin disetujui", () => assert.equal(rosterStatus(undefined, approved("SAKIT")), "SAKIT"));
   test("izin menunggu", () => assert.equal(rosterStatus(undefined, pending("IZIN")), "MENUNGGU_IZIN"));
   test("tanpa izin", () => assert.equal(rosterStatus(undefined, undefined), "BELUM"));
@@ -186,8 +187,15 @@ describe("hari efektif dan hari izin/sakit (PU-11, D-04 pilihan c)", () => {
     assert.deepEqual(leaveDays(leaves, 2, base), { hariIzin: 1, hariSakit: 0 });
   });
   test("leaveDays: hari ketika siswa tetap hadir di salah satu pelajaran tidak dihitung", () => {
-    const leaves: LeaveRecord[] = [{ studentId: 1, type: "IZIN", status: "APPROVED", dateFrom: d("2026-10-05"), dateTo: d("2026-10-07") }];
-    const result = leaveDays(leaves, 1, { from: "2026-10-01", to: "2026-10-31", schoolDays, attendedDates: new Set(["2026-10-05"]) });
+    const leaves: LeaveRecord[] = [
+      { studentId: 1, type: "IZIN", status: "APPROVED", dateFrom: d("2026-10-05"), dateTo: d("2026-10-07") },
+    ];
+    const result = leaveDays(leaves, 1, {
+      from: "2026-10-01",
+      to: "2026-10-31",
+      schoolDays,
+      attendedDates: new Set(["2026-10-05"]),
+    });
     assert.deepEqual(result, { hariIzin: 2, hariSakit: 0 });
   });
 });
@@ -224,7 +232,10 @@ describe("riwayat kelas dalam rekap (iterasi 4, rencana bagian 5.3)", () => {
       from: "2026-10-01",
       to: "2026-10-14",
     });
-    assert.deepEqual(clipEnrollment({ joinedAt: d("2026-10-15"), leftAt: null }, "2026-10-01", "2026-10-31"), { from: "2026-10-15", to: "2026-10-31" });
+    assert.deepEqual(clipEnrollment({ joinedAt: d("2026-10-15"), leftAt: null }, "2026-10-01", "2026-10-31"), {
+      from: "2026-10-15",
+      to: "2026-10-31",
+    });
   });
 
   test("pindah kelas di tengah semester: tidak alpa di kelas baru sebelum tanggal masuk, sesi di kelas lama tetap terhitung", () => {

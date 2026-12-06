@@ -1,8 +1,8 @@
 // Membaca file CSV impor siswa (S1-11, PU-14, I4-05). Fungsi murni tanpa database, dipakai di dua
 // tempat: pratinjau di browser sebelum dikirim, dan Server Action sebelum menyimpan.
 // Pemeriksaan yang butuh database (NIS/NISN sudah terdaftar) dilakukan di Server Action.
-import { parseCsv } from "@/lib/csv";
-import { classNameKey } from "@/lib/academic";
+import { parseCsv } from "#lib/csv.js";
+import { classNameKey } from "#lib/academic.js";
 import { studentImportRowSchema } from "./master-data";
 
 export const IMPORT_MAX_ROWS = 1000;
@@ -24,8 +24,7 @@ export type ImportRow = {
 
 export type ImportParseResult =
   /** File tidak bisa dibaca sama sekali (judul kolom salah, kosong, terlalu banyak baris). */
-  | { ok: false; fileError: string }
-  | { ok: true; rows: ImportRow[]; errors: string[] };
+  { ok: false; fileError: string } | { ok: true; rows: ImportRow[]; errors: string[] };
 
 /** "L", "Laki-laki", "p", "Perempuan" -> "L"/"P". Kosong tetap kosong; selain itu dikembalikan apa adanya agar ditolak. */
 function normalizeGender(value: string) {
@@ -49,16 +48,28 @@ function availableClasses(classes: ImportClass[]) {
  * - `classForAll` kosong: file wajib punya kolom `kelas`, dicocokkan ke `classes` tanpa memedulikan
  *   spasi dan huruf besar ("xi rpl1" cocok dengan "XI RPL 1").
  */
-export function parseStudentCsv(text: string, { classForAll, classes }: { classForAll?: ImportClass | null; classes: ImportClass[] }): ImportParseResult {
+export function parseStudentCsv(
+  text: string,
+  { classForAll, classes }: { classForAll?: ImportClass | null; classes: ImportClass[] },
+): ImportParseResult {
   const rows = parseCsv(text);
   const header = rows.shift()?.map((h) => h.trim().toLowerCase());
   const index = (name: string) => header?.indexOf(name) ?? -1;
-  const col = { nis: index("nis"), nama: index("nama"), kelas: index("kelas"), nisn: index("nisn"), jk: index("jk"), angkatan: index("angkatan") };
+  const col = {
+    nis: index("nis"),
+    nama: index("nama"),
+    kelas: index("kelas"),
+    nisn: index("nisn"),
+    jk: index("jk"),
+    angkatan: index("angkatan"),
+  };
 
   if (col.nis < 0 || col.nama < 0) {
     return {
       ok: false,
-      fileError: classForAll ? "Baris pertama harus berisi judul kolom: nis, nama." : "Baris pertama harus berisi judul kolom: nis, nama, kelas.",
+      fileError: classForAll
+        ? "Baris pertama harus berisi judul kolom: nis, nama."
+        : "Baris pertama harus berisi judul kolom: nis, nama, kelas.",
     };
   }
   if (!classForAll && col.kelas < 0) {

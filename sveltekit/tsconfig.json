@@ -1,8 +1,0 @@
-{
-  "extends": "$app/tsconfig",
-  "compilerOptions": {
-    "strict": true,
-    "types": ["$app/types", "node"]
-  },
-  "include": ["src", "scripts", "vite.config.ts", "drizzle.config.ts", "eslint.config.js", "prettier.config.js"]
-}

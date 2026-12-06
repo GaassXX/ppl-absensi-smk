@@ -2,11 +2,12 @@
 // docs/6-migrasi-sveltekit.md bagian 10 dan 12). Hanya untuk Linux dengan systemd.
 //
 // Pemakaian, dari folder utama. Tutup dev server dan aplikasi berat lain dulu, supaya hasilnya bisa dibandingkan.
-//   npx tsx scripts/ukur.ts dev next      dev server: waktu siap, 10 halaman pertama kali, puncak RAM
-//   npx tsx scripts/ukur.ts prod next     build, lalu 4 pengguna membuka semua halamannya bersamaan
-//   npx tsx scripts/ukur.ts dev svelte    sama, untuk aplikasi SvelteKit di sveltekit/
-//   npx tsx scripts/ukur.ts prod svelte
+//   npx tsx scripts/ukur.ts dev svelte    dev server: waktu siap, 10 halaman pertama kali, puncak RAM
+//   npx tsx scripts/ukur.ts prod svelte   build, lalu 4 pengguna membuka semua halamannya bersamaan
 // Opsi: --batas=8G  batas RAM server dan build (bawaan 8G). Swap selalu dimatikan untuk prosesnya.
+//
+// Aplikasi Next.js dihapus di MG-18. Untuk mengukurnya (MG-01), pakai commit ba8ba77, yang masih berisi kedua
+// aplikasi dan versi skrip ini yang bisa mengukur `next`. Langkahnya di docs/6-migrasi-sveltekit.md bagian 10.
 //
 // Cara kerja:
 // - Server dan build dijalankan di dalam "scope" systemd (`systemd-run --scope`), seperti aturan 7 di dokumen.
@@ -15,40 +16,35 @@
 //   - anon: memori yang benar-benar dipakai program. Angka inilah yang membuat PC kehabisan RAM.
 //   - MemoryPeak: anon ditambah cache file yang dibaca dan ditulis program. Cache bisa dibuang sistem kapan saja,
 //     jadi angkanya ikut naik turun dengan batas RAM dan isi cache saat itu.
-// - Cache build (.next/, .svelte-kit/, build/) dihapus dulu, supaya setiap pengukuran mulai dari keadaan yang sama.
+// - Cache build (.svelte-kit/, build/, node_modules/.vite) dihapus dulu, supaya setiap pengukuran mulai dari keadaan
+//   yang sama.
 // - Data diambil dari database khusus `absensi_ukur` yang dibuat ulang dari migrasi dan seed setiap kali.
-//   Database development tidak disentuh. Sejak MG-17 migrasi dan seed-nya milik aplikasi SvelteKit, juga saat
-//   mengukur aplikasi Next.js. Isi databasenya sama persis dengan buatan Prisma (dibuktikan di MG-17).
+//   Database development tidak disentuh. Isinya sama persis dengan buatan migrasi dan seed Prisma (dibuktikan di MG-17).
 // - Hasilnya ditampilkan dan disimpan ke backups/ukur-<aplikasi>-<mode>-<waktu>.json.
-import "dotenv/config";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { Client } from "pg";
 
-type AppName = "next" | "svelte";
+// .env dibaca tanpa menimpa environment yang sudah ada.
+if (existsSync(".env")) process.loadEnvFile(".env");
+
+type AppName = "svelte";
 type Mode = "dev" | "prod";
 
 const PORT = 3300;
 const BASE_URL = `http://localhost:${PORT}`;
 const PASSWORD = "password123"; // password akun seed
 
+// Nama "svelte" dipertahankan supaya nama file hasilnya sama dengan pengukuran sebelum MG-18.
 const APPS: Record<AppName, { dir: string; caches: string[]; dev: string; build: string; start: string; output: string }> = {
-  next: {
-    dir: ".",
-    caches: [".next"],
-    dev: `npm run dev -- -p ${PORT}`,
-    build: "npm run build",
-    start: `npm start -- -p ${PORT}`,
-    output: ".next",
-  },
   svelte: {
-    dir: "sveltekit",
-    caches: ["sveltekit/.svelte-kit", "sveltekit/build", "sveltekit/node_modules/.vite"],
+    dir: ".",
+    caches: [".svelte-kit", "build", "node_modules/.vite"],
     dev: `npm run dev -- --port ${PORT} --strictPort`,
     build: "npm run build",
     start: "npm start",
-    output: "sveltekit/build",
+    output: "build",
   },
 };
 
@@ -138,8 +134,8 @@ async function resetDatabase(url: string) {
   await client.query("CREATE DATABASE absensi_ukur");
   await client.end();
   const env = { ...process.env, DATABASE_URL: url };
-  execFileSync("npm", ["run", "db:migrate", "--prefix", "sveltekit"], { env, stdio: "ignore" });
-  execFileSync("npm", ["run", "db:seed", "--prefix", "sveltekit"], { env, stdio: "ignore" });
+  execFileSync("npm", ["run", "db:migrate"], { env, stdio: "ignore" });
+  execFileSync("npm", ["run", "db:seed"], { env, stdio: "ignore" });
 }
 
 /** Proses di dalam scope systemd, beserta pembaca pemakaian RAM-nya. */
@@ -160,7 +156,20 @@ class Scope {
     const script = `${command}; status=$?; echo "UKUR_PEAK=$(cat "/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/memory.peak")"; exit $status`;
     this.child = spawn(
       "systemd-run",
-      ["--user", "--scope", "--quiet", `--unit=${this.unit}`, "-p", `MemoryMax=${limit}`, "-p", "MemorySwapMax=0", "--", "bash", "-c", script],
+      [
+        "--user",
+        "--scope",
+        "--quiet",
+        `--unit=${this.unit}`,
+        "-p",
+        `MemoryMax=${limit}`,
+        "-p",
+        "MemorySwapMax=0",
+        "--",
+        "bash",
+        "-c",
+        script,
+      ],
       { cwd, env, stdio: ["ignore", "pipe", "pipe"] },
     );
     const collect = (chunk: Buffer) => {
@@ -331,10 +340,15 @@ async function measureProd(app: AppName, env: NodeJS.ProcessEnv, limit: string, 
 async function main() {
   const [mode, app] = process.argv.slice(2).filter((arg) => !arg.startsWith("--")) as [Mode, AppName];
   const limit = process.argv.find((arg) => arg.startsWith("--batas="))?.slice("--batas=".length) ?? "8G";
-  if (!["dev", "prod"].includes(mode) || !(app in APPS)) {
-    throw new Error("Pemakaian: npx tsx scripts/ukur.ts <dev|prod> <next|svelte> [--batas=8G]");
+  if ((app as string) === "next") {
+    throw new Error(
+      "Aplikasi Next.js sudah dihapus (MG-18). Ukur dari commit ba8ba77, lihat docs/6-migrasi-sveltekit.md bagian 10.",
+    );
   }
-  if (!existsSync("sveltekit") || !existsSync("package.json")) throw new Error("Jalankan dari folder utama repo.");
+  if (!["dev", "prod"].includes(mode) || !(app in APPS)) {
+    throw new Error("Pemakaian: npx tsx scripts/ukur.ts <dev|prod> svelte [--batas=8G]");
+  }
+  if (!existsSync("drizzle") || !existsSync("package.json")) throw new Error("Jalankan dari folder utama repo.");
   ensurePortFree();
 
   const url = measurementDatabaseUrl();

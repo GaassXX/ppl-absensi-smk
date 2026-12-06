@@ -1,4 +1,12 @@
 // Konfigurasi bersama untuk tes E2E.
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// .env dibaca di sini, karena file ini diimpor paling awal oleh playwright.config.ts. Nilai yang sudah ada di
+// environment tidak ditimpa.
+const envFile = fileURLToPath(new URL("../.env", import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
 export const E2E_PORT = 3200;
 
 function e2eDatabaseUrl() {

@@ -4,7 +4,13 @@ import { canGraduate, isValidTarget, promotionSummary, proposeRepeat, proposeTar
 
 const RPL = 1;
 const TKJ = 2;
-const cls = (id: number, grade: number, majorId: number, section: number, name: string): PromotionClass => ({ id, name, grade, majorId, section });
+const cls = (id: number, grade: number, majorId: number, section: number, name: string): PromotionClass => ({
+  id,
+  name,
+  grade,
+  majorId,
+  section,
+});
 
 // Kelas tahun ajaran tujuan.
 const X_RPL_1 = cls(11, 10, RPL, 1, "X RPL 1");

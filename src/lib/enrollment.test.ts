@@ -42,7 +42,11 @@ describe("pindah kelas (I4-05)", () => {
       close: null,
       create: { joinedAt: "2027-03-01", leftAt: "2027-06-30" },
     });
-    assert.deepEqual(planMove([], "2026-12-03", 11), { kind: "move", close: null, create: { joinedAt: "2026-12-03", leftAt: null } });
+    assert.deepEqual(planMove([], "2026-12-03", 11), {
+      kind: "move",
+      close: null,
+      create: { joinedAt: "2026-12-03", leftAt: null },
+    });
   });
 });
 

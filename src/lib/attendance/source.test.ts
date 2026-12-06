@@ -62,13 +62,16 @@ describe("participantWhere (iterasi 4: peserta dari riwayat kelas)", () => {
   test("peserta sesi pelajaran: terdaftar di kelas jadwal pada tanggal sesi", () => {
     const day = new Date("2026-12-07T00:00:00Z");
     assert.deepEqual(participantWhere([XI_RPL_1], "2026-12-07"), {
+      // Filter relasi Drizzle (MG-09): pengganti `some` di Prisma, menjadi `exists (...)` di SQL.
       enrollments: {
-        some: { joinedAt: { lte: day }, OR: [{ leftAt: null }, { leftAt: { gte: day } }], classId: { in: [11] } },
+        joinedAt: { lte: day },
+        OR: [{ leftAt: { isNull: true } }, { leftAt: { gte: day } }],
+        classId: { in: [11] },
       },
     });
   });
   test("semua kelas: cukup terdaftar di kelas mana pun pada tanggal itu", () => {
     const where = participantWhere(null, "2026-12-07");
-    assert.equal("classId" in where.enrollments.some, false);
+    assert.equal("classId" in where.enrollments, false);
   });
 });

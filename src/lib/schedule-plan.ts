@@ -1,7 +1,7 @@
 // Aturan jadwal per semester (I4-07): bentrok dan salin jadwal dari semester lain.
 // Fungsi murni tanpa database, diuji di schedule-plan.test.ts.
-import { classNameKey } from "@/lib/academic";
-import { DAY_LABELS } from "@/lib/schedule-time";
+import { classNameKey } from "#lib/academic.js";
+import { DAY_LABELS } from "#lib/schedule-time.js";
 
 /** Satu jadwal di satu semester. Jam "HH:MM". */
 export type Slot = { classId: number; teacherId: number; subjectId: number; day: number; start: string; end: string };
@@ -13,7 +13,11 @@ export function slotLabel(s: Pick<Slot, "day" | "start" | "end">) {
 /** Jadwal lain di semester yang sama yang bentrok: guru atau kelas yang sama, hari sama, jam beririsan. */
 export function findClash<T extends Slot>(slot: Slot, others: T[]) {
   return others.find(
-    (o) => o.day === slot.day && o.start < slot.end && slot.start < o.end && (o.teacherId === slot.teacherId || o.classId === slot.classId),
+    (o) =>
+      o.day === slot.day &&
+      o.start < slot.end &&
+      slot.start < o.end &&
+      (o.teacherId === slot.teacherId || o.classId === slot.classId),
   );
 }
 
@@ -42,7 +46,9 @@ export function planScheduleCopy(
 ): CopyPlan {
   const byKey = new Map(targetClasses.map((c) => [classNameKey(c.name), c]));
   const plan: CopyPlan = { create: [], skipped: [] };
-  const sorted = [...sources].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.className.localeCompare(b.className));
+  const sorted = [...sources].sort(
+    (a, b) => a.day - b.day || a.start.localeCompare(b.start) || a.className.localeCompare(b.className),
+  );
 
   for (const source of sorted) {
     const target = sameYear ? targetClasses.find((c) => c.id === source.classId) : byKey.get(classNameKey(source.className));
@@ -58,9 +64,22 @@ export function planScheduleCopy(
       plan.skipped.push({ source, reason: `Akun guru ${source.teacherName} nonaktif.` });
       continue;
     }
-    const slot: Slot = { classId: target.id, teacherId: source.teacherId, subjectId: source.subjectId, day: source.day, start: source.start, end: source.end };
+    const slot: Slot = {
+      classId: target.id,
+      teacherId: source.teacherId,
+      subjectId: source.subjectId,
+      day: source.day,
+      start: source.start,
+      end: source.end,
+    };
     const same = existing.find(
-      (e) => e.classId === slot.classId && e.subjectId === slot.subjectId && e.teacherId === slot.teacherId && e.day === slot.day && e.start === slot.start && e.end === slot.end,
+      (e) =>
+        e.classId === slot.classId &&
+        e.subjectId === slot.subjectId &&
+        e.teacherId === slot.teacherId &&
+        e.day === slot.day &&
+        e.start === slot.start &&
+        e.end === slot.end,
     );
     if (same) {
       plan.skipped.push({ source, reason: "Sudah ada di semester tujuan." });

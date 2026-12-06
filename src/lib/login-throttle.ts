@@ -11,12 +11,7 @@ export type LockState = { locked: false } | { locked: true; retryAfterMinutes: n
  * Menentukan apakah username sedang dikunci.
  * `failures` adalah waktu login gagal sejak login berhasil terakhir (urutan bebas).
  */
-export function loginLockState(
-  failures: Date[],
-  now: Date,
-  maxAttempts: number,
-  windowMinutes: number,
-): LockState {
+export function loginLockState(failures: Date[], now: Date, maxAttempts: number, windowMinutes: number): LockState {
   const windowMs = windowMinutes * 60_000;
   const recent = failures
     .map((d) => d.getTime())

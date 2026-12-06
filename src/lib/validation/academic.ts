@@ -1,7 +1,7 @@
 // Validasi tahun ajaran, jurusan, kelas, dan mapel (iterasi 4: I4-02 sampai I4-04).
 // Dipakai di Server Action, jadi tetap berlaku walaupun validasi di browser dilewati.
 import { z } from "zod";
-import { GRADES, MAX_BULK_CLASSES, academicYearName, formatDay, normalizeName } from "@/lib/academic";
+import { GRADES, MAX_BULK_CLASSES, academicYearName, formatDay, normalizeName } from "#lib/academic.js";
 
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const checkbox = z.preprocess((v) => v === "on" || v === "true", z.boolean());
@@ -13,7 +13,13 @@ const date = (label: string) =>
     .refine((v) => !Number.isNaN(Date.parse(v)), `${label} tidak valid.`);
 
 const requiredId = (label: string) =>
-  z.preprocess(emptyToUndefined, z.coerce.number({ error: `${label} wajib dipilih.` }).int().positive(`${label} wajib dipilih.`));
+  z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number({ error: `${label} wajib dipilih.` })
+      .int()
+      .positive(`${label} wajib dipilih.`),
+  );
 
 const optionalId = z.preprocess(emptyToUndefined, z.coerce.number().int().positive("Pilihan tidak valid.").optional());
 
@@ -38,13 +44,18 @@ export type YearDates = z.infer<typeof yearDatesSchema>;
 export function yearDateIssues(startYear: number, v: YearDates): [keyof YearDates, string][] {
   const name = academicYearName(startYear);
   const issues: [keyof YearDates, string][] = [];
-  if (!v.startDate.startsWith(`${startYear}-`)) issues.push(["startDate", `Tahun ajaran ${name} harus dimulai pada tahun ${startYear}.`]);
-  if (!v.endDate.startsWith(`${startYear + 1}-`)) issues.push(["endDate", `Tahun ajaran ${name} harus selesai pada tahun ${startYear + 1}.`]);
+  if (!v.startDate.startsWith(`${startYear}-`))
+    issues.push(["startDate", `Tahun ajaran ${name} harus dimulai pada tahun ${startYear}.`]);
+  if (!v.endDate.startsWith(`${startYear + 1}-`))
+    issues.push(["endDate", `Tahun ajaran ${name} harus selesai pada tahun ${startYear + 1}.`]);
   if (v.sem1End < v.sem1Start) issues.push(["sem1End", "Tanggal selesai semester Ganjil tidak boleh sebelum tanggal mulainya."]);
   if (v.sem2End < v.sem2Start) issues.push(["sem2End", "Tanggal selesai semester Genap tidak boleh sebelum tanggal mulainya."]);
-  if (v.sem2Start <= v.sem1End) issues.push(["sem2Start", `Semester Genap harus dimulai setelah semester Ganjil selesai (${formatDay(v.sem1End)}).`]);
-  if (v.sem1Start < v.startDate) issues.push(["sem1Start", `Semester Ganjil harus berada di dalam tahun ajaran, yang dimulai ${formatDay(v.startDate)}.`]);
-  if (v.sem2End > v.endDate) issues.push(["sem2End", `Semester Genap harus berada di dalam tahun ajaran, yang selesai ${formatDay(v.endDate)}.`]);
+  if (v.sem2Start <= v.sem1End)
+    issues.push(["sem2Start", `Semester Genap harus dimulai setelah semester Ganjil selesai (${formatDay(v.sem1End)}).`]);
+  if (v.sem1Start < v.startDate)
+    issues.push(["sem1Start", `Semester Ganjil harus berada di dalam tahun ajaran, yang dimulai ${formatDay(v.startDate)}.`]);
+  if (v.sem2End > v.endDate)
+    issues.push(["sem2End", `Semester Genap harus berada di dalam tahun ajaran, yang selesai ${formatDay(v.endDate)}.`]);
   return issues;
 }
 

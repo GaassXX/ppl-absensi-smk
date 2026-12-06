@@ -20,9 +20,10 @@ describe("ganti password (PU-12)", () => {
   });
 
   test("password baru tidak boleh sama dengan password lama", () => {
-    assert.deepEqual(errorsOf({ currentPassword: "password123", newPassword: "password123", confirmPassword: "password123" }).newPassword, [
-      "Password baru harus berbeda dari password lama.",
-    ]);
+    assert.deepEqual(
+      errorsOf({ currentPassword: "password123", newPassword: "password123", confirmPassword: "password123" }).newPassword,
+      ["Password baru harus berbeda dari password lama."],
+    );
   });
 
   test("password baru tidak boleh sama dengan username/NIS", () => {
@@ -30,9 +31,10 @@ describe("ganti password (PU-12)", () => {
       errorsOf({ currentPassword: "x", newPassword: "20240015", confirmPassword: "20240015" }, "20240015").newPassword,
       ["Password tidak boleh sama dengan username atau NIS."],
     );
-    assert.deepEqual(errorsOf({ currentPassword: "x", newPassword: "Guru.Satu", confirmPassword: "Guru.Satu" }, "guru.satu").newPassword, [
-      "Password tidak boleh sama dengan username atau NIS.",
-    ]);
+    assert.deepEqual(
+      errorsOf({ currentPassword: "x", newPassword: "Guru.Satu", confirmPassword: "Guru.Satu" }, "guru.satu").newPassword,
+      ["Password tidak boleh sama dengan username atau NIS."],
+    );
   });
 
   test("ulangi password harus sama", () => {

@@ -1,6 +1,6 @@
 // Tahun ajaran, semester, kelas, dan mapel (iterasi 4, docs/arsip/iterasi-4-langkah-1.md bagian 3).
 // Fungsi di sini murni (tanpa database) agar mudah diuji dan bisa dipakai seed.
-// Query database ada di src/lib/queries/academic.ts.
+// Query database ada di #lib/server/queries/academic.ts.
 
 export const GRADES = [10, 11, 12, 13] as const;
 
@@ -133,15 +133,20 @@ export function enrollmentOverlaps(enrollment: Enrollment, from: string, to: str
   return isoDate(enrollment.joinedAt) <= to && (enrollment.leftAt === null || isoDate(enrollment.leftAt) >= from);
 }
 
-/** Filter Prisma untuk riwayat kelas (class_enrollments) yang memuat tanggal "YYYY-MM-DD". */
+// Dua filter di bawah dipakai di `where` relational query Drizzle (MG-09), langsung atau di dalam filter relasi
+// (`enrollments: { ...enrolledOn(date), classId }`, pengganti `some` di Prisma). Berbeda dengan Prisma,
+// "kolom kosong" ditulis `{ isNull: true }`, bukan `null`. Tanpa `as const` di seluruh objek: Drizzle menolak
+// daftar `OR` yang readonly.
+
+/** Filter Drizzle untuk riwayat kelas (class_enrollments) yang memuat tanggal "YYYY-MM-DD". */
 export function enrolledOn(date: string) {
   const day = dbDate(date);
-  return { joinedAt: { lte: day }, OR: [{ leftAt: null }, { leftAt: { gte: day } }] };
+  return { joinedAt: { lte: day }, OR: [{ leftAt: { isNull: true as const } }, { leftAt: { gte: day } }] };
 }
 
-/** Filter Prisma untuk riwayat kelas yang beririsan dengan periode [from, to]. */
+/** Filter Drizzle untuk riwayat kelas yang beririsan dengan periode [from, to]. */
 export function enrolledBetween(from: string, to: string) {
-  return { joinedAt: { lte: dbDate(to) }, OR: [{ leftAt: null }, { leftAt: { gte: dbDate(from) } }] };
+  return { joinedAt: { lte: dbDate(to) }, OR: [{ leftAt: { isNull: true as const } }, { leftAt: { gte: dbDate(from) } }] };
 }
 
 /** Spasi tunggal tanpa spasi di tepi: "  Basis   Data " -> "Basis Data". */

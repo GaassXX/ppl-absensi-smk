@@ -64,7 +64,14 @@ describe("salin jadwal dari semester lain (I4-07)", () => {
         source({ id: 5, day: 4, classId: 10 }),
         source({ id: 6, day: 4, classId: 12, className: "XI RPL 2" }),
       ],
-      { sameYear: true, targetClasses: [{ id: 10, name: "XI RPL 1" }, { id: 12, name: "XI RPL 2" }], existing },
+      {
+        sameYear: true,
+        targetClasses: [
+          { id: 10, name: "XI RPL 1" },
+          { id: 12, name: "XI RPL 2" },
+        ],
+        existing,
+      },
     );
     assert.deepEqual(
       plan.create.map((c) => c.sourceId),

@@ -14,7 +14,11 @@ export type TargetProposal =
  * Kelas XII (atau XIII) diusulkan lulus, kecuali jurusannya punya kelas XIII (SMK 4 tahun).
  * `sourceYearClasses` dipakai untuk mengenali jurusan 4 tahun walaupun kelas XIII tahun tujuan belum dibuat.
  */
-export function proposeTarget(source: PromotionClass, targets: PromotionClass[], sourceYearClasses: PromotionClass[] = []): TargetProposal {
+export function proposeTarget(
+  source: PromotionClass,
+  targets: PromotionClass[],
+  sourceYearClasses: PromotionClass[] = [],
+): TargetProposal {
   const next = source.grade + 1;
   const exact = targets.find((t) => t.grade === next && t.majorId === source.majorId && t.section === source.section);
   if (exact) return { kind: "class", class: exact };
