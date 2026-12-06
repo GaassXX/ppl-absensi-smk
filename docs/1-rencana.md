@@ -10,7 +10,7 @@ Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 k
 
 **Pilihan dasar:**
 - Aplikasi web untuk semua peran, tanpa aplikasi HP (sesuai NFR-08). Aplikasi Android diusulkan ulang di Sprint 4 (`2-pekerjaan.md` bagian 4).
-- Satu kode program untuk tampilan dan server (Next.js, TypeScript), dengan database PostgreSQL dan Prisma.
+- Satu kode program untuk tampilan dan server (SvelteKit, TypeScript), dengan database PostgreSQL dan Drizzle. Sampai Desember 2026 aplikasi memakai Next.js dan Prisma; alasan pindahnya ada di D-16 (`3-keputusan.md`).
 - Pemantauan keluar area (FR-10) diganti **absen selesai**: siswa memindai QR lagi menjelang akhir pelajaran. Alasannya ada di `3-keputusan.md` bagian 3.1.
 
 **Di luar lingkup:** penilaian akademik, penggajian, absensi PKL, dan aplikasi HP (kecuali Sprint 4 disetujui).
@@ -40,7 +40,7 @@ Rincian pekerjaan yang belum selesai ada di `2-pekerjaan.md`. Pekerjaan yang sud
 - Satu fitur, satu branch, misalnya `feat/login`, `feat/scan-qr`, atau `fix/geofence-radius`.
 - Perubahan digabung ke `main` lewat Pull Request, dengan minimal satu orang peninjau.
 - Awalan pesan commit: `feat:` (fitur), `fix:` (perbaikan), `docs:` (dokumen), `chore:` (perawatan), `test:` (tes).
-- Perubahan database dilakukan lewat migrasi Prisma dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
+- Perubahan database dilakukan lewat migrasi Drizzle (`npm run db:generate`) dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
 
 ### 3.2 Ritme Scrum
 
@@ -60,7 +60,7 @@ Berlaku untuk semua pekerjaan. Istilah resminya *Definition of Done*.
 5. Perbaikan bug punya tes yang gagal sebelum perbaikan dan lulus sesudahnya.
 6. Aturan hitungan yang baru (misalnya peserta sesi, hitungan hari rapor, kunci rekap) punya unit test.
 7. Halaman yang diubah sudah dicek dengan daftar periksa tampilan di 3.4.
-8. Perubahan database disertai migrasi Prisma, sudah diumumkan ke tim, dan `5-database.md` diperbarui agar sama dengan `prisma/schema.prisma`.
+8. Perubahan database disertai migrasi Drizzle (folder `drizzle/`), sudah diumumkan ke tim, dan `5-database.md` diperbarui agar sama dengan `src/lib/server/schema.ts`.
 9. `pengujian/panduan-uji.md` punya butir untuk fitur baru. Kotak "Masalah yang sudah diketahui" ikut diperbarui jika ada yang berubah.
 10. Dokumen di folder `docs/` diperbarui jika ada perubahan cara pakai atau keputusan.
 
@@ -162,12 +162,13 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 | Kebutuhan baru (usulan FR-20) | Guru BK melihat daftar siswa yang alpa atau terlambat melebihi batas, dan mencatat tindak lanjut |
 | NFR-08 Berbasis web | Diubah hanya jika Sprint 4 (aplikasi Android) disetujui |
 | Class diagram (3.4) | Tambahan tabel dan kolom ada di `5-database.md` bagian 2 |
+| Teknologi (jika SRS menyebut Next.js atau Prisma) | Ganti menjadi SvelteKit dan Drizzle. Database tetap PostgreSQL (D-16) |
 
 ## 7. Tempat Aplikasi Dijalankan
 
 | Lingkungan | Untuk apa | Catatan |
 |---|---|---|
-| Lokal | Pengembangan di laptop | `npm run dev`, database PostgreSQL lewat Docker Compose |
+| Lokal | Pengembangan di laptop | `npm run dev` (alamat http://localhost:5173), database PostgreSQL lewat Docker Compose |
 | Demo/produksi | Uji di HP dan presentasi | Wajib HTTPS. Pilihan hosting masih menunggu keputusan (D-13) |
 
 Di hosting, pengaturan rahasia (variabel environment) diisi lewat halaman pengaturan hosting. `AUTH_SECRET` harus dibuat baru, berbeda dari milik laptop.

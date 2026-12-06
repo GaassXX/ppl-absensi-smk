@@ -79,11 +79,10 @@ Tanyakan ke penguji yang menulis catatannya:
 
 ```bash
 npm install
-npx prisma migrate reset   # menghapus data lokal, lalu menjalankan semua migrasi
-npx prisma db seed         # mengisi data contoh (Prisma 7 tidak melakukannya otomatis)
+npm run db:reset   # menghapus data lokal, lalu menjalankan semua migrasi dan mengisi data contoh
 ```
 
-Untuk migrasi kecil, cukup `npx prisma migrate dev`.
+Untuk migrasi kecil, cukup `npm run db:migrate`. Cara membuat migrasi baru ada di `README.md` bagian "Mengubah Struktur Database".
 
 **Aturan untuk semua pengaturan di halaman Aturan sekolah:**
 - Setiap isian menjelaskan artinya dengan contoh nyata, misalnya "Sesi dibuka 07.00 → tepat waktu sampai 07.05".
@@ -195,7 +194,7 @@ Melanjutkan PU-16. Bergantung pada D-05 (tempat menyimpan file).
 - Dokumen yang ikut diubah:
   - `3-keputusan.md`: pindahkan D-01 ke bagian "Sudah berlaku".
   - `4-riset-sekolah.md`: status PS-12.
-  - Komentar `LeaveType.DISPENSASI` di `prisma/schema.prisma` dan `5-database.md`.
+  - Komentar `LeaveType` (nilai `DISPENSASI`) di `src/lib/enums.ts` dan `5-database.md`.
   - Bagian Dispensasi di `pengujian/panduan-uji.md`.
 - **Uji ulang:** butir 2.10.3 (`2-admin-tu.txt`) dan 3.3.1 sampai 3.3.4 (`3-guru.txt`).
 

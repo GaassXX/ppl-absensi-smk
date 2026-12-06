@@ -2,7 +2,11 @@
 
 Dokumen ini berisi rencana memindahkan aplikasi dari **Next.js + Prisma** ke **SvelteKit + Drizzle**. Bagian 1 sampai 3 bisa dibaca siapa saja. Bagian 4 dan seterusnya adalah rincian teknis untuk programmer.
 
-> **Status (6 Desember 2026):** Ke-63 halaman sudah dipindah ke aplikasi baru, dan seluruh tes E2E (144 tes) lulus di sana. Hasilnya juga sudah dibandingkan dengan aplikasi lama yang berjalan: file Excel, angka dashboard, dan screenshot semua halaman (MG-16). Struktur database dan data contoh sekarang diatur Drizzle (MG-17), dan keenam usulan di bagian 2 sudah disetujui tim (D-16). Yang masih menunggu orang: uji manual oleh anggota tim lain dan uji di HP sungguhan (MG-16), serta pengukuran aplikasi lama (MG-01, paling mudah sebelum aplikasi lama dihapus di MG-18). Semua pekerjaan masih di branch `feat/migrasi-sveltekit-kerangka`. Dokumen lain di folder ini masih menggambarkan aplikasi Next.js dan diperbarui saat peralihan (MG-18).
+> **Status (6 Desember 2026):** Aplikasi Next.js sudah dihapus. Aplikasi SvelteKit sekarang ada di folder utama, dan seluruh tes E2E (144 tes) lulus di sana (MG-18). Ke-63 halaman sudah dipindah dan dibandingkan dengan aplikasi lama (MG-16), dan struktur database diatur Drizzle (MG-17). Keenam usulan di bagian 2 sudah disetujui (D-16). Yang belum: uji di HP sungguhan (MG-16), serta pengukuran sebelum dan sesudah (MG-01 dan MG-19). Aplikasi lama tetap bisa diukur dari commit `ba8ba77` (bagian 10, MG-01). Semua pekerjaan masih di branch `feat/migrasi-sveltekit-kerangka`.
+>
+> **Dikerjakan sendiri.** Seluruh migrasi dikerjakan pemilik repo. Karena itu tiga langkah yang ditulis untuk tim tidak dijalankan: uji manual oleh anggota lain (MG-16), pengukuran di laptop anggota (MG-01 dan MG-19), dan pengumuman reset database ke tim (MG-18).
+>
+> **Alamat file.** Selama migrasi, aplikasi baru ada di folder `sveltekit/`. Sejak MG-18 isinya ada di folder utama, jadi `sveltekit/src/...` di dokumen ini sekarang `src/...`. Alamat seperti `src/app/...`, `src/components/...`, dan `prisma/...` adalah file aplikasi lama yang sudah dihapus. Isinya masih bisa dilihat di commit `ba8ba77`.
 
 ## 1. Ringkasan
 
@@ -119,7 +123,7 @@ Versi per 5 Desember 2026. Semua versi ditulis tanpa `^` di `package.json`, supa
 ### 6.1 Struktur Folder
 
 ```text
-sveltekit/
+./                       folder utama (sebelum MG-18: sveltekit/)
 ├── package.json         termasuk "imports": { "#lib": ..., "#lib/*": ... }
 ├── vite.config.ts       konfigurasi SvelteKit (di versi 3 tidak lagi di svelte.config.js)
 ├── drizzle.config.ts
@@ -192,7 +196,7 @@ POST /admin/kelas?/create   (form dengan use:enhance)
 
 1. **Aplikasi Next.js tetap aplikasi resmi sampai MG-18.** Selama itu hanya ada perbaikan bug (keputusan nomor 1 di bagian 2).
 2. **Alamat, teks, dan `data-testid` dibuat sama persis**, supaya tes E2E bisa dipakai tanpa diubah. Perbaikan tampilan dikerjakan setelah peralihan, di PR tersendiri. Bug lama yang ditemukan dicatat dulu.
-3. **Struktur database tetap diatur migrasi Prisma sampai MG-17.** Setiap perubahan di `schema.prisma` ikut disalin ke `sveltekit/src/lib/server/schema.ts` di PR yang sama, lalu diperiksa dengan `npm run db:check-schema`. Sejak MG-17, perubahan struktur dibuat lewat Drizzle (README aplikasi baru, bagian "Mengubah Struktur Database").
+3. **Struktur database tetap diatur migrasi Prisma sampai MG-17.** Setiap perubahan di `schema.prisma` ikut disalin ke `sveltekit/src/lib/server/schema.ts` di PR yang sama, lalu diperiksa dengan `npm run db:check-schema`. Sejak MG-17, perubahan struktur dibuat lewat Drizzle (`README.md`, bagian "Mengubah Struktur Database").
 4. **Hasil baca Drizzle harus sama dengan Prisma.** Contohnya, kolom tanggal tetap berupa `Date`, bukan teks. Diperiksa dengan perbandingan isi database (MG-04).
 5. **Setiap `load` dan setiap action memanggil `requireRole`.** `hooks.server.ts` hanya pintu depan. Pemeriksaan di layout tidak melindungi action. Ini sama dengan prinsip sekarang di `src/lib/dal.ts` (NFR-02).
 6. **Hanya fitur yang stabil.** Fitur yang harus dinyalakan dengan flag `experimental` tidak dipakai.
@@ -239,10 +243,10 @@ Kode **MG** (migrasi). Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` seles
 | **Tahap 3: Peralihan** | | | |
 | MG-16 | Uji penerimaan: semua tes lulus, uji manual, uji HP, Excel dibandingkan | semua | [~] |
 | MG-17 | Migrasi database dan data contoh dipegang Drizzle | semua | [~] |
-| MG-18 | Aplikasi baru menggantikan aplikasi lama | semua | [ ] |
+| MG-18 | Aplikasi baru menggantikan aplikasi lama | semua | [~] |
 | **Tahap 4: Penutup** | | | |
 | MG-19 | Ukur ulang dan bandingkan dengan MG-01 | | [ ] |
-| MG-20 | Catatan belajar (diisi sepanjang migrasi) | | [ ] |
+| MG-20 | Catatan belajar (diisi sepanjang migrasi) | | [~] |
 
 Nomor tes E2E mengacu ke nama file di `e2e/`, misalnya `19` berarti `19-iterasi-4-data-master.spec.ts`. Beberapa file tes (`15` sampai `19`) mencakup banyak modul, jadi baru lulus penuh setelah semua modulnya pindah. Sebelum itu, jalankan per tes dengan `npx playwright test -g "<nama tes>"`.
 
@@ -259,7 +263,7 @@ Nomor tes E2E mengacu ke nama file di `e2e/`, misalnya `19` berarti `19-iterasi-
 ### Tahap 0: Persiapan
 
 **MG-01 Ukur kondisi sekarang**
-- Diukur di PC pemilik repo **dan** di satu laptop anggota tim. Spesifikasi laptopnya (RAM, prosesor, jenis disk) dicatat.
+- Diukur di PC pemilik repo. Rencana awalnya juga di satu laptop anggota tim, tetapi tidak dilakukan karena migrasi dikerjakan pemilik repo sendiri.
 - **Mode dev:**
   - waktu dari `npm run dev` sampai halaman login terbuka;
   - waktu membuka 10 halaman pertama kali;
@@ -267,14 +271,25 @@ Nomor tes E2E mengacu ke nama file di `e2e/`, misalnya `19` berarti `19-iterasi-
 - **Mode production:**
   - waktu build;
   - puncak RAM saat 4 pengguna simulasi (Admin, Guru, Siswa, Orang Tua) membuka semua halamannya bersamaan.
-- **Cara mengukur:** satu skrip, supaya langkahnya sama persis saat diulang di MG-19. Jalankan dari folder utama, satu per satu:
-  ```bash
-  npx tsx scripts/ukur.ts dev next     # mode dev
-  npx tsx scripts/ukur.ts prod next    # mode production
-  ```
+- **Cara mengukur:** satu skrip, supaya langkahnya sama persis saat diulang di MG-19.
+  - Aplikasi Next.js sudah dihapus di MG-18. Aplikasi lama diukur dari commit `ba8ba77`, commit terakhir yang masih berisi kedua aplikasi beserta versi skrip yang bisa mengukur `next`. Commit itu dibuka di folder terpisah dengan `git worktree`, jadi folder kerja tidak berubah. Jalankan satu per satu:
+    ```bash
+    git worktree add ../absensi-sebelum ba8ba77
+    cp .env ../absensi-sebelum/
+    cd ../absensi-sebelum
+    npm ci                               # paket aplikasi Next.js
+    npm ci --prefix sveltekit            # paket untuk membuat database absensi_ukur
+    npx tsx scripts/ukur.ts dev next     # mode dev
+    npx tsx scripts/ukur.ts prod next    # mode production
+    mkdir -p ../absensi-smk/backups && cp backups/ukur-*.json ../absensi-smk/backups/
+    cd ../absensi-smk
+    git worktree remove ../absensi-sebelum
+    ```
+  - `npm ci` dipakai, bukan `npm install`, supaya `package-lock.json` di folder itu tidak berubah. Jika berubah, `git worktree remove` menolak menghapus foldernya.
+  - Aplikasi baru (MG-19) diukur dari folder utama: `npx tsx scripts/ukur.ts dev svelte`, lalu `npx tsx scripts/ukur.ts prod svelte`.
   - Skrip menjalankan server dengan `systemd-run` (batas RAM 8 GB, tanpa swap), membuat ulang database khusus `absensi_ukur` dari migrasi dan seed, menghapus cache build, lalu membuka halaman dengan Playwright. Hasilnya tampil di layar dan disimpan di `backups/`.
   - Ada dua angka RAM. **anon** adalah memori yang benar-benar dipakai program. Angka inilah yang ditulis di bagian 12. **MemoryPeak** ikut menghitung cache file yang bisa dibuang sistem kapan saja, jadi besarnya bergantung pada batas RAM dan isi cache saat itu.
-  - Skrip hanya jalan di Linux karena butuh systemd. Jika laptop anggota memakai Windows atau macOS, tulis cara pengganti yang dipakai di bagian 12.
+  - Skrip hanya jalan di Linux karena butuh systemd.
 - **Sebelum mengukur, tutup browser dan aplikasi berat lain.** Pengukuran aplikasi lama belum dijalankan. Pada 5 Desember 2026 RAM bebas di PC pemilik repo hanya 3,9 GB dan swap sudah terpakai 2,5 GB, jadi hasilnya tidak mewakili dan bisa membuat PC hang lagi. Skripnya sudah dicoba ke aplikasi SvelteKit, mode dev dan production.
 - Catat juga pemakaian RAM VS Code (**Help → Open Process Explorer**). Ukuran folder `.next/` dicatat skrip.
 - Hasilnya ditulis di bagian 12.
@@ -417,7 +432,7 @@ Setiap modul memindahkan halaman di Lampiran A, query-nya, dan action-nya. Query
 
 **MG-16 Uji penerimaan**
 - Ke-20 file tes E2E lulus di aplikasi baru, termasuk proyek `mobile`.
-- Panduan uji dijalankan manual oleh orang selain pengerjanya, minimal bagian 1 sampai 6 dan bagian 8.
+- Panduan uji dijalankan manual oleh orang selain pengerjanya, minimal bagian 1 sampai 6 dan bagian 8. Tidak dilakukan, karena migrasi dikerjakan pemilik repo sendiri. Yang dijalankan: seluruh tes E2E dan perbandingan screenshot semua halaman.
 - Uji di HP sungguhan (panduan uji bagian 7). Jalankan build production dengan `ORIGIN` diisi alamat tunnel.
 - Excel laporan sama persis dengan aplikasi lama.
 - Tampilan semua halaman dibandingkan lewat screenshot kedua aplikasi yang berjalan.
@@ -451,12 +466,12 @@ Setiap modul memindahkan halaman di Lampiran A, query-nya, dan action-nya. Query
   - `3-keputusan.md`: keputusan baru D-16 dan catatan di bagian 3.1;
   - `5-database.md`: acuan utama menjadi `src/lib/server/schema.ts`;
   - `pengujian/panduan-uji.md`: perintah menjalankan aplikasi, port, dan `ORIGIN` untuk tunnel.
-- Diumumkan ke tim. Setiap anggota memasang ulang paket (`npm install`), lalu mereset database lokal.
+- Diumumkan ke tim. Setiap anggota memasang ulang paket (`npm install`), lalu mereset database lokal. Tidak perlu diumumkan, karena hanya pemilik repo yang bekerja di repo ini. Di komputer lain, setelah pull: `npm install`, lalu `npm run db:reset` atau `npm run db:baseline` (`README.md` langkah 5).
 
 ### Tahap 4: Penutup
 
 **MG-19 Ukur ulang**
-- Ulangi MG-01 dengan skrip, PC, dan laptop yang sama, lalu tulis hasilnya di bagian 12.
+- Ulangi MG-01 dengan skrip dan PC yang sama, lalu tulis hasilnya di bagian 12.
 - Jika aplikasi baru tidak lebih ringan, catat apa adanya. Hasil seperti itu juga temuan.
 
 **MG-20 Catatan belajar**
@@ -512,7 +527,7 @@ Setiap modul memindahkan halaman di Lampiran A, query-nya, dan action-nya. Query
 | Penulisan bersarang di Prisma otomatis berada dalam satu transaksi | Data setengah jadi, misalnya akun tanpa data guru | Bungkus dengan `db.transaction` |
 | `@updatedAt` diisi oleh Prisma, bukan oleh database | Kolom tidak pernah berubah, tanpa error | `.$onUpdate()` |
 | Kolom jam dan tanggal bawaan Drizzle berupa teks | Hitungan jam pelajaran dan status Terlambat salah | Tipe kolom sendiri untuk jam, mode `date` untuk tanggal |
-| Waktu tersimpan atau terbaca dengan zona waktu yang salah | Jam absen bergeser 7 jam | `db:dump` dengan dua zona waktu |
+| Waktu tersimpan atau terbaca dengan zona waktu yang salah | Jam absen bergeser 7 jam | Jalankan tes E2E juga dengan zona waktu server lain: `TZ=UTC npm run test:e2e`. Selama migrasi diperiksa dengan `db:dump` di dua zona waktu (MG-04). Skrip itu dihapus di MG-18 karena butuh Prisma |
 | Koordinat bawaan Drizzle berupa teks | Hitungan jarak GPS salah | `numeric` mode `number` |
 | Kode error berbeda (`P2002` menjadi `23505`, EXCLUDE menjadi `23P01`), dan dibungkus `DrizzleQueryError` | Pesan "data sudah ada" berubah menjadi halaman error | `db-errors.ts`, yang juga memeriksa `error.cause` |
 | Tanggal JavaScript dimasukkan langsung ke `` sql`...` `` | Tersimpan atau dibandingkan dengan jam lokal: bergeser 7 jam di WIB, tanpa error | Bandingkan lewat operator kolom, misalnya `gt(auditLogs.createdAt, tanggal)`, yang mengirim waktu UTC. Atau kirim `tanggal.toISOString()` |
@@ -537,28 +552,37 @@ Setiap modul memindahkan halaman di Lampiran A, query-nya, dan action-nya. Query
 
 | Jebakan | Akibat | Cara menangani |
 |---|---|---|
-| Dev server aplikasi lama dan baru dijalankan bersamaan | RAM habis | Jalankan satu per satu, dengan batas memori (aturan 8 nomor 7) |
+| Dua dev server dijalankan bersamaan, misalnya aplikasi lama dan baru selama migrasi | RAM habis | Jalankan satu per satu, dengan batas memori (aturan 8 nomor 7) |
 | Laptop memakai Node.js versi lama | SvelteKit 3 tidak mau jalan | Node.js 22.17 ke atas |
 | Perintah disimpan di variabel shell, misalnya `PSQL="docker exec ... psql"` lalu `$PSQL -c ...`, di zsh (bawaan macOS) | zsh tidak memecah isi variabel menjadi beberapa kata, jadi perintahnya tidak jalan. Pesan errornya mudah terlewat, dan perbandingan sesudahnya memakai data lama | Fungsi shell, atau tulis perintahnya langsung. Sebelum percaya hasil perbandingan, pastikan databasenya memang baru dibuat |
 | npm 12 tidak menjalankan skrip pemasangan paket | Muncul peringatan untuk `argon2` dan `esbuild` saat `npm install` | Abaikan. Keduanya sudah membawa file jadi, dan tetap jalan |
 
 ## 12. Hasil Pengukuran
 
-Diisi di MG-01 (sebelum) dan MG-19 (sesudah).
+Diisi di MG-01 (sebelum) dan MG-19 (sesudah), di PC pemilik repo.
 
-| Ukuran | PC pemilik repo, sebelum | PC pemilik repo, sesudah | Laptop anggota, sebelum | Laptop anggota, sesudah |
-|---|---|---|---|---|
-| Waktu dev server siap | | | | |
-| Waktu buka 10 halaman pertama kali (dev) | | | | |
-| Puncak RAM dev server | | | | |
-| Waktu build production | | | | |
-| Puncak RAM production, 4 pengguna simulasi | | | | |
-| Puncak RAM VS Code | | | | |
-| Jumlah baris kode (di luar kode buatan otomatis) | 18.259 | | 18.259 | |
+| Ukuran | Sebelum (Next.js + Prisma) | Sesudah (SvelteKit + Drizzle) |
+|---|---|---|
+| Waktu dev server siap | | |
+| Waktu buka 10 halaman pertama kali (dev) | | |
+| Puncak RAM dev server | | |
+| Waktu build production | | |
+| Puncak RAM production, 4 pengguna simulasi | | |
+| Puncak RAM VS Code | | |
+| Jumlah baris kode (di luar kode buatan otomatis) | 18.259 | 21.649 |
 
-Spesifikasi laptop anggota: *(diisi di MG-01)*
+Baris kode aplikasi lama dihitung dari file `.ts`, `.tsx`, dan `.css` di `src/` pada commit `ba8ba77`, tanpa `src/generated/`. Aplikasi baru dihitung dari file `.ts`, `.svelte`, dan `.css` di `src/` setelah MG-18. Keduanya termasuk unit test dan komponen `ui/` dari shadcn.
 
-Baris kode aplikasi lama dihitung dari file `.ts`, `.tsx`, dan `.css` di `src/`, tanpa `src/generated/`. Aplikasi baru dihitung dari file `.ts`, `.svelte`, dan `.css` di `sveltekit/src/` (setelah MG-18: `src/`).
+Aplikasi baru lebih panjang 3.390 baris (19%), dalam 350 file. Aplikasi lama 233 file.
+
+| Jenis file | Lama | Baru |
+|---|---|---|
+| Tampilan (`.tsx` di aplikasi lama, `.svelte` di aplikasi baru) | 9.858 | 8.511 |
+| Kode lain (`.ts`, tanpa unit test) | 7.184 | 11.731 |
+| Unit test (`.test.ts`) | 1.061 | 1.222 |
+| CSS | 156 | 185 |
+
+Kode tampilan lebih pendek. Yang bertambah adalah file `.ts`. Sebagian karena kode yang dulu ditulis di dalam `page.tsx` (membaca database, lalu menampilkan) sekarang ada di `+page.server.ts`. Itu hanya memindahkan baris dari tampilan ke `.ts`, jadi tidak menjelaskan seluruh tambahannya. Penyebab lainnya belum diteliti.
 
 ## 13. Catatan Belajar
 
@@ -1205,9 +1229,8 @@ Kedua aplikasi dijalankan dalam mode production dengan database tes yang sama (`
 **Hasil uji MG-16**
 - `npm run check`, `npm run lint`, unit test (171), dan build lulus.
 - Seluruh tes E2E lulus di aplikasi baru dalam satu kali jalan, setelah semua perbaikan di atas: 144 tes dari 20 file, termasuk 7 tes proyek `mobile`.
-- **Belum, karena harus dikerjakan orang:**
-  - uji manual oleh anggota tim selain pengerjanya, dengan panduan uji bagian 1 sampai 6 dan bagian 8;
-  - uji di HP sungguhan lewat tunnel (panduan uji bagian 7).
+- **Belum:** uji di HP sungguhan lewat tunnel (panduan uji bagian 7).
+- Uji manual oleh anggota tim selain pengerjanya tidak dilakukan, karena migrasi dikerjakan pemilik repo sendiri.
 
 **MG-17: migrasi database dipegang Drizzle**
 
@@ -1304,6 +1327,42 @@ Keterangan ini dari dokumentasi yang ikut terpasang di paket (`node_modules/driz
 - Seluruh tes E2E lulus di aplikasi baru dengan database tes buatan migrasi dan seed Drizzle: 144 tes dari 20 file, termasuk 7 tes proyek `mobile`.
 - `npm run check`, `npm run lint`, dan unit test (171) lulus.
 - `drizzle-kit generate --explain` menjawab `no_changes`, dan `drizzle-kit check` menjawab `ok`. Artinya migrasi di `drizzle/` sudah sama dengan `schema.ts`.
+
+**MG-18: aplikasi baru menggantikan aplikasi lama**
+
+**Yang dipindah dan dihapus**
+- Isi `sveltekit/` dipindah ke folder utama dengan `git mv`: `src/`, `static/`, `drizzle/`, skrip database, dan file pengaturan (`package.json`, `vite.config.ts`, `drizzle.config.ts`, `tsconfig.json`, ESLint, Prettier, `components.json`). Folder `sveltekit/` tidak ada lagi.
+- Dihapus:
+  - aplikasi Next.js: 191 file di `src/`, `next.config.ts`, `public/`, dan `eslint.config.mjs`;
+  - Prisma: `prisma/` (skema, empat migrasi, seed) dan `prisma.config.ts`;
+  - `scripts/db-dump.ts`, pembanding hasil baca Prisma dan Drizzle dari MG-04. Skrip ini tidak bisa jalan tanpa Prisma;
+  - `skills-lock.json`, yang hanya berisi skill agent untuk Prisma.
+- Semua yang dihapus masih bisa dilihat di commit `ba8ba77`.
+- Komentar enum di `prisma/schema.prisma` dibandingkan dengan `src/lib/enums.ts`. Hanya keterangan nilai `DISPENSASI` yang belum ikut pindah, jadi ditambahkan.
+
+**Pengaturan yang berubah**
+- `.env` dibaca dari folder utama oleh `vite.config.ts`, `drizzle.config.ts`, skrip `db:*`, dan `npm start` (`node --env-file-if-exists=.env`).
+- Paket `dotenv` ikut hilang bersama `package.json` lama. Penggantinya `process.loadEnvFile` bawaan Node.js, di `e2e/env.ts` dan `scripts/ukur.ts`. Seperti `dotenv`, nilai yang sudah ada di environment tidak ditimpa. Ini dicoba dulu, karena tes E2E bergantung padanya untuk memakai database tes.
+- `playwright.config.ts` hanya punya satu target: build production, lalu `npm start` di port 3200 dengan `ORIGIN`. Pilihan `E2E_TARGET` dan skrip `test:e2e:svelte` dihapus. `@playwright/test` dipindah ke `package.json` aplikasi baru, dengan versi dikunci `1.64.1` seperti paket lain.
+- `tsconfig.json` sekarang juga mencakup `scripts/`, `e2e/`, dan file pengaturan, jadi `npm run check` ikut memeriksa tes E2E.
+- ESLint dan Prettier sekarang juga memeriksa `e2e/` dan `scripts/`. Akibatnya:
+  - file tes E2E dirapikan Prettier. Hanya bentuk tulisannya yang berubah, isi tesnya tidak;
+  - satu tes menulis karakter BOM langsung di dalam regex, dan ditolak ESLint (`no-irregular-whitespace`). Ditulis ulang menjadi `/^\uFEFF/`, yang artinya sama;
+  - file Markdown dikecualikan dari Prettier (`.prettierignore`), karena Prettier melebarkan tabel ringkas di `docs/`.
+- `scripts/ukur.ts` hanya mengukur aplikasi baru. Aplikasi lama diukur dari commit `ba8ba77` (MG-01).
+
+**Dokumen yang diperbarui**
+- `README.md`: teknologi, cara menjalankan (dev di port 5173, production dengan `PORT` dan `ORIGIN`), tabel perintah, struktur folder, cara mengubah struktur database, catatan untuk programmer, dan masalah umum.
+- `AGENTS.md`: blok Next.js diganti petunjuk SvelteKit 3 dan Drizzle 1.0. Bagian "Aturan Kerja Agent" tidak diubah.
+- Template PR: daftar periksa memakai perintah aplikasi baru dan folder migrasi Drizzle.
+- Folder `docs/`: `README.md` (dokumen ini masuk daftar, kode MG masuk kamus), `1-rencana.md`, `2-pekerjaan.md`, `5-database.md`, dan `pengujian/panduan-uji.md`. Dokumen di `arsip/` tidak diubah, karena isinya catatan masa lalu.
+
+**Hasil uji MG-18**, dijalankan dari folder utama:
+- `npm run check` (0 error), `npm run lint`, dan unit test (171) lulus.
+- `npm run db:migrate`, `npm run db:check-schema`, dan `drizzle-kit check` jalan dari folder utama.
+- Seluruh tes E2E lulus: 144 tes dari 20 file, termasuk 7 tes proyek `mobile`.
+- Seluruh tes E2E juga lulus dengan zona waktu server UTC (`TZ=UTC npm run test:e2e`), pengganti pemeriksaan `db:dump` di dua zona waktu. Sudah dicoba bahwa `TZ` memang sampai ke server yang dijalankan Playwright: server kecil di `webServer` melaporkan selisih 0 menit dari UTC dengan `TZ=UTC`, dan −420 menit (WIB) tanpa itu.
+- Pada percobaan pertama dengan UTC, satu tes (I4-05 pindah kelas) gagal saat komputer sedang menjalankan lint dan unit test bersamaan. Kelas tujuan sudah dipilih, tetapi kosong lagi saat form dikirim. File tesnya diulang tanpa beban lain dan lulus, begitu juga seluruh tes. Dugaannya, pilihan dibuat sebelum halaman selesai dimuat (*hydration*) lalu dikembalikan. Belum diteliti. Perlu diperhatikan di HP yang lambat.
 
 ---
 
