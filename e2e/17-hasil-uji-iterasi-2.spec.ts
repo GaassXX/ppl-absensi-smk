@@ -89,10 +89,10 @@ test.describe("skenario hari ini", () => {
       expiresAt: "now() - interval '1 minute'",
       status: "CLOSED",
     });
-    await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, now() - interval '14 minutes', 'HADIR')", [
-      todaySessionId,
-      ids[0],
-    ]);
+    await db(
+      "INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, now() - interval '14 minutes', 'HADIR')",
+      [todaySessionId, ids[0]],
+    );
     const today = jakartaNow().date;
     await insertLeave(ids[1], { type: "SAKIT", from: today, reason: "Demam tinggi sejak pagi", status: "APPROVED" });
     await insertLeave(ids[2], { type: "IZIN", from: today, reason: "Acara keluarga mendadak", status: "PENDING" });
@@ -210,12 +210,24 @@ test.describe("PU-11 hitungan per hari untuk rapor (D-04 pilihan c)", () => {
       expiresAt: "'2026-10-05 02:00:00'",
       status: "CLOSED",
     });
-    await db("INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, '2026-10-05 01:02:00', 'HADIR')", [
-      sessionId,
-      ids[1],
-    ]);
-    await insertLeave(ids[0], { type: "SAKIT", from: "2026-10-05", to: "2026-10-14", reason: "Dirawat di rumah sakit", status: "APPROVED" });
-    await insertLeave(ids[1], { type: "IZIN", from: "2026-10-05", to: "2026-10-07", reason: "Mengantar orang tua berobat", status: "APPROVED" });
+    await db(
+      "INSERT INTO attendance (session_id, student_id, check_in_at, status) VALUES ($1, $2, '2026-10-05 01:02:00', 'HADIR')",
+      [sessionId, ids[1]],
+    );
+    await insertLeave(ids[0], {
+      type: "SAKIT",
+      from: "2026-10-05",
+      to: "2026-10-14",
+      reason: "Dirawat di rumah sakit",
+      status: "APPROVED",
+    });
+    await insertLeave(ids[1], {
+      type: "IZIN",
+      from: "2026-10-05",
+      to: "2026-10-07",
+      reason: "Mengantar orang tua berobat",
+      status: "APPROVED",
+    });
     await insertLeave(ids[2], { type: "IZIN", from: "2026-10-05", reason: "Belum diproses wali kelas", status: "PENDING" });
   });
 

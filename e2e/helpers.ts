@@ -128,7 +128,12 @@ export async function termOn(date = today()): Promise<Term> {
  */
 export async function ensureClass(
   name: string,
-  { grade = 12, section = 99, date, homeroom }: { grade?: number; section?: number; date?: string; homeroom?: string | null } = {},
+  {
+    grade = 12,
+    section = 99,
+    date,
+    homeroom,
+  }: { grade?: number; section?: number; date?: string; homeroom?: string | null } = {},
 ) {
   const { yearId } = await termOn(date);
   const [row] = await db<{ id: number }>(
@@ -227,7 +232,12 @@ export async function insertSchedule(v: {
  */
 export async function insertSession(
   scheduleId: number,
-  { token, openedAt = "now()", expiresAt = "now() + interval '10 minutes'", status = "ACTIVE" }: { token: string; openedAt?: string; expiresAt?: string; status?: "ACTIVE" | "CLOSED" },
+  {
+    token,
+    openedAt = "now()",
+    expiresAt = "now() + interval '10 minutes'",
+    status = "ACTIVE",
+  }: { token: string; openedAt?: string; expiresAt?: string; status?: "ACTIVE" | "CLOSED" },
 ) {
   const [row] = await db<{ id: number }>(
     `INSERT INTO attendance_sessions (teacher_id, schedule_id, qr_token, session_date, opened_at, expires_at, status)
@@ -281,9 +291,17 @@ export async function ensureLiveSchedule(
   const start = toHhmm(minutes - 10);
   const end = toHhmm(Math.min(minutes + 60, 23 * 60 + 59));
   const subjectId = await ensureSubject(subject);
-  const [existing] = await db<{ id: number }>("SELECT id FROM schedules WHERE class_id = $1 AND subject_id = $2", [id, subjectId]);
+  const [existing] = await db<{ id: number }>("SELECT id FROM schedules WHERE class_id = $1 AND subject_id = $2", [
+    id,
+    subjectId,
+  ]);
   if (existing) {
-    await db("UPDATE schedules SET day = $1, start_time = $2, end_time = $3, is_active = true WHERE id = $4", [weekday, start, end, existing.id]);
+    await db("UPDATE schedules SET day = $1, start_time = $2, end_time = $3, is_active = true WHERE id = $4", [
+      weekday,
+      start,
+      end,
+      existing.id,
+    ]);
     return existing.id;
   }
   return insertSchedule({ classId: id, subject, day: weekday, start, end });

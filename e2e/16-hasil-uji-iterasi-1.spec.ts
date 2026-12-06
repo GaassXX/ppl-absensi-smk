@@ -1,7 +1,18 @@
 // Perbaikan iterasi 1 dari hasil uji (docs/arsip/perbaikan-hasil-uji.md): PU-01 sampai PU-05.
 import { expect, test, type Browser } from "@playwright/test";
 import { formatTime } from "../src/lib/time";
-import { SCHOOL, db, ensureLiveSchedule, field, latestSessionToken, login, loginAdmin, logout, today, tooCloseToMidnight } from "./helpers";
+import {
+  SCHOOL,
+  db,
+  ensureLiveSchedule,
+  field,
+  latestSessionToken,
+  login,
+  loginAdmin,
+  logout,
+  today,
+  tooCloseToMidnight,
+} from "./helpers";
 
 const TZ = "Asia/Jakarta";
 const LATE_AFTER_MINUTES = 5;
@@ -134,14 +145,22 @@ test.describe("PU-04 jam batas tepat waktu", () => {
 
   test.beforeAll(async () => {
     scheduleId = await ensureLiveSchedule(CLASS, "Uji Batas Waktu", NIS, "Batas");
-    await db("DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)", [scheduleId]);
-    await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [scheduleId]);
+    await db(
+      "DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)",
+      [scheduleId],
+    );
+    await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [
+      scheduleId,
+    ]);
     await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
   });
 
   test("halaman sesi guru dan admin menampilkan jam batas, bukan hanya '5 menit'", async ({ page }) => {
     await login(page, "guru1", undefined, "/guru");
-    await page.locator("[data-slot=card]", { hasText: "Uji Batas Waktu" }).getByRole("button", { name: "Buka sesi absensi" }).click();
+    await page
+      .locator("[data-slot=card]", { hasText: "Uji Batas Waktu" })
+      .getByRole("button", { name: "Buka sesi absensi" })
+      .click();
     await expect(page).toHaveURL(/\/guru\/sesi\/\d+$/);
     const deadline = await expectedDeadline();
     await expect(page.getByTestId("on-time-until")).toContainText(`sampai ${deadline}`);
@@ -157,7 +176,9 @@ test.describe("PU-04 jam batas tepat waktu", () => {
   test("beranda siswa menampilkan jam batas saat belum absen", async ({ browser }) => {
     const page = await studentPage(browser, NIS[0]);
     const card = page.locator("[data-slot=card]", { hasText: "Uji Batas Waktu" });
-    await expect(card.getByTestId("on-time-hint")).toContainText(`Absen paling lambat pukul ${await expectedDeadline()} agar tidak terlambat.`);
+    await expect(card.getByTestId("on-time-hint")).toContainText(
+      `Absen paling lambat pukul ${await expectedDeadline()} agar tidak terlambat.`,
+    );
   });
 
   test("siswa yang Terlambat melihat batas yang dilewatinya", async ({ browser }) => {

@@ -39,8 +39,13 @@ const status = (page: import("@playwright/test").Page) => page.getByTestId("atte
 test.beforeAll(async () => {
   scheduleId = await ensureLiveSchedule();
   // Mulai dari keadaan bersih jika tes diulang.
-  await db("DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)", [scheduleId]);
-  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [scheduleId]);
+  await db(
+    "DELETE FROM attendance_events WHERE attendance_id IN (SELECT a.id FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id WHERE s.schedule_id = $1)",
+    [scheduleId],
+  );
+  await db("DELETE FROM attendance WHERE session_id IN (SELECT id FROM attendance_sessions WHERE schedule_id = $1)", [
+    scheduleId,
+  ]);
   await db("DELETE FROM attendance_sessions WHERE schedule_id = $1", [scheduleId]);
 });
 
@@ -62,7 +67,14 @@ test("G-02 guru tidak bisa membuka sesi untuk jadwal yang sudah selesai", async 
   const subjectId = await ensureSubject("Sudah Selesai");
   const [existing] = await db<{ id: number }>("SELECT id FROM schedules WHERE subject_id = $1", [subjectId]);
   if (existing) await db("UPDATE schedules SET day = $1 WHERE id = $2", [weekday, existing.id]);
-  else await insertSchedule({ classId: await ensureClass("XII E2E LAMA"), subject: "Sudah Selesai", day: weekday, start: "00:00", end: "00:10" });
+  else
+    await insertSchedule({
+      classId: await ensureClass("XII E2E LAMA"),
+      subject: "Sudah Selesai",
+      day: weekday,
+      start: "00:00",
+      end: "00:10",
+    });
   await login(page, "guru1", undefined, "/guru");
   const card = page.locator("[data-slot=card]", { hasText: "Sudah Selesai" });
   await expect(card).toContainText("Jam pelajaran sudah selesai.");
@@ -121,13 +133,19 @@ test("S-02 absen selesai baru bisa setelah 2/3 pelajaran, lalu berhasil", async 
 });
 
 test("S-03 di luar radius ditolak dengan jaraknya, tidak ada data tersimpan", async ({ browser }) => {
-  const page = await studentPage(browser, E2E_STUDENTS[1], { latitude: SCHOOL.latitude + 0.003, longitude: SCHOOL.longitude, accuracy: 10 });
+  const page = await studentPage(browser, E2E_STUDENTS[1], {
+    latitude: SCHOOL.latitude + 0.003,
+    longitude: SCHOOL.longitude,
+    accuracy: 10,
+  });
   await page.goto(`/siswa/absen?t=${token}`);
   await expect(status(page)).toContainText("Absensi ditolak");
   await expect(status(page)).toContainText(/di luar area sekolah \(sekitar 3\d\d m/);
   await expect(page.getByRole("button", { name: "Coba lagi" })).toBeVisible();
 
-  const rows = await db("SELECT a.id FROM attendance a JOIN students s ON s.id = a.student_id WHERE s.nis = $1", [E2E_STUDENTS[1]]);
+  const rows = await db("SELECT a.id FROM attendance a JOIN students s ON s.id = a.student_id WHERE s.nis = $1", [
+    E2E_STUDENTS[1],
+  ]);
   expect(rows).toHaveLength(0);
   const [audit] = await db<{ detail: { code: string; distanceM: number } }>(
     `SELECT detail FROM audit_logs a JOIN users u ON u.id = a.user_id WHERE u.username = $1 AND action = 'ATTENDANCE_REJECTED' ORDER BY a.id DESC LIMIT 1`,

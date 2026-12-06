@@ -44,19 +44,28 @@ test.describe("Lokasi sekolah", () => {
     await expect(mapLink).toHaveAttribute("target", "_blank");
 
     // K-04 lokasi aktif tidak punya tombol hapus
-    await page.getByRole("row", { name: /Gedung E2E/ }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: /Gedung E2E/ })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await expect(page.getByRole("button", { name: "Hapus lokasi" })).toHaveCount(0);
 
     // Kembalikan lokasi lama sebagai lokasi aktif
     await page.goto("/admin/lokasi");
-    await page.getByRole("row", { name: /SMK Putra Perdana/ }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: /SMK Putra Perdana/ })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await field(page, "Jadikan lokasi aktif").check();
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(page.getByTestId("flash-message")).toContainText("Gedung E2E tidak dipakai lagi.");
     await expect(page.getByRole("row", { name: /SMK Putra Perdana/ })).toContainText("Aktif");
 
     // K-05 hapus lokasi yang sudah tidak aktif
-    await page.getByRole("row", { name: /Gedung E2E/ }).getByRole("link", { name: "Ubah" }).click();
+    await page
+      .getByRole("row", { name: /Gedung E2E/ })
+      .getByRole("link", { name: "Ubah" })
+      .click();
     await page.getByRole("button", { name: "Hapus lokasi" }).click();
     await page.getByRole("button", { name: "Ya, lanjutkan" }).click();
     await expect(page).toHaveURL("/admin/lokasi");

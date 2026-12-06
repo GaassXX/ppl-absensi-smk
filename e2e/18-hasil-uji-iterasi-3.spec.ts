@@ -1,6 +1,17 @@
 // Iterasi 3 dari hasil uji (docs/arsip/perbaikan-hasil-uji.md): PU-12 sampai PU-15.
 import { expect, test, type Page } from "@playwright/test";
-import { db, ensureClass, ensureStudent, ensureSubject, field, jakartaNow, login, loginAdmin, logout, setScheduleTime } from "./helpers";
+import {
+  db,
+  ensureClass,
+  ensureStudent,
+  ensureSubject,
+  field,
+  jakartaNow,
+  login,
+  loginAdmin,
+  logout,
+  setScheduleTime,
+} from "./helpers";
 
 /** Siswa uji dengan password sama dengan akun seed. Aman dipanggil berulang kali. */
 async function createStudent(nis: string, name: string, className = "XII E2E AKUN") {
@@ -74,9 +85,9 @@ test.describe("PU-14 impor siswa per kelas", () => {
 
     const single = await page.request.get("/admin/siswa/impor/template");
     // I4-05: kolom nisn dan jk (L/P) boleh dikosongkan.
-    expect((await single.text()).replace(/^﻿/, "").trim()).toBe("nis,nama,nisn,jk");
+    expect((await single.text()).replace(/^\uFEFF/, "").trim()).toBe("nis,nama,nisn,jk");
     const multi = await page.request.get("/admin/siswa/impor/template?kolom=kelas");
-    expect((await multi.text()).replace(/^﻿/, "").trim()).toBe("nis,nama,kelas,nisn,jk");
+    expect((await multi.text()).replace(/^\uFEFF/, "").trim()).toBe("nis,nama,kelas,nisn,jk");
   });
 
   test("impor satu kelas dengan pratinjau, lalu siswa wajib ganti password saat login pertama", async ({ page }) => {
@@ -100,7 +111,9 @@ test.describe("PU-14 impor siswa per kelas", () => {
     const preview = page.getByTestId("import-preview");
     await expect(preview).toContainText(`Baris 2: kelas X RPL 9 berbeda dengan kelas yang dipilih (${CLASS}).`);
     await page.getByRole("button", { name: "Impor siswa" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Impor dibatalkan" })).toContainText("berbeda dengan kelas yang dipilih");
+    await expect(page.getByRole("alert").filter({ hasText: "Impor dibatalkan" })).toContainText(
+      "berbeda dengan kelas yang dipilih",
+    );
 
     await field(page, "File CSV").setInputFiles({
       name: "siswa.csv",
@@ -135,7 +148,9 @@ test.describe("PU-14 impor siswa per kelas", () => {
     await expect(page.locator("#newPassword-error")).toHaveText("Password baru harus berbeda dari password lama.");
     await changePassword(page, "99310001", "rahasia-impor-1");
     await expect(page).toHaveURL("/siswa");
-    const [user] = await db<{ must_change_password: boolean }>("SELECT must_change_password FROM users WHERE username = '99310001'");
+    const [user] = await db<{ must_change_password: boolean }>(
+      "SELECT must_change_password FROM users WHERE username = '99310001'",
+    );
     expect(user.must_change_password).toBe(false);
 
     await logout(page);
@@ -177,9 +192,14 @@ test.describe("PU-13 input jam jadwal", () => {
       await expect(page.getByRole("row", { name: new RegExp(SUBJECT) })).toContainText("08:00-09:20");
 
       // Jadwal lama dengan menit bukan kelipatan 5 tetap terbaca di form ubah.
-      await db("UPDATE schedules SET start_time = '08:07' WHERE subject_id = (SELECT id FROM subjects WHERE name = $1)", [SUBJECT]);
+      await db("UPDATE schedules SET start_time = '08:07' WHERE subject_id = (SELECT id FROM subjects WHERE name = $1)", [
+        SUBJECT,
+      ]);
       await page.reload();
-      await page.getByRole("row", { name: new RegExp(SUBJECT) }).getByRole("link", { name: "Ubah" }).click();
+      await page
+        .getByRole("row", { name: new RegExp(SUBJECT) })
+        .getByRole("link", { name: "Ubah" })
+        .click();
       await expectTime(page, "Jam mulai", "08:07");
       await expectTime(page, "Jam selesai", "09:20");
     } finally {
