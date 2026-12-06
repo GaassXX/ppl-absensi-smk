@@ -63,6 +63,10 @@ Iterasi 4 langkah 1, data master (lihat [`docs/arsip/iterasi-4-langkah-1.md`](do
 - [x] Kartu "Persiapan tahun ajaran" di dashboard admin
 - [x] Teks isian minimal 16px dan tombol minimal 44px di halaman HP, agar nyaman untuk semua umur
 
+Iterasi 4 langkah 4, alur izin (lihat `docs/2-pekerjaan.md` I4-16):
+
+- [x] Lampiran surat izin dan surat dokter (foto atau PDF, maksimal 2 MB). Foto dikecilkan di HP, bisa disusulkan atau diganti selama izin belum dikonfirmasi. Wajib untuk sakit 5 hari sekolah atau lebih. File dihapus otomatis setelah masa simpan (awalnya sampai akhir semester berikutnya)
+
 ## Tech Stack
 
 | Lapisan | Teknologi |
@@ -204,7 +208,8 @@ $env:PORT="3000"; $env:ORIGIN="http://localhost:3000"; npm start
 | `CHECKOUT_AFTER_PERCENT` | Opsional. Absen selesai dibuka setelah sekian persen durasi pelajaran | `66.67` |
 | `CHECKOUT_GRACE_MINUTES` | Opsional. Absen selesai masih diterima N menit setelah jam pelajaran berakhir | `10` |
 | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Opsional. Username dikunci sementara setelah sekian kali password salah dalam sekian menit | `5`, `15` |
-| `BODY_SIZE_LIMIT` | Batas ukuran kiriman form di mode production. Harus di atas 512 KB, batas file impor siswa | `1M` |
+| `BODY_SIZE_LIMIT` | Batas ukuran kiriman form di mode production. Harus cukup untuk lampiran izin (2 MB) dan file impor siswa (512 KB) | `3M` |
+| `UPLOAD_DIR` | Opsional. Folder lampiran surat izin, di luar `static/`. Di hosting, pastikan folder ini tidak hilang saat aplikasi dipasang ulang | `uploads` |
 | `PORT`, `ORIGIN` | Diisi saat `npm start`, bukan di `.env`. Port server dan alamat yang dibuka di browser | `3000`, `http://localhost:3000` |
 
 Jangan pernah meng-commit file `.env`. Gunakan `.env.example` sebagai acuan bagi anggota tim.
@@ -288,11 +293,14 @@ npm run db:backup                          # simpan ke ./backups, 14 backup tera
 BACKUP_DIR=/mnt/backup KEEP=30 npm run db:backup
 ```
 
-Skrip memakai `pg_dump` jika terpasang, atau menjalankannya di dalam container `absensi-db` (Docker/Podman). Untuk memulihkan:
+Skrip memakai `pg_dump` jika terpasang, atau menjalankannya di dalam container `absensi-db` (Docker/Podman). Folder lampiran izin (`UPLOAD_DIR`) ikut disimpan sebagai `lampiran-YYYYMMDD-HHMMSS.tar.gz`. Untuk memulihkan:
 
 ```bash
 pg_restore --clean --no-owner -d "$DATABASE_URL" backups/absensi-YYYYMMDD-HHMMSS.dump
+tar -xzf backups/lampiran-YYYYMMDD-HHMMSS.tar.gz -C .   # lampiran, jika UPLOAD_DIR=uploads
 ```
+
+**Lampiran izin** dihapus otomatis sekali sehari setelah masa simpannya berakhir (diatur di menu **Pengaturan**, beserta tombol **Bersihkan sekarang**). Backup lama masih berisi file yang sudah dihapus sampai backup itu terhapus oleh rotasi `KEEP`.
 
 Contoh jadwal backup harian dengan `crontab -e` di server:
 
@@ -399,7 +407,7 @@ Rencana lengkap ada di [`docs/1-rencana.md`](docs/1-rencana.md), pekerjaan yang 
 
 **Semua form ditolak dengan "Cross-site POST form submissions are forbidden".** `npm start` dijalankan tanpa `ORIGIN`, atau `ORIGIN` berbeda dengan alamat yang dibuka di browser. Lihat langkah 6.
 
-**Impor file siswa di atas 512 KB menampilkan halaman error, bukan pesan "Ukuran file maksimal 512 KB".** Tambahkan `BODY_SIZE_LIMIT=1M` di `.env` (contohnya di `.env.example`).
+**Lampiran izin di atas 512 KB atau impor file siswa menampilkan halaman error, bukan pesan "Ukuran ... maksimal ...".** Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (contohnya di `.env.example`). Hanya berlaku di `npm start`.
 
 **`npm run dev` menolak jalan karena versi Node.js.** SvelteKit 3 butuh Node.js 22.17 ke atas.
 

@@ -32,7 +32,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | I4-13 | Halaman Aturan sekolah | | S | | [ ] |
 | I4-14 | Rekap rapor per semester | | M | | [ ] |
 | I4-15 | Kunci rekap semester | I4-14 | S | | [ ] |
-| I4-16 | Lampiran surat izin dan surat dokter | D-05 | S | | [ ] |
+| I4-16 | Lampiran surat izin dan surat dokter | | S | | [~] |
 | I4-17 | Satu siswa bisa punya lebih dari satu orang tua | | S | | [ ] |
 | I4-18 | Orang tua bisa mengajukan izin | I4-17 | S | | [ ] |
 | I4-19 | Ringkasan alpa dan terlambat untuk orang tua | | S | | [ ] |
@@ -129,10 +129,10 @@ Untuk migrasi kecil, cukup `npm run db:migrate`. Cara membuat migrasi baru ada d
 
 #### I4-16 Lampiran surat izin dan surat dokter (S)
 
-Melanjutkan PU-16. Bergantung pada D-05 (tempat menyimpan file).
+Melanjutkan PU-16. Sudah dibuat, menunggu ditinjau. Tempat menyimpan file sudah diputuskan di D-05: folder di server.
 
 - **Isian lampiran selalu tampil** di form izin dan sakit sejak awal, dengan label "(opsional)". Untuk izin, lampirannya surat dari orang tua. Untuk sakit, lampirannya surat dokter.
-- **Wajib untuk sakit 5 hari sekolah atau lebih** (keputusan 3 Desember 2026). Angka 5 diatur di Aturan sekolah. Jika sekolah masuk 6 hari seminggu, Admin mengubahnya menjadi 6.
+- **Wajib untuk sakit 5 hari sekolah atau lebih** (keputusan 3 Desember 2026). Angka 5 diatur Admin di halaman Pengaturan, bagian "Lampiran surat izin dan surat dokter" (pindah ke Aturan sekolah jika I4-13 sudah dibuat). Jika sekolah masuk 6 hari seminggu, Admin mengubahnya menjadi 6.
   - **Hari sekolah** dihitung dengan aturan yang sama dengan rekap rapor (`isSchoolDay` di `src/lib/attendance/report-rules.ts`): hari yang ada jadwal untuk kelas siswa, dikurangi hari libur di kalender sekolah. Sabtu, Minggu, dan tanggal merah tidak dihitung.
   - **Sakit yang diperpanjang ikut dihitung**, asalkan bersambung, yaitu pengajuan baru dimulai pada hari sekolah berikutnya setelah pengajuan lama selesai.
   - Contoh:
@@ -148,13 +148,21 @@ Melanjutkan PU-16. Bergantung pada D-05 (tempat menyimpan file).
   - Teks bantuan di bawah isian: "Wajib jika sakit 5 hari sekolah atau lebih, misalnya Senin sampai Jumat. Sabtu, Minggu, dan hari libur tidak dihitung."
   - Jika wajib tetapi kosong, form menolak dengan pesan "Sakit 5 hari sekolah atau lebih wajib melampirkan surat dokter."
   - Pemeriksaan ini dilakukan di server, bukan hanya di form.
-- **Lampiran bisa disusulkan.** Selama pengajuan belum dikonfirmasi, siswa atau orang tua bisa menambah atau mengganti lampiran, karena surat dokter sering baru didapat belakangan (`4-riset-sekolah.md` bagian 2.3).
+- **Lampiran bisa disusulkan.** Selama pengajuan belum dikonfirmasi, siswa bisa menambah atau mengganti lampiran lewat tombol **Tambah lampiran** atau **Ganti lampiran** di daftar pengajuannya, karena surat dokter sering baru didapat belakangan (`4-riset-sekolah.md` bagian 2.3). Orang tua menyusul setelah I4-18.
 - **Saat melampirkan:**
   - Foto bisa diambil langsung dari kamera HP atau dipilih dari galeri.
-  - Gambar dikecilkan sebelum diunggah. Ada pratinjau sebelum dikirim.
-  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB.
+  - Gambar dikecilkan di HP sebelum diunggah (sisi terpanjang 1600 piksel), supaya hemat kuota. Ada pratinjau dan tombol **Hapus pilihan** sebelum dikirim.
+  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Server memeriksa isi file, bukan hanya namanya.
 - **Wali kelas** melihat lampiran langsung di halaman konfirmasi izin, bisa diperbesar, tanpa perlu mengunduh. Pengajuan tanpa lampiran tetap bisa dikonfirmasi selama lampirannya tidak wajib.
-- **Yang boleh membuka file:** siswa yang bersangkutan, orang tuanya, wali kelasnya, Admin TU, dan Guru BK. File disajikan lewat Route Handler yang memeriksa hak akses, bukan dari folder `public/`.
+- **Yang boleh membuka file:** siswa yang bersangkutan, orang tuanya, wali kelasnya (kelas hari ini atau kelas pada tanggal izin), Admin TU, dan Guru BK. Orang lain mendapat "tidak ditemukan". File disajikan lewat `/lampiran/[id]` yang memeriksa hak akses, bukan dari folder `static/`.
+- **Penyimpanan (D-05):** folder `uploads/` di server (bisa diganti lewat `UPLOAD_DIR`), dengan nama file acak. Semua akses file lewat `src/lib/server/attachments.ts`, supaya nanti bisa dipindah ke penyimpanan awan tanpa mengubah halaman.
+- **Kapan file dihapus:**
+  - Lampiran diganti: file lama langsung dihapus.
+  - Pengajuan dibatalkan: lampirannya langsung dihapus.
+  - **Masa simpan berakhir:** lampiran disimpan sampai akhir semester berikutnya setelah semester tanggal izin (angka 1 semester bisa diubah Admin di Pengaturan). Setelah itu filenya dihapus, tetapi data izinnya tetap ada dengan tulisan "Lampiran sudah dihapus karena masa simpan berakhir.". Jika semester berikutnya belum dibuat Admin, file tetap disimpan.
+  - File tanpa data izin (misalnya simpan ke database gagal) ikut dibersihkan.
+  - Pembersihan berjalan otomatis sekali sehari dan bisa dijalankan Admin lewat tombol **Bersihkan sekarang** di Pengaturan. Di sana juga tampil jumlah dan ukuran lampiran yang tersimpan.
+  - Backup (`scripts/backup-db.sh`) ikut menyimpan folder lampiran. Backup lama masih berisi file yang sudah dihapus sampai backup itu terhapus oleh rotasi.
 
 #### I4-17 Lebih dari satu orang tua per siswa (S)
 
