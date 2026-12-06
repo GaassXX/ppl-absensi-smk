@@ -134,7 +134,7 @@ Riset ini memeriksa dua hal: apakah alur di aplikasi kita sesuai dengan cara SMA
 | Surat izin ditujukan ke wali kelas | Wali kelas mengonfirmasi izin dan sakit, Admin TU sebagai cadangan |
 | Surat izin sering disusulkan saat siswa masuk kembali | Izin bisa diajukan sampai 7 hari setelah tanggalnya |
 | Siswa bermasalah diserahkan ke Guru BK | Guru BK hanya melihat data, punya daftar siswa perlu perhatian dan catatan tindak lanjut |
-| Dispensasi berasal dari tugas sekolah, dan di SMAN 37 Jakarta dihitung hadir | Dispensasi tidak diajukan lewat form izin siswa, dan dihitung hadir. Siapa pembuatnya belum sesuai (PS-12) |
+| Dispensasi berasal dari tugas sekolah, dan di SMAN 37 Jakarta dihitung hadir | Dispensasi tidak diajukan lewat form izin siswa, dan dihitung hadir. Dibuat wali kelas atau Admin TU (PS-12) |
 | Kalender pendidikan provinsi dan agenda sekolah | Kalender sekolah (libur dan kegiatan). Sesi pelajaran tidak bisa dibuka di hari libur |
 | Keputusan berdasarkan absensi bisa dipersoalkan | Absen manual wajib alasan, ditandai "Manual", dan tercatat di audit log |
 
@@ -155,7 +155,7 @@ Kode memakai awalan `PS` (perbedaan sistem). Kode `DB` di kolom terakhir merujuk
 | PS-09 | Rekap dan rapor memakai **NISN** | Hanya ada **NIS** (nomor lokal sekolah) | Tambah NISN | S | Selesai (I4-05) | DB-13 |
 | PS-10 | Jurnal menyarankan **QR yang berganti-ganti**, karena foto QR bisa dikirim ke teman | QR dibuat sekali per sesi dan tidak berganti. Lokasi GPS tetap menjadi penghalang kedua | QR berganti setiap 30 detik | S | Belum (I4-21) | |
 | PS-11 | **PKL** dicatat lewat jurnal harian yang ditandatangani pembimbing dari tempat kerja | Paling jauh, siswa PKL diberi dispensasi | Tetap di luar lingkup, disebut sebagai pengembangan lanjutan | C | Di luar lingkup | |
-| PS-12 | **Surat dispensasi dibuat TU atau bagian kesiswaan**, ditandatangani wakasek kesiswaan atau kepala sekolah (bagian 2.5) | Semua guru bisa membuat dispensasi untuk siswa mana pun, langsung berlaku. Dua penguji juga menganggapnya aneh | Admin TU menginput dispensasi dari surat yang sudah ditandatangani, dengan nomor surat. Guru dan wali kelas cukup melihat | S | Diusulkan (revisi D-01 di `3-keputusan.md` bagian 1.1, pekerjaan I4-22) | |
+| PS-12 | **Surat dispensasi dibuat TU atau bagian kesiswaan**, ditandatangani wakasek kesiswaan atau kepala sekolah (bagian 2.5) | Semua guru bisa membuat dispensasi untuk siswa mana pun, langsung berlaku. Dua penguji juga menganggapnya aneh | Dispensasi hanya dibuat wali kelas (untuk siswa kelasnya) dan Admin TU | S | Dikerjakan (revisi D-01 di `3-keputusan.md` bagian 1.1, pekerjaan I4-22) | |
 
 ### 5.3 Cara mengubah hitungan per pelajaran menjadi per hari (PS-01)
 

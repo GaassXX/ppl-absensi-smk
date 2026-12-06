@@ -162,7 +162,7 @@ Enum adalah kolom yang isinya hanya boleh salah satu dari daftar nilai tertentu.
 | `AttendanceStatus` | `HADIR`, `TERLAMBAT` | Ditentukan otomatis oleh server, atau dipilih guru saat absen manual. Alpa **tidak** disimpan, tetapi dihitung saat laporan dibuat |
 | `AttendanceMethod` | `QR`, `MANUAL` | Cara kehadiran dicatat |
 | `EventType` | `CHECK_IN`, `CHECK_OUT` | Jenis kejadian lokasi: absen masuk dan absen selesai |
-| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI` | Jenis pengajuan. `DISPENSASI` dibuat guru atau Admin TU dan langsung `APPROVED`. Diusulkan hanya Admin TU (revisi D-01, I4-22) |
+| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI` | Jenis pengajuan. `DISPENSASI` dibuat wali kelas atau Admin TU dan langsung `APPROVED` (D-01) |
 | `LeaveStatus` | `PENDING`, `APPROVED`, `REJECTED` | Status konfirmasi pengajuan |
 | `SchoolEventType` | `LIBUR`, `KEGIATAN` | Jenis entri kalender sekolah |
 | `CounselingStatus` | `DIPROSES`, `SELESAI` | Status catatan tindak lanjut BK |
@@ -379,7 +379,7 @@ Catatan lokasi tiap kejadian (absen masuk dan absen selesai).
 | inside_radius | boolean | NN | Hasil validasi geofencing |
 
 ### 6.17 `leave_requests`
-Pengajuan izin atau sakit dari siswa, dan dispensasi dari guru/Admin TU (`type = DISPENSASI`).
+Pengajuan izin atau sakit dari siswa, dan dispensasi dari wali kelas/Admin TU (`type = DISPENSASI`).
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|

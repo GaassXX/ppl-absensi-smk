@@ -1,7 +1,10 @@
 // MD-06: dispensasi untuk siswa yang mengikuti kegiatan sekolah (MG-14), dari src/app/actions/dispensation.ts dan
-// src/lib/queries/dispensation.ts. Berbeda dengan izin/sakit, dispensasi dibuat guru, wali kelas, atau Admin TU
+// src/lib/queries/dispensation.ts. Berbeda dengan izin/sakit, dispensasi dibuat wali kelas atau Admin TU
 // (bukan diajukan siswa), bisa untuk banyak siswa sekaligus, dan langsung disetujui sehingga siswa tidak dihitung
 // alpa pada tanggal itu.
+//
+// D-01 (revisi 6 Desember 2026, dari hasil uji 3 Desember): guru hanya boleh membuat dispensasi untuk siswa kelas
+// walinya. Admin TU untuk siswa kelas mana pun. Sebelumnya semua guru boleh, untuk siswa kelas mana pun.
 //
 // Dipakai halaman /guru/dispensasi dan /admin/dispensasi (action `create` dan `cancel`). Id dispensasi yang
 // dibatalkan dikirim lewat isian tersembunyi, pengganti `.bind()`. Pemanggil wajib sudah memanggil requireRole,
@@ -21,6 +24,7 @@ import {
 import { logAudit } from "./audit.js";
 import type { CurrentUser } from "./auth.js";
 import { db } from "./db.js";
+import type { HomeroomClass } from "./homeroom.js";
 import { getClasses } from "./queries/academic.js";
 import { leaveRequests } from "./schema.js";
 import { schoolNow } from "./school-time.js";
@@ -29,7 +33,20 @@ import { USER_NAME_WITH } from "./user-name.js";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIST_LIMIT = 100;
 
-export async function createDispensation(user: CurrentUser, formData: FormData) {
+/** Pesan untuk guru yang bukan wali kelas, dipakai di halaman dan di action. */
+export const NOT_HOMEROOM_MESSAGE =
+  "Dispensasi dibuat oleh wali kelas siswa atau Admin TU. Jika siswa Anda ikut kegiatan, sampaikan ke wali kelasnya.";
+
+/**
+ * Membuat dispensasi untuk siswa yang dipilih.
+ * - Admin TU: siswa kelas mana pun.
+ * - Guru: `homeroomClasses` wajib diisi kelas walinya (dari requireTeacher). Semua siswa yang dipilih harus
+ *   terdaftar di salah satu kelas itu hari ini. Jika ada yang tidak, seluruh kiriman ditolak.
+ */
+export async function createDispensation(user: CurrentUser, formData: FormData, homeroomClasses: HomeroomClass[] = []) {
+  if (user.role !== "ADMIN" && homeroomClasses.length === 0) {
+    return fail(403, { message: NOT_HOMEROOM_MESSAGE } satisfies FormState);
+  }
   const parsed = dispensationSchema.safeParse({
     dateFrom: formData.get("dateFrom"),
     dateTo: formData.get("dateTo"),
@@ -63,6 +80,32 @@ export async function createDispensation(user: CurrentUser, formData: FormData) 
   }
 
   const ids = [...new Set(data.studentIds)];
+  if (user.role !== "ADMIN") {
+    // Kelas siswa hari ini, sama dengan daftar siswa yang ditampilkan di form.
+    const inHomeroom = await db.query.students.findMany({
+      where: {
+        id: { in: ids },
+        enrollments: { classId: { in: homeroomClasses.map((c) => c.id) }, ...enrolledOn(schoolNow().date) },
+      },
+      columns: { id: true },
+    });
+    if (inHomeroom.length < ids.length) {
+      await logAudit({
+        userId: user.id,
+        action: "DISPENSATION_REJECTED",
+        entity: "leave_requests",
+        detail: { studentIds: ids.filter((id) => !inHomeroom.some((s) => s.id === id)), reason: "NOT_HOMEROOM" },
+      });
+      return fail(
+        403,
+        fieldError(
+          "studentIds",
+          `Anda hanya bisa membuat dispensasi untuk siswa kelas wali Anda (${homeroomClasses.map((c) => c.name).join(", ")}).`,
+          formData,
+        ),
+      );
+    }
+  }
   const students = await db.query.students.findMany({
     where: { id: { in: ids }, status: "AKTIF", user: { isActive: true } },
     columns: { id: true, name: true },
@@ -190,17 +233,20 @@ async function findDispensations({ createdBy, classIds, date }: { createdBy?: nu
 export type DispensationRow = Awaited<ReturnType<typeof findDispensations>>[number];
 
 /**
- * - `createdBy`: hanya dispensasi buatan pengguna ini (halaman guru). Kosong = semua (Admin TU).
- * - `homeroomClasses`: kelas wali pengguna. Wali kelas melihat semua dispensasi siswa kelasnya,
- *   termasuk buatan guru lain, beserta nama pembuatnya (PU-15).
+ * - Admin TU: tanpa pilihan. Semua kelas bisa dipilih, dan daftar berisi semua dispensasi terbaru.
+ * - Guru: `createdBy` = pengguna ini, `homeroomClasses` = kelas walinya (boleh kosong). Hanya kelas wali yang bisa
+ *   dipilih, dan langsung terpilih jika hanya satu. Wali kelas melihat semua dispensasi siswa kelasnya, termasuk
+ *   buatan Admin TU, beserta nama pembuatnya (PU-15). `dispensations` hanya berisi buatannya sendiri yang tidak
+ *   ada di daftar kelas itu, misalnya yang dibuat sebelum D-01 direvisi, agar tidak tampil dua kali.
  */
 export async function getDispensationPageData(
   kelas: string | null,
-  { createdBy, homeroomClasses = [] }: { createdBy?: number; homeroomClasses?: { id: number }[] } = {},
+  { createdBy, homeroomClasses }: { createdBy?: number; homeroomClasses?: HomeroomClass[] } = {},
 ) {
   const today = schoolNow().date;
-  const classes = await getClasses();
-  const selected = kelas === null ? undefined : classes.find((c) => c.name === kelas);
+  const classes = homeroomClasses ?? (await getClasses());
+  const selected =
+    kelas === null ? (homeroomClasses?.length === 1 ? homeroomClasses[0] : undefined) : classes.find((c) => c.name === kelas);
   const [students, dispensations, classDispensations] = await Promise.all([
     selected
       ? db.query.students.findMany({
@@ -214,15 +260,16 @@ export async function getDispensationPageData(
         })
       : Promise.resolve([]),
     findDispensations({ createdBy, date: today }),
-    homeroomClasses.length
+    homeroomClasses?.length
       ? findDispensations({ classIds: homeroomClasses.map((c) => c.id), date: today })
       : Promise.resolve(null),
   ]);
+  const inClassList = new Set(classDispensations?.map((d) => d.id));
   return {
     classNames: classes.map((c) => c.name),
     className: selected?.name,
     students,
-    dispensations,
+    dispensations: dispensations.filter((d) => !inClassList.has(d.id)),
     classDispensations,
     today,
   };
