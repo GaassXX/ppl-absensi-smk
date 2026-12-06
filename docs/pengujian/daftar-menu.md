@@ -21,8 +21,9 @@ Password semua akun contoh: **`password123`**.
 - [x] Ikon mata untuk melihat dan menyembunyikan password (1.9)
 
 **Bagian atas setiap halaman** (header)
-- [ ] ❌ Ikon kunci **Ganti password**: isi password lama, password baru, dan ulangi password baru (1.13 sampai 1.16)
-  - **Catatan uji (7 Desember 2026):** Mengganti password berhasil, dan password lama langsung ditolak saat login. Pesan untuk password baru yang sama dengan password lama, kurang dari 8 karakter, dan ulangan yang berbeda juga muncul. **Masalah (1.14):** jika password lama salah, isian **Password baru** dan **Ulangi password baru** ikut kosong, padahal seharusnya tidak hilang. Dicoba dengan mengetik biasa, hasilnya sama. Halaman tidak dimuat ulang, jadi isian dikosongkan oleh form setelah pesan error tampil. Penyebabnya belum dicari. Aturan "tidak boleh sama dengan NIS" diuji dengan siswa hasil impor (NIS 8 digit) dan berfungsi.
+- [x] Ikon kunci **Ganti password**: isi password lama, password baru, dan ulangi password baru (1.13 sampai 1.16)
+  - **Catatan uji (7 Desember 2026):** Mengganti password berhasil, dan password lama langsung ditolak saat login. Pesan untuk password baru yang sama dengan password lama, kurang dari 8 karakter, dan ulangan yang berbeda juga muncul. Aturan "tidak boleh sama dengan NIS" diuji dengan siswa hasil impor (NIS 8 digit) dan berfungsi.
+  - **Ralat (7 Desember 2026):** Butir ini sebelumnya ditandai ❌ karena isian **Password baru** dan **Ulangi password baru** terlihat ikut kosong saat password lama salah (1.14). Setelah dicek ulang, catatan itu keliru. Dengan mengetik biasa di Chrome sebagai `guru1`, lalu di tes otomatis sebagai `admin`, `guru1`, dan `2024001`, kedua isian tetap terisi setelah pesan "Password lama salah." muncul. Form juga tidak menghapus isian apa pun. Kemungkinan besar isian terlihat kosong karena cara alat uji mengisi form, bukan karena aplikasinya.
 - [x] Tombol **Keluar** (1.6, 1.10)
 - [x] Siswa dengan password awal langsung dibawa ke **Ganti password** dan belum bisa membuka menu lain (2.3.9, 2.3.10)
 

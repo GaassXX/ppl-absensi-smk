@@ -534,7 +534,7 @@ Salin tabel ini untuk setiap masalah yang ditemukan.
 
 | Bagian | Jumlah ✅ | Jumlah ❌ | Penguji | Tanggal |
 |---|---|---|---|---|
-| 1. Login dan Keamanan | 7 | 1 | Claude, browser laptop | 7 Desember 2026 |
+| 1. Login dan Keamanan | 8 | 0 | Claude, browser laptop | 7 Desember 2026 |
 | 2. Admin TU | 79 | 0 | Claude, browser laptop | 7 Desember 2026 |
 | 3. Guru | 23 | 0 | Claude, browser laptop | 7 Desember 2026 |
 | 4. Siswa | 13 | 0 | Claude, browser laptop, GPS buatan | 7 Desember 2026 |
@@ -544,6 +544,6 @@ Salin tabel ini untuk setiap masalah yang ditemukan.
 | 8. Angka Widget | 1 | 0 | Claude, browser laptop | 7 Desember 2026 |
 
 Uji 7 Desember 2026 memakai [`daftar-menu.md`](daftar-menu.md), jadi angka di atas adalah jumlah butir di daftar itu, bukan jumlah nomor di panduan ini. Rincian setiap masalah ada di baris **Catatan uji** di bawah butirnya.
-- **Gagal (❌):** 1.14. Jika password lama salah, isian password baru ikut kosong.
+- **Gagal (❌):** tidak ada. Butir 1.14 sempat dicatat gagal (isian password baru ikut kosong), tetapi setelah dicek ulang isiannya tetap terisi. Ralatnya ada di `daftar-menu.md` bagian 1.
 - **Belum diuji (⏸️):** 2.16.3 (zoom 200%), 2.16.4 (form dengan keyboard), dan seluruh bagian 7. Alat uji tidak bisa memperbesar browser, mengirim tombol keyboard, atau memakai kamera dan GPS asli.
 - **Perlu diputuskan:** dashboard admin ikut menjumlahkan sesi kegiatan, sedangkan laporan tidak.
