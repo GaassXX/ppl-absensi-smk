@@ -175,6 +175,7 @@ Skrip backup butuh bash: di Windows jalankan lewat Git Bash atau WSL. Atur `BACK
 |---|---|
 | Port 5432 sudah dipakai | Ubah mapping di `docker-compose.yml` menjadi `"5433:5432"` dan sesuaikan `DATABASE_URL` |
 | `DATABASE_URL belum diisi` | Pastikan `.env` ada di folder utama |
+| `password authentication failed for user "absensi"` | Cek dulu `docker exec -it absensi-db psql -U absensi -d absensi -c "select 1"`. Jika berhasil, port 5432 dijawab PostgreSQL lain (biasanya PostgreSQL yang terpasang di Windows/WSL): matikan PostgreSQL itu, atau pakai port 5433 seperti baris di atas. Jika gagal, volume database dibuat dengan password lain: jalankan `docker compose down -v` (data database terhapus), lalu `docker compose up -d` dan `npm run db:migrate`. Pastikan juga password di `DATABASE_URL` sama dengan `POSTGRES_PASSWORD` |
 | "Cross-site POST form submissions are forbidden" | `ORIGIN` kosong atau berbeda dengan alamat di browser, lihat langkah 6 |
 | Kamera atau lokasi tidak muncul di HP | Harus lewat HTTPS atau `localhost`, dan izin kamera/lokasi diizinkan |
 | Upload lampiran atau impor siswa menampilkan halaman error | Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (hanya untuk `npm start`) |
