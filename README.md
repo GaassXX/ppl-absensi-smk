@@ -2,7 +2,7 @@
 
 Aplikasi web untuk mencatat kehadiran siswa dengan **QR Code** dan **validasi lokasi GPS**, pengganti mesin fingerprint sekolah. Disusun dari dokumen SRS Kelompok 7, mata kuliah Pengembangan Perangkat Lunak, Universitas Esa Unggul.
 
-Rencana, pekerjaan, keputusan, aturan absensi, dan panduan uji ada di folder [`docs/`](docs/README.md).
+Rencana, pekerjaan, keputusan, aturan absensi, dan panduan uji ada di folder [`docs/`](docs/README.md). Isi setiap folder project dijelaskan di [`docs/7-struktur-folder.md`](docs/7-struktur-folder.md).
 
 ## Peran Pengguna
 

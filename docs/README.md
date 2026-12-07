@@ -12,6 +12,7 @@ Folder ini berisi semua dokumen proyek selain kode. Dokumen ditulis supaya bisa 
 | Tahu cara sekolah sungguhan mengurus absensi, dan bedanya dengan aplikasi kita | [`4-riset-sekolah.md`](4-riset-sekolah.md) |
 | Tahu data apa yang disimpan aplikasi (untuk programmer: struktur database) | [`5-database.md`](5-database.md) |
 | Tahu kenapa dan bagaimana aplikasi dipindah ke SvelteKit (untuk programmer) | [`6-migrasi-sveltekit.md`](6-migrasi-sveltekit.md) |
+| Tahu isi setiap folder di project dan harus membuka folder mana | [`7-struktur-folder.md`](7-struktur-folder.md) |
 | Menguji aplikasi | [`pengujian/panduan-uji.md`](pengujian/panduan-uji.md) |
 | Tahu menu apa saja di setiap peran dan apa yang bisa dilakukan di dalamnya, sebagai daftar centang saat uji di browser | [`pengujian/daftar-menu.md`](pengujian/daftar-menu.md) |
 | Melihat pekerjaan yang sudah selesai | [`arsip/`](arsip/) |
@@ -25,6 +26,7 @@ docs/
 ├── 4-riset-sekolah.md      riset cara sekolah mengurus absensi
 ├── 5-database.md           data yang disimpan aplikasi
 ├── 6-migrasi-sveltekit.md  pemindahan aplikasi dari Next.js ke SvelteKit
+├── 7-struktur-folder.md    isi setiap folder di project
 ├── pengujian/
 │   ├── panduan-uji.md      langkah uji semua fitur
 │   ├── daftar-menu.md      daftar menu per peran dan isinya, untuk uji di browser
