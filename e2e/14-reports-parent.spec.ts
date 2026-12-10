@@ -96,7 +96,9 @@ test("R-02 filter kelas dan periode lewat form", async ({ page }) => {
   await loginAdmin(page);
   // Pilihan kelas mengikuti tahun ajaran periode yang sedang dibuka (I4-09), jadi mulai dari periode Oktober 2026.
   await page.goto(`/admin/laporan?${PERIOD}`);
-  await page.getByLabel("Kelas").selectOption(CLASS);
+  // Dicari sebagai dropdown, supaya kotak ringkasan "Total kelas" di tabel rekap tidak ikut terpilih. Label persis
+  // tidak bisa dipakai: labelnya membungkus dropdown, jadi teks pilihan ikut terbaca sebagai nama.
+  await page.getByRole("combobox", { name: "Kelas" }).selectOption(CLASS);
   await page.getByLabel("Dari tanggal").fill("2026-10-06");
   await page.getByLabel("Sampai tanggal").fill("2026-10-06");
   await page.getByRole("button", { name: "Tampilkan" }).click();
