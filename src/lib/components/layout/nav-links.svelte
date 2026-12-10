@@ -4,7 +4,8 @@
   import { cn } from "#lib/utils.js";
   import { visibleNavItems, type NavFeature } from "./nav-config.js";
 
-  type Variant = "sidebar" | "top" | "bottom";
+  /** `header`: deretan menu di header Guru/Siswa pada layar laptop, pengganti menu bawah. */
+  type Variant = "sidebar" | "top" | "bottom" | "header";
 
   let { role, variant, features }: { role: Role; variant: Variant; features?: NavFeature[] } = $props();
 
@@ -12,6 +13,10 @@
   const rootHref = $derived(items[0]?.href ?? "/");
 
   function isActive(pathname: string, href: string) {
+    // Halaman boleh menentukan sendiri menu yang aktif lewat `navActive` di data halaman, misalnya sesi yang sedang
+    // berjalan dibuka dari Beranda walaupun alamatnya di bawah Riwayat Sesi.
+    const override: unknown = page.data.navActive;
+    if (typeof override === "string") return href === override;
     // Menu beranda hanya aktif jika path persis sama, menu lain juga aktif untuk sub-halaman.
     if (href === rootHref) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -24,6 +29,8 @@
     variant === "sidebar" && "flex flex-col gap-1",
     variant === "top" && "flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]",
     variant === "bottom" && "grid auto-cols-fr grid-flow-col",
+    // Jika nama pengguna sangat panjang, menu boleh digeser ke samping daripada menimpa tombol nama.
+    variant === "header" && "flex items-center gap-1 overflow-x-auto [scrollbar-width:none]",
   )}
 >
   {#each items as { href, label, icon: Icon, group }, index (href)}
@@ -60,6 +67,12 @@
           "flex-col gap-1 rounded-lg py-2 text-center text-xs leading-tight",
           active ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
         ],
+        variant === "header" && [
+          "min-h-10 shrink-0 gap-2 rounded-lg px-3 whitespace-nowrap",
+          active
+            ? "bg-accent font-semibold text-accent-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        ],
       )}
     >
       {#if variant === "bottom"}
@@ -72,7 +85,15 @@
           <Icon class="size-5" aria-hidden="true" />
         </span>
       {:else}
-        <Icon class={cn("size-4", variant === "sidebar" && active && "text-primary")} aria-hidden="true" />
+        <!-- Di header, ikon baru muncul mulai layar 1280 px: di laptop 1024 px lima menu guru tidak muat dengan ikon. -->
+        <Icon
+          class={cn(
+            "size-4",
+            (variant === "sidebar" || variant === "header") && active && "text-primary",
+            variant === "header" && "hidden xl:block",
+          )}
+          aria-hidden="true"
+        />
       {/if}
       {label}
       {#if variant === "sidebar" && active}

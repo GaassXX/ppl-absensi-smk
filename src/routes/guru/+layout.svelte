@@ -5,4 +5,4 @@
   let { data, children }: LayoutProps = $props();
 </script>
 
-<MobileShell user={data.user} features={data.features}>{@render children()}</MobileShell>
+<MobileShell user={data.user} features={data.features} wide>{@render children()}</MobileShell>

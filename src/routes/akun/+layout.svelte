@@ -12,5 +12,6 @@
 {:else if data.user.role === "ADMIN" || data.user.role === "COUNSELOR"}
   <AdminShell user={data.user}>{@render children()}</AdminShell>
 {:else}
-  <MobileShell user={data.user} features={data.features}>{@render children()}</MobileShell>
+  <!-- Lebar layout guru disamakan dengan halaman guru lain, supaya menu di header tidak bergeser. -->
+  <MobileShell user={data.user} features={data.features} wide={data.user.role === "TEACHER"}>{@render children()}</MobileShell>
 {/if}
