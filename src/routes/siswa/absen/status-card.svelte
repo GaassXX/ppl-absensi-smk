@@ -38,8 +38,8 @@
     <Icon class={spin ? "size-9 animate-spin" : "size-9"} />
   </span>
   <h2 class="text-xl font-bold">{title}</h2>
-  <!-- Sama dengan versi React: isi kartu adalah flex-col, jadi teks dan setiap <strong> menjadi baris sendiri
-       (dicatat sebagai temuan di docs/6-migrasi-sveltekit.md, diperbaiki setelah peralihan). -->
+  <!-- Isi kartu disusun ke bawah, jadi setiap kalimat dibungkus <p> di attendance-flow.svelte. Teks tanpa <p> akan
+       terpecah: setiap potongan teks dan setiap <strong> menjadi baris sendiri (bug lama MG-13). -->
   <div class="flex max-w-sm flex-col items-center gap-4 text-sm text-muted-foreground [&_strong]:text-foreground">
     {@render children?.()}
   </div>

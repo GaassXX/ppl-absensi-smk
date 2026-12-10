@@ -149,12 +149,12 @@
     <QrScanner {onScan} />
   {:else if flow.step === "locating" || flow.step === "submitting"}
     <StatusCard icon={LoaderCircle} spin title={flow.step === "locating" ? "Mencari lokasi Anda..." : "Mengirim absensi..."}>
-      {#if flow.step === "locating"}Izinkan akses lokasi jika diminta. Proses ini bisa memakan waktu beberapa detik.{/if}
+      {#if flow.step === "locating"}<p>Izinkan akses lokasi jika diminta. Proses ini bisa memakan waktu beberapa detik.</p>{/if}
     </StatusCard>
   {:else if flow.step === "location_error"}
     {@const { token, message } = flow}
     <StatusCard icon={MapPin} title="Lokasi tidak terbaca" tone="error">
-      {message}
+      <p>{message}</p>
       <div class="flex flex-wrap justify-center gap-2">
         <Button onclick={() => send(token, "auto")}>Coba lagi</Button>
         <Button variant="outline" onclick={scanAgain}>Scan ulang</Button>
@@ -163,8 +163,10 @@
   {:else if flow.step === "network_error"}
     {@const { token, mode, position } = flow}
     <StatusCard icon={WifiOff} title="Absensi gagal terkirim" tone="error">
-      Koneksi internet terputus atau server tidak bisa dihubungi. Absensi Anda <strong>belum</strong> tercatat. Biarkan halaman
-      ini terbuka: absensi dikirim ulang otomatis saat koneksi kembali, atau tekan Coba lagi.
+      <p>
+        Koneksi internet terputus atau server tidak bisa dihubungi. Absensi Anda <strong>belum</strong> tercatat. Biarkan halaman ini
+        terbuka: absensi dikirim ulang otomatis saat koneksi kembali, atau tekan Coba lagi.
+      </p>
       <div class="flex flex-wrap justify-center gap-2">
         <Button onclick={() => send(token, mode, position)}>Coba lagi</Button>
       </div>
@@ -177,29 +179,33 @@
         title={r.status === "HADIR" ? "Absen masuk berhasil" : "Absen masuk berhasil (Terlambat)"}
         tone={r.status === "HADIR" ? "success" : "warning"}
       >
-        {r.subject}, tercatat pukul <strong>{r.time}</strong>. Status:
-        <strong>{r.status === "HADIR" ? "Hadir" : "Terlambat"}</strong>.
-        {#if r.status === "TERLAMBAT"}
-          Batas tepat waktu sesi ini pukul <strong>{r.onTimeUntil}</strong>.
-        {/if}
+        <p>
+          {r.subject}, tercatat pukul <strong>{r.time}</strong>. Status:
+          <strong>{r.status === "HADIR" ? "Hadir" : "Terlambat"}</strong>.
+          {#if r.status === "TERLAMBAT"}
+            Batas tepat waktu sesi ini pukul <strong>{r.onTimeUntil}</strong>.
+          {/if}
+        </p>
         {@render checkoutReminder(r.checkoutOpensAt)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "already_checked_in"}
       <StatusCard icon={CircleCheck} title="Anda sudah tercatat hadir" tone="success">
-        {r.subject}, absen masuk pukul <strong>{r.time}</strong>.
+        <p>{r.subject}, absen masuk pukul <strong>{r.time}</strong>.</p>
         {@render checkoutReminder(r.checkoutOpensAt)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "checkout_not_yet"}
       <StatusCard icon={Clock} title="Belum waktunya absen selesai">
-        {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Absen selesai bisa dilakukan mulai pukul
-        <strong>{r.checkoutOpensAt}</strong>. Scan QR yang sama lagi pada jam tersebut.
+        <p>
+          {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Absen selesai bisa dilakukan mulai pukul
+          <strong>{r.checkoutOpensAt}</strong>. Scan QR yang sama lagi pada jam tersebut.
+        </p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "confirm_checkout"}
       <StatusCard icon={CircleCheck} title="Absen selesai pelajaran">
-        {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Lakukan absen selesai sekarang?
+        <p>{r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Lakukan absen selesai sekarang?</p>
         <div class="flex flex-wrap justify-center gap-2">
           <Button onclick={() => send(token, "checkout", position)}>Ya, absen selesai</Button>
           {@render home()}
@@ -207,12 +213,12 @@
       </StatusCard>
     {:else if r.kind === "checked_out"}
       <StatusCard icon={CircleCheck} title="Absen selesai berhasil" tone="success">
-        {r.subject}, tercatat pukul <strong>{r.time}</strong>.
+        <p>{r.subject}, tercatat pukul <strong>{r.time}</strong>.</p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else}
       <StatusCard icon={TriangleAlert} title="Absensi ditolak" tone="error">
-        {r.message}
+        <p>{r.message}</p>
         <div class="flex flex-wrap justify-center gap-2">
           {#if r.retry === "location"}<Button onclick={() => send(token, "auto")}>Coba lagi</Button>{/if}
           {#if r.retry === "scan"}<Button onclick={scanAgain}>Scan ulang</Button>{/if}
