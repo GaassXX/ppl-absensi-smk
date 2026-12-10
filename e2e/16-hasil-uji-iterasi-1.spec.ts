@@ -3,6 +3,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { formatTime } from "../src/lib/time";
 import {
   SCHOOL,
+  absenUrl,
   db,
   ensureLiveSchedule,
   field,
@@ -187,7 +188,7 @@ test.describe("PU-04 jam batas tepat waktu", () => {
     const deadline = await expectedDeadline();
 
     const page = await studentPage(browser, NIS[1]);
-    await page.goto(`/siswa/absen?t=${qr_token}`);
+    await page.goto(absenUrl(id, qr_token));
     const status = page.getByTestId("attendance-status");
     await expect(status).toContainText("Status: Terlambat");
     await expect(status).toContainText(`Batas tepat waktu sesi ini pukul ${deadline}.`);

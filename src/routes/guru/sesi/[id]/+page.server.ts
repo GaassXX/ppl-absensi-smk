@@ -7,6 +7,7 @@ import { buildAttendanceUrl } from "#lib/attendance/rules.js";
 import { SESSION_SOURCE_WITH } from "#lib/attendance/source.js";
 import type { FormState } from "#lib/forms.js";
 import { cancelManualAttendance, recordManualAttendance } from "#lib/server/attendance/manual.js";
+import { QR_PERIOD_MS, currentQrCode } from "#lib/server/attendance/qr-code.js";
 import { getSessionPageData } from "#lib/server/attendance/session-page.js";
 import { getAppOrigin } from "#lib/server/attendance/session.js";
 import { logAudit } from "#lib/server/audit.js";
@@ -28,19 +29,25 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   if (!session || session.teacher.userId !== user.id) error(404, "Halaman tidak ditemukan");
 
   const data = await getSessionPageData(session);
-  // Isi QR: alamat halaman absen siswa beserta token, sehingga bisa dipindai juga dengan aplikasi kamera HP.
-  // Gambarnya dibuat di server (data URL), sama seperti di aplikasi lama.
-  const qrImage = data.open
-    ? await QRCode.toDataURL(buildAttendanceUrl(getAppOrigin(url), session.qrToken), {
-        width: 640,
-        margin: 1,
-        errorCorrectionLevel: "M",
-      })
+  // Isi QR: alamat halaman absen siswa beserta kode yang berganti setiap 30 detik (I4-21), sehingga bisa dipindai juga
+  // dengan aplikasi kamera HP. Gambarnya dibuat di server (data URL), sama seperti di aplikasi lama. Halaman memuat
+  // ulang data tepat saat QR berganti (`qr.msLeft`).
+  const current = data.open ? currentQrCode(session) : null;
+  const qr = current
+    ? {
+        image: await QRCode.toDataURL(buildAttendanceUrl(getAppOrigin(url), current.code), {
+          width: 640,
+          margin: 1,
+          errorCorrectionLevel: "M",
+        }),
+        msLeft: current.msLeft,
+        periodSeconds: QR_PERIOD_MS / 1000,
+      }
     : null;
   // Sesi yang sedang berjalan dikelola dari Beranda, sesi yang sudah selesai dicari di Riwayat Sesi. Menu yang
   // menyala dan tautan kembali di halaman ini mengikuti hal itu.
   const navActive = data.open ? "/guru" : "/guru/sesi";
-  return { ...data, qrImage, navActive };
+  return { ...data, qr, navActive };
 };
 
 export const actions: Actions = {

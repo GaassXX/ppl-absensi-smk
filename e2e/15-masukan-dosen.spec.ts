@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   SCHOOL,
+  absenUrl,
   db,
   ensureClass,
   ensureLiveSchedule,
@@ -452,7 +453,7 @@ test("K-02 sesi kegiatan dibuka penanggung jawab dan dicatat terpisah dari rekap
     "SELECT s.id, s.qr_token FROM attendance_sessions s JOIN school_events e ON e.id = s.event_id WHERE e.name = 'E2E Class Meeting'",
   );
   const student = await studentPage(browser, NIS[1]);
-  await student.goto(`/siswa/absen?t=${session.qr_token}`);
+  await student.goto(absenUrl(session.id, session.qr_token));
   await expect(student.getByTestId("attendance-status")).toContainText("Absen masuk berhasil");
 
   await page.reload();

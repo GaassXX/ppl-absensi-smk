@@ -14,6 +14,7 @@ import { checkLocation } from "#lib/attendance/geo.js";
 import { attendancePhase, attendanceStatus, isSessionOpen, onTimeDeadline } from "#lib/attendance/rules.js";
 import { SESSION_SOURCE_WITH, classLabel, includesClass, sessionClasses, sessionTitle } from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
+import { checkCheckoutConfirm, checkQrCode, checkoutConfirmCode, parseQrCode } from "#lib/server/attendance/qr-code.js";
 import { getSessionLocation, lessonTimes } from "#lib/server/attendance/session.js";
 import { logAudit, type AuditDetail } from "#lib/server/audit.js";
 import type { CurrentUser } from "#lib/server/auth.js";
@@ -39,6 +40,7 @@ function numberField(value: FormDataEntryValue | null) {
 export type ErrorCode =
   | "INVALID_INPUT"
   | "INVALID_QR"
+  | "QR_EXPIRED"
   | "SESSION_ENDED"
   | "WRONG_CLASS"
   | "NO_LOCATION"
@@ -60,7 +62,13 @@ export type AttendanceResult =
     }
   | { kind: "already_checked_in"; status: "HADIR" | "TERLAMBAT"; time: string; subject: string; checkoutOpensAt: string }
   | { kind: "checkout_not_yet"; checkInTime: string; subject: string; checkoutOpensAt: string }
-  | { kind: "confirm_checkout"; checkInTime: string; subject: string }
+  | {
+      kind: "confirm_checkout";
+      checkInTime: string;
+      subject: string;
+      /** Dikirim tombol "Ya, absen selesai" sebagai pengganti isi QR, yang mungkin sudah berganti (I4-21). */
+      confirmToken: string;
+    }
   | { kind: "checked_out"; time: string; subject: string }
   | { kind: "error"; code: ErrorCode; message: string; retry: "location" | "scan" | "none" };
 
@@ -102,10 +110,31 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
     return fail(code, message, retry);
   };
 
-  // 1. Token QR dan sesi
-  const session = await db.query.attendanceSessions.findFirst({ where: { qrToken: input.token }, with: SESSION_SOURCE_WITH });
-  if (!session) return reject("INVALID_QR", "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.", "scan");
+  // 1. Isi QR dan sesi. QR berganti setiap 30 detik (I4-21); tombol "Ya, absen selesai" mengirim tiket buatan server.
+  const code = parseQrCode(input.token);
+  const session = code
+    ? await db.query.attendanceSessions.findFirst({ where: { id: code.sessionId }, with: SESSION_SOURCE_WITH })
+    : undefined;
+  const qr =
+    !code || !session
+      ? "invalid"
+      : input.mode === "checkout"
+        ? checkCheckoutConfirm(code, session, student.id, now)
+        : checkQrCode(code, session, now);
+  if (qr === "invalid" || !session) {
+    return reject("INVALID_QR", "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.", "scan");
+  }
   const sessionInfo = { sessionId: session.id };
+  if (qr === "expired") {
+    return reject(
+      "QR_EXPIRED",
+      input.mode === "checkout"
+        ? "Waktu konfirmasi absen selesai sudah habis. Pindai lagi QR yang sedang tampil di layar guru."
+        : "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto.",
+      "scan",
+      sessionInfo,
+    );
+  }
   const classes = sessionClasses(session);
 
   // 2. Kelas siswa pada tanggal sesi harus termasuk peserta sesi (kelas pada jadwal, atau kelas yang ikut kegiatan)
@@ -193,7 +222,12 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
   if (existing) {
     // Tetap minta konfirmasi agar scan yang tidak disengaja tidak langsung mengakhiri kehadiran.
     if (input.mode !== "checkout") {
-      return { kind: "confirm_checkout", checkInTime: formatTime(existing.checkInAt!, tz), subject };
+      return {
+        kind: "confirm_checkout",
+        checkInTime: formatTime(existing.checkInAt!, tz),
+        subject,
+        confirmToken: checkoutConfirmCode(session, student.id, now),
+      };
     }
     await db.transaction(async (tx) => {
       await tx.update(attendance).set({ checkOutAt: now }).where(eq(attendance.id, existing.id));

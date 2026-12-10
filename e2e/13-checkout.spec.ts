@@ -3,7 +3,7 @@
 // setelah jam selesai, dan divalidasi lokasi GPS seperti absen masuk.
 import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { SCHOOL, db, ensureLiveSchedule, insertSession, login, setLessonWindow, tooCloseToMidnight } from "./helpers";
+import { SCHOOL, absenUrl, db, ensureLiveSchedule, insertSession, login, setLessonWindow, tooCloseToMidnight } from "./helpers";
 
 test.skip(tooCloseToMidnight(), "Tes absen selesai butuh jam pelajaran di hari yang sama.");
 test.describe.configure({ mode: "serial" });
@@ -46,12 +46,12 @@ test.beforeAll(async () => {
 test("C-01 absen masuk menampilkan jam absen selesai; scan lagi terlalu cepat ditolak dengan jamnya", async ({ browser }) => {
   for (const nis of STUDENTS.slice(0, 3)) {
     const page = await student(browser, nis);
-    await page.goto(`/siswa/absen?t=${token}`);
+    await page.goto(absenUrl(sessionId, token));
     await expect(status(page)).toContainText("Absen masuk berhasil");
   }
   const page = await student(browser, STUDENTS[0]);
   await expect(page.getByTestId("lesson-checkout")).toContainText("Absen selesai mulai");
-  await page.goto(`/siswa/absen?t=${token}`);
+  await page.goto(absenUrl(sessionId, token));
   await expect(status(page)).toContainText("Belum waktunya absen selesai");
 });
 
@@ -65,7 +65,7 @@ test("C-02 setelah 2/3 pelajaran: absen selesai tetap divalidasi lokasi", async 
     accuracy: 10,
   });
   // Lokasi diperiksa sebelum konfirmasi: dari luar sekolah langsung ditolak.
-  await outside.goto(`/siswa/absen?t=${token}`);
+  await outside.goto(absenUrl(sessionId, token));
   await expect(status(outside)).toContainText("di luar area sekolah");
 
   await outside.context().setGeolocation({ ...SCHOOL, accuracy: 10 });
@@ -87,11 +87,11 @@ test("C-03 setelah jam selesai: absen masuk ditutup, absen selesai masih bisa da
   await setLessonWindow(scheduleId, -33, -3);
 
   const late = await student(browser, STUDENTS[3]);
-  await late.goto(`/siswa/absen?t=${token}`);
+  await late.goto(absenUrl(sessionId, token));
   await expect(status(late)).toContainText("absen masuk ditutup");
 
   const page = await student(browser, STUDENTS[1]);
-  await page.goto(`/siswa/absen?t=${token}`);
+  await page.goto(absenUrl(sessionId, token));
   await page.getByRole("button", { name: "Ya, absen selesai" }).click();
   await expect(status(page)).toContainText("Absen selesai berhasil");
 });
@@ -100,7 +100,7 @@ test("C-04 lewat waktu tambahan: absen selesai ditolak", async ({ browser }) => 
   // Selesai 15 menit lalu.
   await setLessonWindow(scheduleId, -45, -15);
   const page = await student(browser, STUDENTS[2]);
-  await page.goto(`/siswa/absen?t=${token}`);
+  await page.goto(absenUrl(sessionId, token));
   await expect(status(page)).toContainText("Waktu absen selesai sudah lewat");
 });
 

@@ -45,6 +45,11 @@
   );
   /** Mencegah kiriman ganda (misalnya QR terbaca berkali-kali). Bukan state tampilan. */
   let busy = false;
+  /**
+   * I4-21: lokasi dari kiriman yang ditolak karena QR sudah berganti. Dipakai lagi saat siswa memindai QR baru,
+   * supaya tidak perlu menunggu GPS lagi. Bukan state tampilan.
+   */
+  let positionForRescan: Position | undefined;
 
   /**
    * Mengirim ke action `kirim`. `null` jika server mengarahkan ke halaman lain (misalnya sesi login habis).
@@ -90,6 +95,7 @@
       try {
         const result = await post(token, mode, position);
         if (!result) return;
+        positionForRescan = result.kind === "error" && result.code === "QR_EXPIRED" ? position : undefined;
         flow = { step: "result", token, position, result };
         // Hapus token dari alamat agar refresh halaman tidak mengirim ulang. `shallow`: hanya alamatnya yang
         // diganti, halaman tidak dimuat ulang (pengganti history.replaceState).
@@ -114,7 +120,9 @@
       flow = { step: "scan", note: "QR Code ini bukan QR absensi. Pindai QR yang ditampilkan guru." };
       return;
     }
-    void send(token, "auto");
+    const reuse = positionForRescan;
+    positionForRescan = undefined;
+    void send(token, "auto", reuse);
   }
 
   // Antrean kirim ulang (NFR-04): saat koneksi kembali, absensi yang gagal langsung dikirim lagi.
@@ -135,8 +143,8 @@
 
 {#snippet checkoutReminder(at: string)}
   <p class="rounded-xl bg-accent/60 p-3 text-accent-foreground">
-    Jangan lupa <strong>absen selesai</strong> mulai pukul <strong>{at}</strong> dengan scan QR yang sama. Siswa yang tidak absen selesai
-    akan ditandai di laporan.
+    Jangan lupa <strong>absen selesai</strong> mulai pukul <strong>{at}</strong> dengan scan QR di layar guru. Siswa yang tidak absen
+    selesai akan ditandai di laporan.
   </p>
 {/snippet}
 
@@ -199,7 +207,7 @@
       <StatusCard icon={Clock} title="Belum waktunya absen selesai">
         <p>
           {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Absen selesai bisa dilakukan mulai pukul
-          <strong>{r.checkoutOpensAt}</strong>. Scan QR yang sama lagi pada jam tersebut.
+          <strong>{r.checkoutOpensAt}</strong>. Scan QR di layar guru lagi pada jam tersebut.
         </p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
@@ -207,7 +215,7 @@
       <StatusCard icon={CircleCheck} title="Absen selesai pelajaran">
         <p>{r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Lakukan absen selesai sekarang?</p>
         <div class="flex flex-wrap justify-center gap-2">
-          <Button onclick={() => send(token, "checkout", position)}>Ya, absen selesai</Button>
+          <Button onclick={() => send(r.confirmToken, "checkout", position)}>Ya, absen selesai</Button>
           {@render home()}
         </div>
       </StatusCard>

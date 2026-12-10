@@ -61,6 +61,14 @@ export async function scheduleTimeValue(page: Page, label: "Jam mulai" | "Jam se
 
 import { zonedParts } from "../src/lib/time";
 import { defaultYearDates } from "../src/lib/academic";
+import { currentQrCode } from "../src/lib/server/attendance/qr-code";
+
+/**
+ * Alamat yang dibuka kamera HP saat memindai QR sesi ini sekarang. Isi QR berganti setiap 30 detik (I4-21), jadi
+ * dibuat tepat sebelum dipakai, bukan disimpan di awal tes.
+ */
+export const absenUrl = (sessionId: number, qrToken: string) =>
+  `/siswa/absen?t=${currentQrCode({ id: sessionId, qrToken }).code}`;
 
 export const SCHOOL = { latitude: -6.17511, longitude: 106.865039 }; // lokasi seed, radius 100 m
 export const E2E_CLASS = "XII E2E";
