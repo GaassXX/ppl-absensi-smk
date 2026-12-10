@@ -4,7 +4,7 @@
   // pengecekan bentrok di action tidak berubah.
   import { untrack } from "svelte";
   import { getFormContext } from "#lib/components/form/context.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { LESSON_COUNTS, addMinutes, lessonCount, minuteOptions, parseHhmm } from "#lib/schedule-time.js";
   import TimeSelect from "./time-select.svelte";
 
@@ -50,7 +50,7 @@
           onclick={() => {
             if (target) end = target;
           }}
-          class={legacyButtonVariants({ variant: selected === n ? "default" : "outline", size: "sm" })}
+          class={buttonVariants({ variant: selected === n ? "default" : "outline", size: "sm" })}
         >
           {n} JP
         </button>

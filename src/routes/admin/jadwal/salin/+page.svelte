@@ -2,9 +2,10 @@
   import { BackLink, EmptyRow } from "#lib/components/data-list/index.js";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -18,7 +19,7 @@
 <form method="get" class="mb-6 flex flex-wrap items-end gap-3">
   <label class="flex flex-col gap-1 text-sm font-medium">
     Salin dari
-    <select name="dari" value={data.sourceId === null ? "" : String(data.sourceId)} class="{selectClassName} w-auto">
+    <select name="dari" value={data.sourceId === null ? "" : String(data.sourceId)} class={cn(selectClassName, "w-auto")}>
       <option value="">Pilih semester sumber</option>
       {#each data.sourceOptions as s (s.id)}
         <option value={String(s.id)}>{s.label}</option>
@@ -27,13 +28,13 @@
   </label>
   <label class="flex flex-col gap-1 text-sm font-medium">
     Ke
-    <select name="ke" value={data.targetId === null ? "" : String(data.targetId)} class="{selectClassName} w-auto">
+    <select name="ke" value={data.targetId === null ? "" : String(data.targetId)} class={cn(selectClassName, "w-auto")}>
       {#each data.targetOptions as s (s.id)}
         <option value={String(s.id)}>{s.label}</option>
       {/each}
     </select>
   </label>
-  <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Lihat pratinjau</button>
+  <button type="submit" class={buttonVariants({ variant: "outline" })}>Lihat pratinjau</button>
 </form>
 
 {#if !data.plan}

@@ -2,7 +2,7 @@
   import Download from "@lucide/svelte/icons/download";
   import { BackLink } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import ImportForm from "./import-form.svelte";
   import type { PageProps } from "./$types";
 
@@ -34,11 +34,11 @@
     </ol>
     <!-- Link `download` tidak ditangani router SvelteKit, jadi file langsung diunduh. -->
     <div class="flex flex-wrap gap-2">
-      <a href="/admin/siswa/impor/template" download class={legacyButtonVariants({ variant: "outline" })}>
+      <a href="/admin/siswa/impor/template" download class={buttonVariants({ variant: "outline" })}>
         <Download aria-hidden="true" />
         Unduh template CSV
       </a>
-      <a href="/admin/siswa/impor/template?kolom=kelas" download class={legacyButtonVariants({ variant: "ghost" })}>
+      <a href="/admin/siswa/impor/template?kolom=kelas" download class={buttonVariants({ variant: "ghost" })}>
         Template banyak kelas
       </a>
     </div>

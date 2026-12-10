@@ -1,7 +1,7 @@
 <script lang="ts">
   // Riwayat kehadiran siswa per bulan (src/app/siswa/riwayat/page.tsx).
   import StudentHistory from "#lib/components/attendance/student-history.svelte";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { selectClassName } from "#lib/styles.js";
   import type { PageProps } from "./$types";
 
@@ -16,7 +16,7 @@
         <option value={m.value}>{m.label}</option>
       {/each}
     </select>
-    <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan</button>
+    <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
   </form>
   <p class="text-sm text-muted-foreground">
     Angka dihitung per pelajaran (sesi absensi) di bulan {data.monthText}, sama dengan yang dilihat orang tua dan wali kelas.

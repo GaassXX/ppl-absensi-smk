@@ -8,9 +8,10 @@
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import HomeroomForm from "./homeroom-form.svelte";
   import type { PageProps } from "./$types";
 
@@ -39,25 +40,25 @@
       <form method="get" class="flex flex-wrap items-end gap-2">
         <label class="flex flex-col gap-1 text-sm font-medium">
           Tahun ajaran
-          <select name="tahun" value={String(year.id)} class="{selectClassName} w-auto min-w-40">
+          <select name="tahun" value={String(year.id)} class={cn(selectClassName, "w-auto min-w-40")}>
             {#each data.years as y (y.id)}
               <option value={String(y.id)}>{y.label}</option>
             {/each}
           </select>
         </label>
-        <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan</button>
+        <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
       </form>
     {/if}
     <div class="flex flex-wrap gap-2 md:ml-auto">
-      <a href="/admin/kelas/tambah-banyak?tahun={year.id}" class={legacyButtonVariants({ variant: "outline" })}>
+      <a href="/admin/kelas/tambah-banyak?tahun={year.id}" class={buttonVariants({ variant: "outline" })}>
         <Layers aria-hidden="true" />
         Tambah beberapa kelas
       </a>
-      <a href="/admin/kelas/kenaikan" class={legacyButtonVariants({ variant: "outline" })}>
+      <a href="/admin/kelas/kenaikan" class={buttonVariants({ variant: "outline" })}>
         <ArrowUpRight aria-hidden="true" />
         Kenaikan kelas
       </a>
-      <a href="/admin/kelas/jurusan" class={legacyButtonVariants({ variant: "outline" })}>
+      <a href="/admin/kelas/jurusan" class={buttonVariants({ variant: "outline" })}>
         <Tags aria-hidden="true" />
         Jurusan ({data.majorCount})
       </a>
@@ -83,16 +84,16 @@
       </div>
       <div class="flex flex-wrap gap-2">
         {#if data.majorCount === 0}
-          <a href="/admin/kelas/jurusan" class={legacyButtonVariants()}>
+          <a href="/admin/kelas/jurusan" class={buttonVariants()}>
             <Plus aria-hidden="true" />
             Tambah jurusan
           </a>
         {:else}
-          <a href="/admin/kelas/tambah-banyak?tahun={year.id}" class={legacyButtonVariants()}>
+          <a href="/admin/kelas/tambah-banyak?tahun={year.id}" class={buttonVariants()}>
             <Layers aria-hidden="true" />
             Tambah beberapa kelas
           </a>
-          <a href="/admin/kelas/baru?tahun={year.id}" class={legacyButtonVariants({ variant: "outline" })}>
+          <a href="/admin/kelas/baru?tahun={year.id}" class={buttonVariants({ variant: "outline" })}>
             <Plus aria-hidden="true" />
             Tambah satu kelas
           </a>

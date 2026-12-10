@@ -7,6 +7,7 @@
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { promotionSummary } from "#lib/promotion.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
 
   const LIST_LIMIT = 5;
 
@@ -132,7 +133,7 @@
                     id="tinggal_{s.id}"
                     name="tinggal_{s.id}"
                     value={defaultRepeat === null ? undefined : String(defaultRepeat)}
-                    class="{selectClassName} w-auto min-w-36"
+                    class={cn(selectClassName, "w-auto min-w-36")}
                   >
                     {#each repeatOptions as o (o.value)}
                       <option value={String(o.value)}>{o.label}</option>

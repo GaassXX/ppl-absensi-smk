@@ -4,7 +4,7 @@
   import { AddButton, EditLink, EmptyRow, SearchBar } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { StudentStatus } from "#lib/enums.js";
   import { STUDENT_STATUS_LABEL } from "#lib/validation/master-data.js";
@@ -33,7 +33,7 @@
     <div class="flex flex-wrap gap-2">
       <a
         href={data.selectedClass ? `/admin/siswa/impor?kelas=${data.selectedClass.id}` : "/admin/siswa/impor"}
-        class={legacyButtonVariants({ variant: "outline" })}
+        class={buttonVariants({ variant: "outline" })}
       >
         <Upload aria-hidden="true" />
         Impor CSV

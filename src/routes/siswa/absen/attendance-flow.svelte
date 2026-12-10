@@ -18,8 +18,7 @@
   import WifiOff from "@lucide/svelte/icons/wifi-off";
   import { extractToken } from "#lib/attendance/rules.js";
   import { getPosition, type Position } from "#lib/client/geolocation.js";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import type { AttendanceResult } from "./attendance.server.js";
   import QrScanner from "./qr-scanner.svelte";
   import StatusCard from "./status-card.svelte";
@@ -131,7 +130,7 @@
 </script>
 
 {#snippet home()}
-  <a href="/siswa" class={legacyButtonVariants({ variant: "outline" })}>Kembali ke beranda</a>
+  <a href="/siswa" class={buttonVariants({ variant: "outline" })}>Kembali ke beranda</a>
 {/snippet}
 
 {#snippet checkoutReminder(at: string)}

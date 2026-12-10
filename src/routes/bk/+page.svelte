@@ -3,9 +3,10 @@
   import { EmptyRow } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -13,13 +14,13 @@
 
 <PageHeader title={data.heading} description={data.description} />
 <form method="get" class="mb-4 flex flex-wrap gap-2">
-  <select name="kelas" value={data.className} aria-label="Filter kelas" class="{selectClassName} w-auto">
+  <select name="kelas" value={data.className} aria-label="Filter kelas" class={cn(selectClassName, "w-auto")}>
     <option value="">Kelas: semua</option>
     {#each data.classNames as c (c)}
       <option value={c}>{c}</option>
     {/each}
   </select>
-  <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Terapkan</button>
+  <button type="submit" class={buttonVariants({ variant: "outline" })}>Terapkan</button>
 </form>
 <p class="mb-3 text-sm text-muted-foreground" data-testid="attention-meta">{data.rows.length} siswa perlu perhatian</p>
 <div class="surface overflow-x-auto">

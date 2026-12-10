@@ -6,6 +6,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import type { FormState } from "#lib/forms.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
 
   let {
     classId,
@@ -40,7 +41,7 @@
       name="teacherId"
       value={teacherId === null ? "" : String(teacherId)}
       aria-label="Wali kelas {className}"
-      class="{selectClassName} w-auto min-w-56"
+      class={cn(selectClassName, "w-auto min-w-56")}
     >
       <option value="">Belum ada wali kelas</option>
       {#each options as o (o.value)}

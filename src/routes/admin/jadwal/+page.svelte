@@ -4,10 +4,11 @@
   import { AddButton, EditLink, EmptyRow } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import { DAY_LABELS, dateToTime } from "#lib/schedule-time.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -33,7 +34,7 @@
     {/snippet}
     {#snippet action()}
       <div class="flex flex-wrap gap-2">
-        <a href="/admin/jadwal/salin?ke={semester.id}" class={legacyButtonVariants({ variant: "outline" })}>
+        <a href="/admin/jadwal/salin?ke={semester.id}" class={buttonVariants({ variant: "outline" })}>
           <Copy aria-hidden="true" />
           Salin dari semester lain
         </a>
@@ -42,12 +43,12 @@
     {/snippet}
   </PageHeader>
   <form method="get" class="mb-4 flex flex-wrap gap-2">
-    <select name="semester" value={String(semester.id)} aria-label="Semester" class="{selectClassName} w-auto">
+    <select name="semester" value={String(semester.id)} aria-label="Semester" class={cn(selectClassName, "w-auto")}>
       {#each data.semesters as s (s.id)}
         <option value={String(s.id)}>{s.label}</option>
       {/each}
     </select>
-    <select name="kelas" value={data.selectedClass?.name ?? ""} aria-label="Filter kelas" class="{selectClassName} w-auto">
+    <select name="kelas" value={data.selectedClass?.name ?? ""} aria-label="Filter kelas" class={cn(selectClassName, "w-auto")}>
       <option value="">Kelas: semua</option>
       {#each data.classes as c (c.id)}
         <option value={c.name}>{c.name}</option>
@@ -57,14 +58,14 @@
       name="guru"
       value={data.teacherFilter === null ? "" : String(data.teacherFilter)}
       aria-label="Filter guru"
-      class="{selectClassName} w-auto"
+      class={cn(selectClassName, "w-auto")}
     >
       <option value="">Guru: semua</option>
       {#each data.teacherOptions as t (t.value)}
         <option value={String(t.value)}>{t.label}</option>
       {/each}
     </select>
-    <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Terapkan</button>
+    <button type="submit" class={buttonVariants({ variant: "outline" })}>Terapkan</button>
   </form>
   <div class="surface overflow-x-auto">
     <Table>

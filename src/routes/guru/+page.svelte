@@ -9,7 +9,7 @@
   import ProgressBar from "#lib/components/attendance/progress-bar.svelte";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#lib/components/ui/card/index.js";
   import type { PageProps } from "./$types";
 
@@ -36,7 +36,7 @@
 {/snippet}
 
 {#snippet showSession(session: { id: number; open: boolean })}
-  <a href="/guru/sesi/{session.id}" class={legacyButtonVariants()}>
+  <a href="/guru/sesi/{session.id}" class={buttonVariants()}>
     <QrCode aria-hidden="true" />
     Tampilkan QR dan daftar hadir
   </a>
@@ -44,7 +44,7 @@
 
 {#snippet rosterLink(session: { id: number; open: boolean } | null)}
   {#if session && !session.open}
-    <a href="/guru/sesi/{session.id}" class={legacyButtonVariants({ variant: "outline" })}>Lihat daftar hadir</a>
+    <a href="/guru/sesi/{session.id}" class={buttonVariants({ variant: "outline" })}>Lihat daftar hadir</a>
   {/if}
 {/snippet}
 

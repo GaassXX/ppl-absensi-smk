@@ -1,6 +1,6 @@
 <script lang="ts">
   // Form filter periode (GET) untuk laporan, wali kelas, Guru BK, dan halaman orang tua (period-filter.tsx).
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { selectClassName } from "#lib/styles.js";
 
@@ -39,5 +39,5 @@
     Sampai tanggal
     <Input type="date" name="sampai" value={to} />
   </label>
-  <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan</button>
+  <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
 </form>

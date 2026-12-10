@@ -4,7 +4,7 @@
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import PromotionForm from "../promotion-form.svelte";
   import type { PageProps } from "./$types";
@@ -49,7 +49,7 @@
       <section class="surface flex flex-col items-start gap-3 p-6">
         <h2 class="text-lg font-semibold">Belum ada kelas {p.nextGradeLabel} di {p.target.name}</h2>
         <p>Tambahkan kelas tujuannya lebih dulu, lalu kembali ke halaman ini.</p>
-        <a href={p.newClassHref} class={legacyButtonVariants()}>Tambah kelas di {p.target.name}</a>
+        <a href={p.newClassHref} class={buttonVariants()}>Tambah kelas di {p.target.name}</a>
       </section>
     {:else}
       {#if p.missingName}

@@ -156,7 +156,8 @@ Aturan yang tidak bisa ditulis di skema (misalnya EXCLUDE) ditulis di migrasi ko
 - Setiap `load` dan action memanggil `requireRole(locals, ...)` sendiri. Pemeriksaan di layout tidak melindungi action.
 - Ikon diimpor satu per satu: `import Eye from "@lucide/svelte/icons/eye"`.
 - Judul tab diisi lewat `load` di `+page.ts` (`{ title: "Masuk" }`), bukan `<svelte:head>`.
-- Tombol baru pakai `<Button>`, bukan `legacyButtonVariants`.
+- Tombol baru pakai `<Button>`. Tautan yang berbentuk tombol pakai `buttonVariants(...)`.
+- Kelas tambahan untuk `selectClassName` digabung lewat `cn(selectClassName, "w-auto")`. Jika ditulis bersambung di dalam teks kelas, `w-full` bawaannya tetap menang.
 - Pasang ekstensi VS Code **Svelte for VS Code** (`svelte.svelte-vscode`).
 
 ## Backup

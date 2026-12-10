@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import SearchX from "@lucide/svelte/icons/search-x";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
 
   const notFound = $derived(page.status === 404);
 </script>
@@ -22,5 +22,5 @@
     <h1 class="text-2xl font-bold">Terjadi kesalahan</h1>
     <p class="max-w-sm text-sm text-muted-foreground">Coba muat ulang halaman. Jika masih terjadi, hubungi Admin TU.</p>
   {/if}
-  <a href="/" class={legacyButtonVariants({ class: "mt-2" })}>Kembali ke beranda</a>
+  <a href="/" class={buttonVariants({ class: "mt-2" })}>Kembali ke beranda</a>
 </main>

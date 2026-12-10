@@ -1,7 +1,7 @@
 <script lang="ts">
   // Kartu "Persiapan tahun ajaran" di dashboard admin (I4-10), dari src/app/admin/setup-checklist-card.tsx.
   import Check from "@lucide/svelte/icons/check";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import type { SetupChecklist } from "#lib/server/queries/setup-checklist.js";
   import { cn } from "#lib/utils.js";
 
@@ -50,7 +50,7 @@
         {#if step.done}
           <a href={step.href} class="text-sm font-medium text-success underline-offset-4 hover:underline">Selesai</a>
         {:else}
-          <a href={step.href} class={legacyButtonVariants({ variant: i === next ? "default" : "outline", size: "sm" })}>
+          <a href={step.href} class={buttonVariants({ variant: i === next ? "default" : "outline", size: "sm" })}>
             {step.cta}
           </a>
         {/if}

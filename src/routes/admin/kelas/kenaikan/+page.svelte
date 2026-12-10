@@ -5,16 +5,17 @@
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
 </script>
 
 {#snippet addYear()}
-  <a href="/admin/tahun-ajaran/baru" class={legacyButtonVariants({ variant: "outline" })}>
+  <a href="/admin/tahun-ajaran/baru" class={buttonVariants({ variant: "outline" })}>
     <CalendarPlus aria-hidden="true" />
     Tambah tahun ajaran {data.nextName}
   </a>
@@ -23,7 +24,7 @@
 {#snippet yearSelect(name: string, label: string, value: number)}
   <label class="flex flex-col gap-1 text-sm font-medium">
     {label}
-    <select {name} value={String(value)} class="{selectClassName} w-auto min-w-40">
+    <select {name} value={String(value)} class={cn(selectClassName, "w-auto min-w-40")}>
       {#each data.years as y (y.id)}
         <option value={String(y.id)}>{y.label}</option>
       {/each}
@@ -51,7 +52,7 @@
   <form method="get" class="mb-4 flex flex-wrap items-end gap-3">
     {@render yearSelect("dari", "Dari tahun ajaran", source.id)}
     {@render yearSelect("ke", "Ke tahun ajaran", target.id)}
-    <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan</button>
+    <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
   </form>
 
   {#if data.pair.nextMissing}
@@ -152,7 +153,7 @@
                       {#if r.studentCount > 0}
                         <a
                           href="/admin/kelas/kenaikan/{r.id}?ke={target.id}"
-                          class={legacyButtonVariants({
+                          class={buttonVariants({
                             variant: counts.pending > 0 ? "default" : "outline",
                             size: "sm",
                           })}

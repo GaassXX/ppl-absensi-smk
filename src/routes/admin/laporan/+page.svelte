@@ -5,7 +5,7 @@
   import ClassReportTable from "#lib/components/attendance/class-report-table.svelte";
   import PeriodFilter from "#lib/components/attendance/period-filter.svelte";
   import PageHeader from "#lib/components/page-header.svelte";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -22,7 +22,7 @@
   {#snippet action()}
     {#if data.report}
       <!-- Atribut `download` membuat router SvelteKit melewatkan tautan ini, jadi file diunduh oleh browser. -->
-      <a href="/admin/laporan/excel?{data.excelQuery}" class={legacyButtonVariants()} download>
+      <a href="/admin/laporan/excel?{data.excelQuery}" class={buttonVariants()} download>
         <Download aria-hidden="true" />
         Unduh Excel
       </a>

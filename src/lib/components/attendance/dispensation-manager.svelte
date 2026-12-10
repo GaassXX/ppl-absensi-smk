@@ -5,7 +5,7 @@
   import { formatLeaveRange } from "#lib/attendance/labels.js";
   import { EmptyRow } from "#lib/components/data-list/index.js";
   import { ActionForm, ConfirmActionButton, FieldError, TextAreaField, TextField } from "#lib/components/form/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { DispensationRow } from "#lib/server/dispensation.js";
   import { selectClassName } from "#lib/styles.js";
@@ -115,7 +115,7 @@
               {/each}
             </select>
           </label>
-          <button type="submit" class={legacyButtonVariants({ variant: "outline" })}>Tampilkan siswa</button>
+          <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan siswa</button>
         </form>
       {/if}
 
