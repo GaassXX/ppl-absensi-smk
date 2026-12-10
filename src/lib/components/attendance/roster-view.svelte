@@ -74,7 +74,8 @@
     </p>
   {/if}
   <div class="surface overflow-x-auto">
-    <Table>
+    <!-- Di HP setiap siswa menjadi kartu: nama dan status, jam masuk dan selesai, lalu tombol absen manual. -->
+    <Table class="table-stack">
       <TableHeader>
         <TableRow>
           <TableHead>Nama</TableHead>
@@ -94,12 +95,12 @@
         {/if}
         {#each roster.rows as r (r.studentId)}
           <TableRow>
-            <TableCell>
+            <TableCell data-half="start">
               <span class="font-semibold">{r.name}</span>
               <span class="block font-mono text-sm text-muted-foreground">{r.nis}{showClass ? ` · ${r.className}` : ""}</span>
             </TableCell>
-            <TableCell>
-              <div class="flex flex-wrap gap-1">
+            <TableCell data-half="end">
+              <div class="flex flex-wrap gap-1 max-md:justify-end">
                 <AttendanceBadge status={r.status} ended={!open} />
                 {#if r.manual}<Badge variant="outline">Manual</Badge>{/if}
                 {#if r.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
@@ -108,10 +109,11 @@
                 <p class="mt-1 max-w-56 text-sm whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>
               {/if}
             </TableCell>
-            <TableCell class="tabular-nums">{r.checkIn ?? "-"}</TableCell>
-            <TableCell class="tabular-nums">{r.checkOut ?? "-"}</TableCell>
+            <TableCell class="tabular-nums" data-half="start" data-label="Masuk">{r.checkIn ?? "-"}</TableCell>
+            <TableCell class="tabular-nums" data-half="end" data-label="Selesai">{r.checkOut ?? "-"}</TableCell>
             {#if manual}
-              <TableCell>
+              <!-- Sel kosong disembunyikan di HP, supaya kartu siswa yang sudah absen tidak punya ruang kosong. -->
+              <TableCell class={!r.attendanceId || r.manual ? "max-md:pt-1" : "max-md:hidden"}>
                 {#if !r.attendanceId}
                   <ManualAttendanceForm studentId={r.studentId} studentName={r.name} defaultStatus={manual.defaultStatus} />
                 {:else if r.manual}

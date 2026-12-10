@@ -45,7 +45,9 @@
   {/each}
 </nav>
 <div class="surface overflow-x-auto">
-  <Table>
+  <!-- Di HP setiap pengajuan menjadi kartu, supaya alasan, lampiran, serta tombol Setujui dan Tolak terlihat tanpa
+       menggeser tabel. -->
+  <Table class="table-stack">
     <TableHeader>
       <TableRow>
         <TableHead>Siswa</TableHead>
@@ -62,33 +64,33 @@
       {/if}
       {#each leaves as l (l.id)}
         <TableRow>
-          <TableCell>
+          <TableCell data-half="start">
             <span class="font-medium">{l.student.name}</span>
             <span class="block text-sm text-muted-foreground">
               NIS {l.student.nis} · {l.student.className ?? "tidak terdaftar di kelas"}
             </span>
           </TableCell>
           {#if showHomeroom}
-            <TableCell class="text-muted-foreground">
+            <TableCell class="text-muted-foreground max-md:order-1" data-label="Wali kelas">
               {l.student.homeroomName ?? (l.student.className ? "Belum diatur" : "-")}
             </TableCell>
           {/if}
-          <TableCell>{LEAVE_TYPE_LABEL[l.type]}</TableCell>
+          <TableCell data-half="end" class="max-md:font-semibold">{LEAVE_TYPE_LABEL[l.type]}</TableCell>
           <TableCell class="whitespace-nowrap">
             {formatLeaveRange(l.dateFrom, l.dateTo)}
             <span class="block text-sm text-muted-foreground">
               diajukan {l.createdText}
             </span>
           </TableCell>
-          <TableCell class="max-w-xs whitespace-normal">
+          <TableCell class="max-w-xs whitespace-normal max-md:max-w-none">
             <div class="flex flex-col gap-2">
               <span>{l.reason}</span>
               <LeaveAttachment attachment={l.attachment} />
             </div>
           </TableCell>
-          <TableCell>
+          <TableCell class="max-md:order-2 max-md:pt-1">
             {#if current === "PENDING"}
-              <div class="flex flex-col gap-2">
+              <div class="flex gap-2 max-md:flex-wrap md:flex-col">
                 <ConfirmActionButton
                   action="?/review"
                   fields={{ leaveId: String(l.id), decision: "APPROVED" }}

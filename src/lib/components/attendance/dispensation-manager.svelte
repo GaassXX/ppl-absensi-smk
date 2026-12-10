@@ -54,7 +54,8 @@
 
 {#snippet dispensationTable(rows: DispensationRow[], showCreator: boolean)}
   <div class="surface overflow-x-auto">
-    <Table>
+    <!-- Di HP setiap dispensasi menjadi kartu, supaya tombol Batalkan tidak tersembunyi di kanan. -->
+    <Table class="table-stack">
       <TableHeader>
         <TableRow>
           <TableHead>Siswa</TableHead>
@@ -69,19 +70,21 @@
         {/if}
         {#each rows as d (d.id)}
           <TableRow>
+            <!-- Di HP nama dan tanggal masing-masing satu baris: rentang tanggal panjang, jadi kalau sebaris nama siswa
+                 terlipat berkali-kali. -->
             <TableCell>
               <span class="font-medium">{d.student.name}</span>
               <span class="block text-sm text-muted-foreground">{d.student.nis} · {d.student.className}</span>
             </TableCell>
             <TableCell class="whitespace-nowrap">{formatLeaveRange(d.dateFrom, d.dateTo)}</TableCell>
-            <TableCell class="max-w-xs whitespace-normal">
+            <TableCell class="max-w-xs whitespace-normal max-md:max-w-none">
               {d.reason}
-              <!-- Di bawah kegiatan, bukan kolom sendiri, agar tetap terlihat di layar HP tanpa digeser. -->
+              <!-- Di bawah kegiatan, bukan kolom sendiri, supaya tabel di laptop tidak terlalu lebar. -->
               {#if showCreator}
                 <span class="mt-0.5 block text-sm text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
               {/if}
             </TableCell>
-            <TableCell>
+            <TableCell class={canCancel(d) ? "max-md:pt-1" : "max-md:hidden"}>
               {#if canCancel(d)}
                 <ConfirmActionButton
                   action="?/cancel"
@@ -128,8 +131,10 @@
             {/if}
             <div class="grid gap-1 sm:grid-cols-2">
               {#each students as s (s.id)}
-                <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                  <input type="checkbox" name="studentIds" value={s.id} class="size-4 accent-primary" />
+                <!-- min-h-11: seluruh baris mudah disentuh di HP. shrink-0: kotak centang tidak mengecil saat nama
+                     siswa panjang dan terlipat. -->
+                <label class="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted md:min-h-0">
+                  <input type="checkbox" name="studentIds" value={s.id} class="size-5 shrink-0 accent-primary md:size-4" />
                   <span>{s.name} <span class="font-mono text-sm text-muted-foreground">{s.nis}</span></span>
                 </label>
               {/each}

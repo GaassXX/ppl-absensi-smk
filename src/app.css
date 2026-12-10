@@ -161,6 +161,48 @@
   @apply rounded-xl border bg-card text-card-foreground shadow-xs;
 }
 
+/* Tabel yang di HP (di bawah 768 px) disusun per baris menjadi kartu, supaya tombol dan status tidak tersembunyi di
+   kanan dan tidak perlu digeser ke samping. Dipasang di <Table class="table-stack">. Setiap sel memakai satu baris
+   penuh. Sel `data-half="start"` dan `data-half="end"` yang berurutan berbagi satu baris, misalnya nama siswa di
+   kiri dan statusnya rata kanan. `data-label` menampilkan judul kolom di depan isi sel, misalnya "Masuk 07:05". */
+@utility table-stack {
+  @variant max-md {
+    & thead {
+      display: none;
+    }
+    &,
+    & tbody,
+    & tfoot,
+    & tr,
+    & td {
+      display: block;
+    }
+    & tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: --spacing(3);
+      row-gap: --spacing(1.5);
+      padding: --spacing(3) --spacing(4);
+    }
+    & td {
+      grid-column: 1 / -1;
+      padding: 0;
+      white-space: normal;
+    }
+    & td[data-half] {
+      grid-column: auto;
+    }
+    & td[data-half="end"] {
+      justify-self: end;
+      text-align: end;
+    }
+    & td[data-label]::before {
+      content: attr(data-label) " ";
+      @apply text-muted-foreground;
+    }
+  }
+}
+
 /* Latar titik-titik untuk area bermerek (login, kartu sapaan). */
 @utility bg-dots {
   background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.16) 1px, transparent 0);
