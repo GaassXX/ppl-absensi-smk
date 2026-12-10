@@ -37,7 +37,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         errorCorrectionLevel: "M",
       })
     : null;
-  return { ...data, qrImage };
+  // Sesi yang sedang berjalan dikelola dari Beranda, sesi yang sudah selesai dicari di Riwayat Sesi. Menu yang
+  // menyala dan tautan kembali di halaman ini mengikuti hal itu.
+  const navActive = data.open ? "/guru" : "/guru/sesi";
+  return { ...data, qrImage, navActive };
 };
 
 export const actions: Actions = {

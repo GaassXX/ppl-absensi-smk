@@ -8,12 +8,21 @@
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  // Di layar laptop atau proyektor, QR dan daftar hadir tampil berdampingan supaya guru bisa melihat siapa yang
+  // sudah absen tanpa menggulir layar. Di HP tetap satu kolom.
+  const showQr = $derived(data.open && data.qrImage);
 </script>
 
 {#if data.open}<AutoRefresh seconds={10} />{/if}
-<div class="flex flex-col gap-6">
-  <div>
-    <BackLink href="/guru" label="Beranda" />
+<div
+  class={[
+    "flex flex-col gap-6",
+    showQr && "lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]",
+  ]}
+>
+  <div class="lg:col-span-2">
+    <BackLink href={data.navActive} label={data.open ? "Beranda" : "Riwayat sesi"} />
     <h1 class="flex flex-wrap items-center gap-2 text-2xl font-bold">
       {data.heading}
       {#if data.open}<LiveBadge />{:else}<Badge variant="secondary">Berakhir</Badge>{/if}
@@ -25,10 +34,16 @@
     </p>
   </div>
 
-  {#if data.open && data.qrImage}
-    <section class="surface flex flex-col items-center gap-4 p-5">
+  {#if showQr}
+    <!-- Di laptop, ukuran QR mengikuti tinggi layar supaya QR dan jam penting terlihat tanpa menggulir. -->
+    <section class="surface flex flex-col items-center gap-4 p-5 lg:sticky lg:top-24">
       <div class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-border">
-        <img src={data.qrImage} alt="QR Code absensi sesi ini" class="aspect-square w-full max-w-sm" data-testid="session-qr" />
+        <img
+          src={data.qrImage}
+          alt="QR Code absensi sesi ini"
+          class="aspect-square w-full max-w-sm lg:max-w-[max(14rem,calc(100svh-26rem))]"
+          data-testid="session-qr"
+        />
       </div>
       <div class="grid w-full max-w-md grid-cols-2 gap-2 text-center text-sm">
         <div class="col-span-2 rounded-lg bg-warning/10 p-2.5" data-testid="on-time-until">
@@ -44,7 +59,8 @@
           <p class="font-semibold text-info tabular-nums">{data.times.checkoutOpensAt}-{data.times.checkoutClosesAt}</p>
         </div>
       </div>
-      <p class="max-w-md text-center text-sm text-muted-foreground">
+      <!-- Di laptop penjelasan ini turun ke bawah tombol Tutup sesi, supaya QR dan jam penting muat satu layar. -->
+      <p class="max-w-md text-center text-sm text-muted-foreground lg:order-last">
         Minta siswa scan QR ini dari menu <strong>Absen</strong> untuk absen masuk (sampai {data.times.end}). Siswa yang absen
         masuk setelah pukul <strong>{data.onTimeUntil}</strong> ({data.lateAfterMinutes} menit setelah sesi dibuka pukul
         {data.openedAt}) tercatat Terlambat. Tampilkan QR lagi mulai pukul <strong>{data.times.checkoutOpensAt}</strong> untuk

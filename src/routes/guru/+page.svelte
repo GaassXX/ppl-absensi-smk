@@ -59,15 +59,18 @@
     <div class="relative">
       <p class="text-sm text-primary-foreground/75">{data.date}</p>
       <h1 class="mt-1 text-2xl font-bold">Halo, {data.user.name}</h1>
-      <p class="mt-0.5 text-sm text-primary-foreground/80">
-        {!data.inSemester
-          ? "Di luar semester berjalan."
-          : data.todayCount === 0
-            ? "Tidak ada jadwal mengajar hari ini."
-            : `${data.todayCount} jadwal mengajar hari ini`}{data.activeSessions > 0
-          ? ` · ${data.activeSessions} sesi aktif`
-          : ""}
-      </p>
+      <!-- Hanya jika ada jadwal atau sesi aktif. Jadwal kosong dan di luar semester sudah dijelaskan di bagian
+           "Jadwal hari ini" di bawah, jadi tidak ditulis dua kali. -->
+      {#if (data.inSemester && data.todayCount > 0) || data.activeSessions > 0}
+        <p class="mt-0.5 text-sm text-primary-foreground/80">
+          {[
+            data.inSemester && data.todayCount > 0 ? `${data.todayCount} jadwal mengajar hari ini` : "",
+            data.activeSessions > 0 ? `${data.activeSessions} sesi aktif` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      {/if}
     </div>
   </section>
 
@@ -99,35 +102,37 @@
   {#if data.myEvents.length > 0}
     <section class="flex flex-col gap-3">
       <h2 class="font-semibold">Kegiatan yang Anda tanggung jawabi</h2>
-      {#each data.myEvents as e (e.id)}
-        <Card class={e.session?.open ? "ring-2 ring-primary/40" : undefined}>
-          <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
-            {@render hours(e.start, e.end)}
-            <CardTitle class="flex flex-wrap items-center gap-2">
-              {e.name}
-              {@render sessionBadge(e.session)}
-            </CardTitle>
-            <CardDescription>
-              Peserta: {e.classLabel}{e.ownLocation ? " · lokasi kegiatan sendiri" : ""}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="flex flex-wrap gap-2">
-            {#if e.session?.open}
-              {@render showSession(e.session)}
-            {:else if !e.closedText}
-              <ConfirmActionButton
-                action="?/openEvent"
-                fields={{ eventId: String(e.id) }}
-                label={e.session ? "Buka sesi lagi" : "Buka sesi kegiatan"}
-                variant="default"
-              />
-            {:else}
-              <p class="text-sm text-muted-foreground">{e.closedText}</p>
-            {/if}
-            {@render rosterLink(e.session)}
-          </CardContent>
-        </Card>
-      {/each}
+      <div class="grid gap-3 lg:grid-cols-2">
+        {#each data.myEvents as e (e.id)}
+          <Card class={e.session?.open ? "ring-2 ring-primary/40" : undefined}>
+            <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
+              {@render hours(e.start, e.end)}
+              <CardTitle class="flex flex-wrap items-center gap-2">
+                {e.name}
+                {@render sessionBadge(e.session)}
+              </CardTitle>
+              <CardDescription>
+                Peserta: {e.classLabel}{e.ownLocation ? " · lokasi kegiatan sendiri" : ""}
+              </CardDescription>
+            </CardHeader>
+            <CardContent class="flex flex-wrap gap-2">
+              {#if e.session?.open}
+                {@render showSession(e.session)}
+              {:else if !e.closedText}
+                <ConfirmActionButton
+                  action="?/openEvent"
+                  fields={{ eventId: String(e.id) }}
+                  label={e.session ? "Buka sesi lagi" : "Buka sesi kegiatan"}
+                  variant="default"
+                />
+              {:else}
+                <p class="text-sm text-muted-foreground">{e.closedText}</p>
+              {/if}
+              {@render rosterLink(e.session)}
+            </CardContent>
+          </Card>
+        {/each}
+      </div>
     </section>
   {/if}
 
@@ -140,59 +145,66 @@
     {:else if data.today.length === 0}
       <p class={emptyClass}>Tidak ada jadwal mengajar hari ini.</p>
     {/if}
-    {#each data.today as s (s.id)}
-      <Card class={s.session?.open ? "ring-2 ring-primary/40" : undefined}>
-        <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
-          {@render hours(s.start, s.end)}
-          <CardTitle class="flex flex-wrap items-center gap-2">
-            {s.title}
-            {@render sessionBadge(s.session)}
-          </CardTitle>
-          <CardDescription>{s.minutes} menit pelajaran</CardDescription>
-        </CardHeader>
-        {#if s.stats}
-          {@const st = s.stats}
-          <CardContent class="text-sm" data-testid="session-stats">
-            <div class="flex flex-col gap-2 rounded-lg bg-muted/60 p-3">
-              <!-- Tanpa spasi di antara span (sama dengan versi React); jaraknya dari ml-2. -->
-              <div>
-                <span class="font-semibold tabular-nums">{st.present}/{st.totalStudents} hadir</span>{#if st.terlambat > 0}<span
-                    class="text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning"
-                  >
-                    {` (${st.terlambat} terlambat)`}
-                  </span>{/if}<span class="ml-2 text-muted-foreground">
-                  · {st.sudahSelesai}/{st.present} absen selesai
-                </span>{#if st.tidakSelesai > 0}<span class="ml-2 font-medium text-destructive">
-                    {st.tidakSelesai} tidak absen selesai
-                  </span>{/if}
-              </div>
-              <LeaveNote session={st} class="text-sm" />
-              {#if st.homeroomNote}
-                <p class="text-sm text-muted-foreground" data-testid="homeroom-note">{st.homeroomNote}</p>
+    {#if data.today.length > 0}
+      <!-- Dua kolom di layar laptop supaya semua jadwal hari ini cepat terlihat. -->
+      <div class="grid gap-3 lg:grid-cols-2">
+        {#each data.today as s (s.id)}
+          <Card class={s.session?.open ? "ring-2 ring-primary/40" : undefined}>
+            <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
+              {@render hours(s.start, s.end)}
+              <CardTitle class="flex flex-wrap items-center gap-2">
+                {s.title}
+                {@render sessionBadge(s.session)}
+              </CardTitle>
+              <CardDescription>{s.minutes} menit pelajaran</CardDescription>
+            </CardHeader>
+            {#if s.stats}
+              {@const st = s.stats}
+              <CardContent class="text-sm" data-testid="session-stats">
+                <div class="flex flex-col gap-2 rounded-lg bg-muted/60 p-3">
+                  <!-- Tanpa spasi di antara span (sama dengan versi React); jaraknya dari ml-2. -->
+                  <div>
+                    <span class="font-semibold tabular-nums">
+                      {st.present}/{st.totalStudents} hadir
+                    </span>{#if st.terlambat > 0}<span
+                        class="text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning"
+                      >
+                        {` (${st.terlambat} terlambat)`}
+                      </span>{/if}<span class="ml-2 text-muted-foreground">
+                      · {st.sudahSelesai}/{st.present} absen selesai
+                    </span>{#if st.tidakSelesai > 0}<span class="ml-2 font-medium text-destructive">
+                        {st.tidakSelesai} tidak absen selesai
+                      </span>{/if}
+                  </div>
+                  <LeaveNote session={st} class="text-sm" />
+                  {#if st.homeroomNote}
+                    <p class="text-sm text-muted-foreground" data-testid="homeroom-note">{st.homeroomNote}</p>
+                  {/if}
+                  <ProgressBar value={st.pct} class="bg-background" />
+                </div>
+              </CardContent>
+            {/if}
+            <CardContent class="flex flex-wrap gap-2">
+              {#if s.session?.open}
+                {@render showSession(s.session)}
+              {:else if s.holidayName}
+                <p class="text-sm text-muted-foreground">Libur: {s.holidayName}. Sesi pelajaran tidak dibuka.</p>
+              {:else if !s.closedText}
+                <ConfirmActionButton
+                  action="?/open"
+                  fields={{ scheduleId: String(s.id) }}
+                  label={s.session ? "Buka sesi lagi" : "Buka sesi absensi"}
+                  variant="default"
+                />
+              {:else}
+                <p class="text-sm text-muted-foreground">{s.closedText}</p>
               {/if}
-              <ProgressBar value={st.pct} class="bg-background" />
-            </div>
-          </CardContent>
-        {/if}
-        <CardContent class="flex flex-wrap gap-2">
-          {#if s.session?.open}
-            {@render showSession(s.session)}
-          {:else if s.holidayName}
-            <p class="text-sm text-muted-foreground">Libur: {s.holidayName}. Sesi pelajaran tidak dibuka.</p>
-          {:else if !s.closedText}
-            <ConfirmActionButton
-              action="?/open"
-              fields={{ scheduleId: String(s.id) }}
-              label={s.session ? "Buka sesi lagi" : "Buka sesi absensi"}
-              variant="default"
-            />
-          {:else}
-            <p class="text-sm text-muted-foreground">{s.closedText}</p>
-          {/if}
-          {@render rosterLink(s.session)}
-        </CardContent>
-      </Card>
-    {/each}
+              {@render rosterLink(s.session)}
+            </CardContent>
+          </Card>
+        {/each}
+      </div>
+    {/if}
   </section>
 
   <section class="flex flex-col gap-2">
