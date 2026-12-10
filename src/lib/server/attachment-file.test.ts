@@ -163,6 +163,28 @@ describe("checkAttachment: PDF", () => {
     for (const object of cases) assert.equal(rejected(pdf(CATALOG, object)), "active", object);
   });
 
+  test("script di balik komentar atau string yang berisi % tetap ditemukan", () => {
+    // Uji coba 10 Desember 2026: `%>>stream` di komentar dulu membuat objek di bawahnya dianggap isi stream.
+    const behindComment = bytes(
+      "%PDF-1.7\n%>>stream\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R >>\nendobj\n",
+      "2 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj\n%endstream\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n",
+    );
+    assert.equal(rejected(behindComment), "active");
+    // `%` di dalam string bukan awal komentar, jadi sisa barisnya tetap diperiksa.
+    assert.equal(rejected(pdf(CATALOG, "<< /T (diskon 100%) /S /JavaScript /JS (app.alert(1)) >>")), "active");
+  });
+
+  test("tulisan /JS di dalam string (misalnya alamat situs) bukan script", () => {
+    const file = pdf(CATALOG, "<< /S /URI /URI (https://contoh.sch.id/JS/surat \\(1\\).pdf) >>");
+    assert.ok(checkAttachment(file).ok);
+  });
+
+  test("string tanpa akhir, atau object stream yang berisi stream, ditolak sebagai rusak", () => {
+    assert.equal(rejected(pdf(CATALOG, "<< /Title (tanpa kurung tutup >>")), "broken");
+    const nested = deflateSync(Buffer.from("3 0 << /Length 3 >>\nstream\nabc\nendstream"));
+    assert.equal(rejected(pdf(CATALOG, stream("/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", nested))), "broken");
+  });
+
   test("script yang disembunyikan di object stream terkompresi tetap ditemukan", () => {
     const hidden = deflateSync(Buffer.from("3 0 << /S /JavaScript /JS (app.alert(1)) >>"));
     assert.equal(rejected(pdf(CATALOG, stream("/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", hidden))), "active");

@@ -6,9 +6,9 @@
 //   HP tidak tampil miring. Foto JPG di dalam PDF ikut dibersihkan.
 // - PDF yang berisi JavaScript atau file sisipan ditolak. Surat izin dan surat dokter tidak pernah membutuhkannya.
 //   Header Content-Security-Policy tidak cukup: dicoba 10 Desember 2026, Chrome tetap menjalankan JavaScript di
-//   PDF walaupun diberi `sandbox`. Pemeriksaan ini menahan PDF biasa yang berisi script, bukan PDF yang sengaja
-//   dirakit untuk mengelabui pemeriksa. Sisanya ditahan browser: script di PDF berjalan terpisah dari situs ini,
-//   jadi tidak bisa membaca cookie login.
+//   PDF walaupun diberi `sandbox`. PDF dibaca seperti pembaca PDF membacanya (komentar dan string dilewati), jadi
+//   script tidak bisa disembunyikan di balik komentar. PDF yang dirakit dengan cara yang lebih rumit masih mungkin
+//   lolos. Sisanya ditahan browser: script di PDF berjalan terpisah dari situs ini, jadi tidak bisa membaca cookie login.
 import { crc32, inflateSync } from "node:zlib";
 import { detectAttachmentType, type AttachmentType } from "#lib/attendance/attachment-rules.js";
 
@@ -193,15 +193,79 @@ const ACTIVE_NAMES = new Set([
   "ImportData",
 ]);
 
-/** Semua nama PDF (`/Nama`) dalam teks. `#4A` dalam nama berarti huruf "J", jadi diterjemahkan dulu. */
-function pdfNames(text: string) {
-  return [...text.matchAll(/\/([^\s\0/<>[\]()%{}]+)/g)].map((m) =>
-    m[1].replace(/#([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16))),
-  );
-}
+/** Spasi dan tanda pemisah menurut aturan PDF: di sinilah sebuah kata atau nama berakhir. */
+const PDF_SPACE = "\0\t\n\f\r ";
+const PDF_DELIMITER = "()<>[]{}/%";
 
-/** Awal isi stream: kata `stream` sesudah kamus `>>`, lalu baris baru. */
-const STREAM = /(?<=>>[\s\0]*)stream\r?\n/g;
+/** Letak isi satu stream (dari sesudah kata `stream` sampai sebelum `endstream`), dan nama-nama di objeknya. */
+type PdfStream = { start: number; end: number; names: string[] };
+
+/**
+ * Membaca teks PDF dengan cara yang sama seperti pembaca PDF: komentar (`% ...`) dan isi string (`(...)` dan
+ * `<...>`) dilewati, dan isi stream tidak dibaca. Hasilnya semua nama (`/Nama`) di luar itu, dan letak setiap stream.
+ * `#4A` dalam nama berarti huruf "J", jadi diterjemahkan dulu. `null` jika string atau stream tidak punya akhir.
+ *
+ * Dulu stream dicari dengan pola teks. Uji coba 10 Desember 2026 menemukan `%>>stream` di dalam komentar membuat
+ * objek berisi script di bawahnya dianggap isi stream dan tidak diperiksa, padahal pembaca PDF tetap menjalankannya.
+ */
+function readPdf(text: string): { names: string[]; streams: PdfStream[] } | null {
+  const names: string[] = [];
+  const streams: PdfStream[] = [];
+  let objectNames: string[] = []; // nama sejak kata `obj` terakhir: kamus stream ada di sini
+  let previous = ""; // kata sebelumnya, untuk memastikan `stream` muncul sesudah kamus `>>`
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (PDF_SPACE.includes(c)) {
+      i++;
+    } else if (c === "%") {
+      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") i++;
+    } else if (c === "(") {
+      // String boleh berisi kurung berpasangan; `\(` dan `\)` bukan kurung.
+      let depth = 0;
+      for (; i < text.length; i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "(") depth++;
+        else if (text[i] === ")" && --depth === 0) break;
+      }
+      if (i >= text.length) return null;
+      i++;
+      previous = ")";
+    } else if (text.startsWith("<<", i) || text.startsWith(">>", i)) {
+      previous = text.slice(i, i + 2);
+      i += 2;
+    } else if (c === "<") {
+      const end = text.indexOf(">", i);
+      if (end < 0) return null;
+      i = end + 1;
+      previous = ">";
+    } else if (c !== "/" && PDF_DELIMITER.includes(c)) {
+      previous = c; // [ ] { } ) atau > yang berdiri sendiri
+      i++;
+    } else {
+      let end = i + 1;
+      while (end < text.length && !PDF_SPACE.includes(text[end]) && !PDF_DELIMITER.includes(text[end])) end++;
+      const word = text.slice(i, end);
+      i = end;
+      if (c === "/") {
+        const name = word.slice(1).replace(/#([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+        names.push(name);
+        objectNames.push(name);
+      } else if (word === "obj") {
+        objectNames = [];
+      } else if (word === "stream" && previous === ">>") {
+        if (text[i] === "\r") i++;
+        if (text[i] === "\n") i++;
+        const close = text.indexOf("endstream", i);
+        if (close < 0) return null;
+        streams.push({ start: i, end: close, names: objectNames });
+        i = close + "endstream".length;
+      }
+      previous = word;
+    }
+  }
+  return { names, streams };
+}
 
 /** ObjStm terkompresi paling besar yang dibuka, supaya file kecil tidak bisa memenuhi memori server. */
 const MAX_INFLATED_BYTES = 16 * 1024 * 1024;
@@ -209,36 +273,32 @@ const MAX_INFLATED_BYTES = 16 * 1024 * 1024;
 function checkPdf(b: Uint8Array, type: AttachmentType): CheckedAttachment {
   // Acrobat mensyaratkan penanda akhir %%EOF di 1024 byte terakhir.
   if (!ascii(b, Math.max(0, b.length - 1024), b.length).includes("%%EOF")) return BROKEN;
-  const text = ascii(b, 0, b.length);
+  const pdf = readPdf(ascii(b, 0, b.length));
+  if (!pdf) return BROKEN;
   const out = new Uint8Array(b);
-  // Teks di luar stream ditambah isi object stream (ObjStm): di sanalah semua kamus PDF berada. Isi stream lain
-  // (gambar, huruf) tidak diperiksa, karena data biner bisa kebetulan berisi "/JS".
-  const dictionaries: string[] = [];
-  let pos = 0;
-  for (const m of text.matchAll(STREAM)) {
-    if (m.index < pos) continue;
-    const start = m.index + m[0].length;
-    const end = text.indexOf("endstream", start);
-    if (end < 0) return BROKEN;
-    dictionaries.push(text.slice(pos, start));
-    const names = pdfNames(text.slice(text.lastIndexOf("obj", m.index), m.index));
-    if (names.includes("ObjStm")) {
+  // Nama di luar stream ditambah nama di dalam object stream (ObjStm): di sanalah semua kamus PDF berada. Isi stream
+  // lain (gambar, huruf) tidak diperiksa, karena data biner bisa kebetulan berisi "/JS".
+  const names = [...pdf.names];
+  for (const { start, end, names: objectNames } of pdf.streams) {
+    if (objectNames.includes("ObjStm")) {
       // Object stream di PDF biasa selalu dikompresi FlateDecode. Cara lain tidak bisa diperiksa, jadi ditolak.
-      const filters = names.filter((n) => n.endsWith("Decode"));
+      const filters = objectNames.filter((n) => n.endsWith("Decode"));
       if (filters.some((f) => f !== "FlateDecode")) return BROKEN;
+      let inflated: Uint8Array;
       try {
         const body = b.subarray(start, end);
-        const inflated = filters.length > 0 ? inflateSync(body, { maxOutputLength: MAX_INFLATED_BYTES }) : body;
-        dictionaries.push(ascii(inflated, 0, inflated.length));
+        inflated = filters.length > 0 ? inflateSync(body, { maxOutputLength: MAX_INFLATED_BYTES }) : body;
       } catch {
         return BROKEN;
       }
+      // Object stream hanya berisi objek biasa, tidak boleh berisi stream lagi.
+      const objects = readPdf(ascii(inflated, 0, inflated.length));
+      if (!objects || objects.streams.length > 0) return BROKEN;
+      names.push(...objects.names);
     } else if (out[start] === 0xff && out[start + 1] === 0xd8 && out[start + 2] === 0xff) {
       blankJpegMetadata(out.subarray(start, end));
     }
-    pos = end;
   }
-  dictionaries.push(text.slice(pos));
-  if (dictionaries.some((d) => pdfNames(d).some((n) => ACTIVE_NAMES.has(n)))) return { ok: false, reason: "active" };
+  if (names.some((n) => ACTIVE_NAMES.has(n))) return { ok: false, reason: "active" };
   return { ok: true, type, bytes: out };
 }
