@@ -31,8 +31,11 @@
 <script lang="ts">
   // Tabel rekap per siswa untuk satu kelas (class-report-table.tsx). Dipakai Admin TU, wali kelas, dan Guru BK.
   import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import Search from "@lucide/svelte/icons/search";
+  import X from "@lucide/svelte/icons/x";
   import { needsAttention, type AttentionThresholds } from "#lib/attendance/report-rules.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
+  import { Input } from "#lib/components/ui/input/index.js";
   import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { ClassReport } from "#lib/server/attendance/report.js";
 
@@ -49,22 +52,204 @@
 
   const t = $derived(report.totals);
   const percent = (value: number | null) => (value === null ? "-" : `${value}%`);
+
+  let query = $state("");
+  const normalizedQuery = $derived(query.trim().toLowerCase());
+  const filteredRows = $derived(
+    normalizedQuery
+      ? report.rows.filter((r) => r.name.toLowerCase().includes(normalizedQuery) || r.nis.toLowerCase().includes(normalizedQuery))
+      : report.rows,
+  );
+
+  type Counts = ClassReport["totals"];
+
+  function primaryStats(c: Counts) {
+    return [
+      { label: "Hadir", value: c.HADIR, danger: false },
+      { label: "Telat", value: c.TERLAMBAT, danger: false },
+      { label: "Izin", value: c.IZIN, danger: false },
+      { label: "Sakit", value: c.SAKIT, danger: false },
+      { label: "Alpa", value: c.ALPA, danger: c.ALPA > 0 },
+    ];
+  }
+
+  function extraStats(c: Counts) {
+    return [
+      { label: "Dispensasi", value: c.DISPENSASI },
+      { label: "Menunggu", value: c.MENUNGGU },
+      { label: "Tidak selesai", value: c.tidakSelesai },
+      { label: "Manual", value: c.manual },
+      { label: "Hari izin", value: c.hariIzin },
+      { label: "Hari sakit", value: c.hariSakit },
+    ];
+  }
 </script>
 
-<div class="flex flex-col gap-2">
-  <!-- Di HP empat belas kolom tidak mungkin muat: tabel tetap digeser ke samping, tetapi nama siswa menempel di kiri
-       (NIS pindah ke bawah nama) supaya tetap jelas angka milik siapa. -->
-  <p class="text-sm text-muted-foreground md:hidden">Geser tabel ke kiri untuk melihat semua kolom.</p>
-  <div class="surface overflow-x-auto">
+<div class="flex flex-col gap-3">
+  {#if report.rows.length > 0}
+    <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+      <div class="relative w-full md:max-w-sm">
+        <Search
+          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          bind:value={query}
+          placeholder="Cari nama atau NIS siswa..."
+          aria-label="Cari nama atau NIS siswa"
+          class="pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {#if query}
+          <button
+            type="button"
+            onclick={() => (query = "")}
+            aria-label="Hapus pencarian"
+            class="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground"
+          >
+            <X class="size-4" aria-hidden="true" />
+          </button>
+        {/if}
+      </div>
+      {#if normalizedQuery}
+        <p class="text-xs text-muted-foreground">
+          Menampilkan {filteredRows.length} dari {report.rows.length} siswa
+        </p>
+      {/if}
+    </div>
+  {/if}
+
+  <!-- Tampilan HP: kartu vertikal ringkas agar tidak perlu menggeser 14 kolom ke samping. -->
+  <div class="flex flex-col gap-3 md:hidden">
+    {#if report.rows.length === 0}
+      <div class="surface px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</div>
+    {:else}
+      {#if !normalizedQuery}
+        {@const totalExtras = extraStats(t)}
+        {@const nonZeroTotalExtras = totalExtras.filter((s) => s.value > 0)}
+        <section class="surface bg-muted/35 p-3.5" aria-label="Total kelas">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold">Total Kelas</p>
+              <p class="text-xs text-muted-foreground">{report.rows.length} siswa</p>
+            </div>
+            <div class="rounded-lg bg-card px-2.5 py-1 text-right ring-1 ring-border">
+              <span class="block text-[10px] leading-tight text-muted-foreground">Kehadiran</span>
+              <span class="text-sm font-bold tabular-nums">{percent(t.percent)}</span>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-5 gap-1.5 rounded-lg bg-card p-2 text-center ring-1 ring-border/70">
+            {#each primaryStats(t) as stat (stat.label)}
+              <div>
+                <span class="block text-[11px] text-muted-foreground">{stat.label}</span>
+                <span class="text-sm font-semibold tabular-nums {stat.danger ? 'text-destructive' : ''}">{stat.value}</span>
+              </div>
+            {/each}
+          </div>
+          <details class="group mt-2.5">
+            <summary
+              class="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"
+            >
+              <span class="inline-flex items-center gap-1">
+                <ChevronRight class="size-3.5 transition-transform group-open:rotate-90" aria-hidden="true" />
+                Rincian lainnya
+              </span>
+              {#if nonZeroTotalExtras.length > 0}
+                <span class="truncate text-[11px] tabular-nums">
+                  {nonZeroTotalExtras.map((s) => `${s.label} ${s.value}`).join(" · ")}
+                </span>
+              {/if}
+            </summary>
+            <div class="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-card p-2.5 text-center ring-1 ring-border/70">
+              {#each totalExtras as stat (stat.label)}
+                <div>
+                  <span class="block text-[11px] text-muted-foreground">{stat.label}</span>
+                  <span class="text-xs font-semibold tabular-nums">{stat.value}</span>
+                </div>
+              {/each}
+            </div>
+          </details>
+        </section>
+      {/if}
+
+      {#if filteredRows.length === 0}
+        <div class="surface px-4 py-8 text-center text-sm text-muted-foreground">
+          Tidak ada siswa yang cocok dengan "{query.trim()}".
+        </div>
+      {/if}
+
+      {#each filteredRows as r (r.id)}
+        {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
+        {@const extras = extraStats(r.counts)}
+        {@const nonZeroExtras = extras.filter((s) => s.value > 0)}
+        <article class="surface p-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <a href={studentHref(r.id)} class="block truncate font-semibold text-foreground underline-offset-4 hover:underline">
+                {r.name}
+              </a>
+              <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span class="font-mono text-xs text-muted-foreground">{r.nis}</span>
+                {#if flagged}<Badge variant="destructive">Perlu perhatian</Badge>{/if}
+              </div>
+            </div>
+            <a
+              href={studentHref(r.id)}
+              class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-muted/60 px-2.5 py-1 text-right hover:bg-muted"
+              aria-label="Rincian {r.name}"
+            >
+              <span>
+                <span class="block text-[10px] leading-tight text-muted-foreground">Kehadiran</span>
+                <span class="text-sm font-bold tabular-nums">{percent(r.counts.percent)}</span>
+              </span>
+              <ChevronRight class="size-4 text-muted-foreground" aria-hidden="true" />
+            </a>
+          </div>
+
+          <div class="mt-3 grid grid-cols-5 gap-1.5 rounded-lg bg-muted/35 p-2 text-center">
+            {#each primaryStats(r.counts) as stat (stat.label)}
+              <div>
+                <span class="block text-[11px] text-muted-foreground">{stat.label}</span>
+                <span class="text-sm font-semibold tabular-nums {stat.danger ? 'text-destructive' : ''}">{stat.value}</span>
+              </div>
+            {/each}
+          </div>
+
+          <details class="group mt-2">
+            <summary
+              class="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"
+            >
+              <span class="inline-flex items-center gap-1">
+                <ChevronRight class="size-3.5 transition-transform group-open:rotate-90" aria-hidden="true" />
+                Rincian lainnya
+              </span>
+              {#if nonZeroExtras.length > 0}
+                <span class="truncate text-[11px] tabular-nums">
+                  {nonZeroExtras.map((s) => `${s.label} ${s.value}`).join(" · ")}
+                </span>
+              {/if}
+            </summary>
+            <div class="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-muted/35 p-2.5 text-center">
+              {#each extras as stat (stat.label)}
+                <div>
+                  <span class="block text-[11px] text-muted-foreground">{stat.label}</span>
+                  <span class="text-xs font-semibold tabular-nums">{stat.value}</span>
+                </div>
+              {/each}
+            </div>
+          </details>
+        </article>
+      {/each}
+    {/if}
+  </div>
+
+  <!-- Tampilan desktop/web: tabel 14 kolom utuh (tidak diubah). -->
+  <div class="surface hidden overflow-x-auto md:block">
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="align-bottom max-md:hidden">NIS</TableHead>
-          <TableHead
-            class="align-bottom max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))] max-md:shadow-[1px_0_0_var(--border)]"
-          >
-            Nama
-          </TableHead>
+          <TableHead class="align-bottom">NIS</TableHead>
+          <TableHead class="align-bottom">Nama</TableHead>
           {#each COLS as c (c)}
             <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
                  terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
@@ -79,21 +264,21 @@
               Tidak ada siswa aktif di kelas ini.
             </TableCell>
           </TableRow>
+        {:else if filteredRows.length === 0}
+          <TableRow>
+            <TableCell colspan={COLS.length + 2} class="py-8 text-center text-muted-foreground">
+              Tidak ada siswa yang cocok dengan "{query.trim()}".
+            </TableCell>
+          </TableRow>
         {/if}
-        {#each report.rows as r (r.id)}
+        {#each filteredRows as r (r.id)}
           {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
           <TableRow>
-            <TableCell class="font-mono max-md:hidden">{r.nis}</TableCell>
-            <TableCell
-              class="max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-card max-md:shadow-[1px_0_0_var(--border)] max-md:max-w-44 max-md:whitespace-normal"
-            >
-              <a
-                href={studentHref(r.id)}
-                class="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline md:min-h-0"
-              >
+            <TableCell class="font-mono">{r.nis}</TableCell>
+            <TableCell>
+              <a href={studentHref(r.id)} class="inline-flex items-center font-medium underline-offset-4 hover:underline">
                 {r.name}
-              </a>{#if flagged}<Badge variant="destructive" class="ml-2 max-md:ml-0">Perlu perhatian</Badge>{/if}
-              <span class="block font-mono text-sm text-muted-foreground md:hidden">{r.nis}</span>
+              </a>{#if flagged}<Badge variant="destructive" class="ml-2">Perlu perhatian</Badge>{/if}
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.HADIR}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.TERLAMBAT}</TableCell>
@@ -112,15 +297,10 @@
           </TableRow>
         {/each}
       </TableBody>
-      {#if report.rows.length > 0}
+      {#if report.rows.length > 0 && !normalizedQuery}
         <TableFooter>
           <TableRow>
-            <TableCell colspan={2} class="max-md:hidden">Total</TableCell>
-            <TableCell
-              class="md:hidden max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))] max-md:shadow-[1px_0_0_var(--border)]"
-            >
-              Total
-            </TableCell>
+            <TableCell colspan={2}>Total</TableCell>
             {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
               <TableCell class="text-right tabular-nums">{v}</TableCell>
             {/each}

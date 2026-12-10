@@ -1,17 +1,15 @@
 <script lang="ts">
-  // Tanda merek aplikasi: ikon QR di kotak biru.
-  import ScanQrCode from "@lucide/svelte/icons/scan-qr-code";
+  // Tanda merek aplikasi: logo SMK Putra Perdana Indonesia.
   import { cn } from "#lib/utils.js";
 
   let { class: className }: { class?: string } = $props();
 </script>
 
-<span
-  class={cn(
-    "inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30",
-    className,
-  )}
+<img
+  src="/logo-sekolah.png"
+  alt=""
   aria-hidden="true"
->
-  <ScanQrCode class="size-5" />
-</span>
+  width="36"
+  height="44"
+  class={cn("size-9 shrink-0 object-contain", className)}
+/>
