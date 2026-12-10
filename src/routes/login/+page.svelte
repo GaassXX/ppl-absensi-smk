@@ -40,37 +40,48 @@
 
 <main class="grid flex-1 lg:grid-cols-[1.1fr_1fr]">
   <section class="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
-    <div class="bg-dots pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <img
+      src="/gedung-sekolah.jpg"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 size-full object-cover object-center"
+    />
     <div
-      class="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-white/10 blur-3xl"
+      class="pointer-events-none absolute inset-0 bg-linear-to-r from-primary/95 via-primary/65 to-primary/5"
+      aria-hidden="true"
+    ></div>
+    <div
+      class="pointer-events-none absolute inset-0 bg-linear-to-t from-primary/55 via-transparent to-primary/25"
       aria-hidden="true"
     ></div>
     <div class="relative flex items-center gap-3">
-      <BrandMark class="bg-white text-primary shadow-none" />
-      <div class="leading-tight">
+      <BrandMark class="size-10 drop-shadow-xs" />
+      <div class="leading-tight drop-shadow-xs">
         <p class="font-bold">Absensi Digital</p>
-        <p class="text-sm text-primary-foreground/75">SMK Putra Perdana Indonesia</p>
+        <p class="text-sm text-primary-foreground/85">SMK Putra Perdana Indonesia</p>
       </div>
     </div>
 
     <div class="relative flex max-w-md flex-col gap-8">
-      <h2 class="text-4xl leading-tight font-bold">Absensi kelas yang cepat, jujur, dan mudah dipantau.</h2>
+      <h2 class="text-4xl leading-tight font-bold drop-shadow-xs">Absensi kelas yang cepat, jujur, dan mudah dipantau.</h2>
       <ul class="flex flex-col gap-5">
         {#each FEATURES as { icon: Icon, title, text } (title)}
           <li class="flex gap-4">
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs"
+            >
               <Icon class="size-5" aria-hidden="true" />
             </span>
-            <span>
+            <span class="drop-shadow-xs">
               <span class="block font-semibold">{title}</span>
-              <span class="text-sm text-primary-foreground/75">{text}</span>
+              <span class="text-sm text-primary-foreground/85">{text}</span>
             </span>
           </li>
         {/each}
       </ul>
     </div>
 
-    <p class="relative text-xs text-primary-foreground/60">Kelompok 7 · Sistem Absensi Digital Siswa</p>
+    <p class="relative text-xs text-primary-foreground/80 drop-shadow-xs">Kelompok 7 · Sistem Absensi Digital Siswa</p>
   </section>
 
   <section class="flex items-center justify-center px-4 py-10 sm:px-8">
