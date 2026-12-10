@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { checkLocation, haversineDistanceM } from "./geo";
+import { checkLocation, haversineDistanceM, locationFlags } from "./geo";
 
 const school = { latitude: -6.17511, longitude: 106.865039, radiusM: 100 };
 
@@ -55,5 +55,55 @@ describe("checkLocation", () => {
 
   test("akurasi tidak valid (NaN) ditolak", () => {
     assert.equal(checkLocation({ ...school, accuracyM: Number.NaN }, school, 50).ok, false);
+  });
+});
+
+describe("locationFlags", () => {
+  const real = (latitude: number, longitude: number, accuracyM: number | null = 6, distanceM: number | null = 23) => ({
+    latitude,
+    longitude,
+    accuracyM,
+    distanceM,
+  });
+
+  test("lokasi wajar tidak diberi tanda", () => {
+    const flags = locationFlags([
+      { id: 1, locations: [real(-6.1752001, 106.8651234), real(-6.1751456, 106.8650987, 12, 8)] },
+      { id: 2, locations: [real(-6.1751789, 106.8651002)] },
+      { id: 3, locations: [] },
+    ]);
+    assert.equal(flags.size, 0);
+  });
+
+  test("akurasi di bawah 1 m dan titik tepat di pusat lokasi diberi tanda", () => {
+    const flags = locationFlags([
+      { id: 1, locations: [{ ...school, accuracyM: 0, distanceM: 0 }] },
+      { id: 2, locations: [real(-6.1751789, 106.8651002, 0.4)] },
+      { id: 3, locations: [real(-6.1751789, 106.8659999, null, null)] },
+    ]);
+    assert.deepEqual(flags.get(1), [
+      "Akurasi GPS tertulis 0 m, padahal GPS asli selalu meleset beberapa meter.",
+      "Tepat di titik pusat lokasi absen. GPS asli hampir tidak pernah setepat ini.",
+    ]);
+    assert.deepEqual(flags.get(2), ["Akurasi GPS tertulis 0,4 m, padahal GPS asli selalu meleset beberapa meter."]);
+    assert.equal(flags.has(3), false); // akurasi atau jarak yang tidak tercatat tidak dianggap curang
+  });
+
+  test("koordinat yang sama persis dengan siswa lain diberi tanda di kedua siswa", () => {
+    const shared = real(-6.1752001, 106.8651234);
+    const flags = locationFlags([
+      { id: 1, locations: [shared] },
+      { id: 2, locations: [real(-6.1751789, 106.8651002), shared] }, // absen selesai di titik Rizky
+      { id: 3, locations: [shared] },
+      { id: 4, locations: [real(-6.1752002, 106.8651234)] }, // beda 1 angka di desimal ke-7
+    ]);
+    assert.deepEqual(flags.get(1), ["Koordinatnya sama persis dengan 2 siswa lain di sesi ini."]);
+    assert.deepEqual(flags.get(2), ["Koordinatnya sama persis dengan 2 siswa lain di sesi ini."]);
+    assert.equal(flags.has(4), false);
+  });
+
+  test("absen masuk dan absen selesai siswa yang sama di titik yang sama tidak diberi tanda", () => {
+    const here = real(-6.1752001, 106.8651234);
+    assert.equal(locationFlags([{ id: 1, locations: [here, { ...here }] }]).size, 0);
   });
 });

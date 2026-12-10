@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ringkasan dan tabel daftar hadir satu sesi (FR-13), dari roster-view.tsx. Dipakai guru dan Admin TU.
   // Halaman yang memakainya menyediakan action `manual` dan `cancelManual` (#lib/server/attendance/manual.ts).
+  import MapPinOff from "@lucide/svelte/icons/map-pin-off";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
@@ -62,6 +63,15 @@
       </span>
     </p>
   {/if}
+  {#if summary.lokasiDicek > 0}
+    <p class="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/5 p-3 text-sm" data-testid="location-alert">
+      <MapPinOff class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+      <span>
+        Lokasi absen <strong>{summary.lokasiDicek}</strong> siswa perlu dicek: data GPS-nya tidak wajar, kemungkinan memakai
+        aplikasi pemalsu lokasi. Pastikan siswa yang ditandai <strong>Lokasi perlu dicek</strong> benar-benar ada di kelas.
+      </span>
+    </p>
+  {/if}
   {#if open}
     <p class="text-sm text-muted-foreground">
       Absen selesai dibuka pukul {checkoutOpensAt}. Daftar diperbarui otomatis setiap 10 detik.
@@ -104,7 +114,11 @@
                 <AttendanceBadge status={r.status} ended={!open} />
                 {#if r.manual}<Badge variant="outline">Manual</Badge>{/if}
                 {#if r.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
+                {#if r.locationFlags.length > 0}<Badge variant="warning">Lokasi perlu dicek</Badge>{/if}
               </div>
+              {#each r.locationFlags as flag (flag)}
+                <p class="mt-1 max-w-64 text-sm whitespace-normal text-muted-foreground">{flag}</p>
+              {/each}
               {#if r.manualReason}
                 <p class="mt-1 max-w-56 text-sm whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>
               {/if}
