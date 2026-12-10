@@ -52,12 +52,19 @@
 </script>
 
 <div class="flex flex-col gap-2">
+  <!-- Di HP empat belas kolom tidak mungkin muat: tabel tetap digeser ke samping, tetapi nama siswa menempel di kiri
+       (NIS pindah ke bawah nama) supaya tetap jelas angka milik siapa. -->
+  <p class="text-sm text-muted-foreground md:hidden">Geser tabel ke kiri untuk melihat semua kolom.</p>
   <div class="surface overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="align-bottom">NIS</TableHead>
-          <TableHead class="align-bottom">Nama</TableHead>
+          <TableHead class="align-bottom max-md:hidden">NIS</TableHead>
+          <TableHead
+            class="align-bottom max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))] max-md:shadow-[1px_0_0_var(--border)]"
+          >
+            Nama
+          </TableHead>
           {#each COLS as c (c)}
             <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
                  terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
@@ -76,14 +83,17 @@
         {#each report.rows as r (r.id)}
           {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
           <TableRow>
-            <TableCell class="font-mono">{r.nis}</TableCell>
-            <TableCell>
+            <TableCell class="font-mono max-md:hidden">{r.nis}</TableCell>
+            <TableCell
+              class="max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-card max-md:shadow-[1px_0_0_var(--border)] max-md:max-w-44 max-md:whitespace-normal"
+            >
               <a
                 href={studentHref(r.id)}
                 class="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline md:min-h-0"
               >
                 {r.name}
-              </a>{#if flagged}<Badge variant="destructive" class="ml-2">Perlu perhatian</Badge>{/if}
+              </a>{#if flagged}<Badge variant="destructive" class="ml-2 max-md:ml-0">Perlu perhatian</Badge>{/if}
+              <span class="block font-mono text-sm text-muted-foreground md:hidden">{r.nis}</span>
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.HADIR}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.TERLAMBAT}</TableCell>
@@ -105,7 +115,12 @@
       {#if report.rows.length > 0}
         <TableFooter>
           <TableRow>
-            <TableCell colspan={2}>Total</TableCell>
+            <TableCell colspan={2} class="max-md:hidden">Total</TableCell>
+            <TableCell
+              class="md:hidden max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))] max-md:shadow-[1px_0_0_var(--border)]"
+            >
+              Total
+            </TableCell>
             {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
               <TableCell class="text-right tabular-nums">{v}</TableCell>
             {/each}
