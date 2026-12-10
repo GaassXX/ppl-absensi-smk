@@ -1,31 +1,35 @@
 <script lang="ts">
-  import KeyRound from "@lucide/svelte/icons/key-round";
+  // Nama pengguna di header sekaligus tautan ke Profil Saya (tempat ganti password), lalu tombol Keluar.
   import LogOut from "@lucide/svelte/icons/log-out";
+  import { page } from "$app/state";
   import Avatar from "#lib/components/avatar.svelte";
-  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
-  import { ACCOUNT_PATH, ROLE_LABEL } from "#lib/roles.js";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { ACCOUNT_PATH } from "#lib/roles.js";
   import type { CurrentUser } from "#lib/server/auth.js";
+  import { cn } from "#lib/utils.js";
 
   let { user, compact = false }: { user: CurrentUser; compact?: boolean } = $props();
+
+  const active = $derived(page.url.pathname === ACCOUNT_PATH);
 </script>
 
-<div class="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
-  <Avatar name={user.name} class={compact ? "hidden sm:inline-flex" : undefined} />
-  <div class="min-w-0 text-right sm:text-left">
-    <p class="max-w-32 truncate text-sm font-semibold sm:max-w-48">{user.name}</p>
-    <!-- Peran tidak ditulis ulang jika namanya sudah sama, misalnya akun "Admin TU". -->
-    {#if !compact && user.name !== ROLE_LABEL[user.role]}
-      <p class="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</p>
-    {/if}
-  </div>
+<div class="flex min-w-0 items-center gap-1 sm:gap-2">
+  <!-- Tombol akun berbentuk kapsul: avatar dan nama. Jarak kiri avatar disamakan dengan jarak atas-bawahnya
+       (tinggi 44 px di HP, 40 px di layar lebar), supaya avatar tepat di tengah lengkung kapsul. Saat Profil Saya
+       terbuka cukup garis tepinya yang berwarna, supaya avatar tidak tenggelam di latar yang sewarna. -->
   <a
     href={ACCOUNT_PATH}
-    aria-label="Ganti password"
-    title="Ganti password"
-    class={buttonVariants({ variant: "ghost", size: "sm", class: "text-muted-foreground max-sm:px-2" })}
+    aria-current={active ? "page" : undefined}
+    title="Profil saya"
+    class={cn(
+      "flex min-h-11 min-w-0 items-center gap-2.5 rounded-full border bg-card py-1 pr-4 pl-[7px] shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-10 md:pl-[5px]",
+      compact && "max-sm:pl-4",
+      active && "border-primary/60 ring-2 ring-primary/15 hover:bg-card",
+    )}
   >
-    <KeyRound aria-hidden="true" />
-    <span class="hidden sm:inline">Ganti password</span>
+    <Avatar name={user.name} class={cn("size-7 text-[0.7rem]", compact && "hidden sm:inline-flex")} />
+    <span class="sr-only">Profil saya:</span>
+    <span class="max-w-32 truncate text-sm font-medium sm:max-w-48">{user.name}</span>
   </a>
   <!-- Keluar lewat POST ke src/routes/logout/+server.ts, tanpa use:enhance: halaman dimuat ulang penuh. -->
   <form method="POST" action="/logout">

@@ -38,9 +38,12 @@ test.describe("PU-12 ganti password sendiri", () => {
   test("siswa mengganti password; password lama salah ditolak tanpa mengosongkan isian lain", async ({ page }) => {
     await createStudent("9930001", "Siswa Ganti Password");
     await login(page, "9930001", undefined, "/siswa");
-    await page.getByRole("link", { name: "Ganti password" }).click();
+    await page.getByRole("link", { name: /Profil saya/ }).click();
     await expect(page).toHaveURL("/akun");
-    await expect(page.getByRole("heading", { name: "Ganti Password" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Profil Saya" })).toBeVisible();
+    const details = page.getByTestId("profile-details");
+    // Nama kelas tidak dicek: siswa uji ini juga dipakai file 13 di kelas lain, tergantung urutan tes.
+    await expect(details).toContainText("NIS 9930001");
 
     await changePassword(page, "bukan-password-lama", "rahasia-baru-1");
     await expect(page.locator("#currentPassword-error")).toHaveText("Password lama salah.");
@@ -69,9 +72,23 @@ test.describe("PU-12 ganti password sendiri", () => {
     await expect(page).toHaveURL("/login");
 
     await loginAdmin(page);
-    await page.getByRole("link", { name: "Ganti password" }).filter({ visible: true }).click();
+    await page.getByRole("link", { name: /Profil saya/ }).click();
     await expect(page).toHaveURL("/akun");
+    await expect(page.getByRole("link", { name: /Profil saya/ })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Dashboard" }).filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test("profil menampilkan data sesuai peran", async ({ page }) => {
+    await login(page, "guru1", undefined, "/guru");
+    await page.getByRole("link", { name: /Profil saya/ }).click();
+    await expect(page.getByTestId("profile-details")).toContainText("NIP 198501012010011001");
+    await logout(page);
+
+    await login(page, "ortu1", undefined, "/orang-tua");
+    await page.getByRole("link", { name: /Profil saya/ }).click();
+    await expect(page.getByTestId("profile-details")).toContainText("Rizky Wijaya");
+    // Header tidak lagi punya tombol Ganti password terpisah.
+    await expect(page.locator("header").getByRole("link", { name: "Ganti password" })).toHaveCount(0);
   });
 });
 

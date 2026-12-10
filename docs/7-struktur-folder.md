@@ -48,7 +48,7 @@ Nama folder sama dengan alamat halaman. Contoh: `src/routes/admin/kelas/` adalah
 | Folder | Untuk siapa | Isinya |
 |---|---|---|
 | `login/`, `logout/` | Semua | Masuk dan keluar |
-| `akun/` | Semua | Ganti password |
+| `akun/` | Semua | Profil Saya: data akun dan ganti password. Dibuka dari nama pengguna di header |
 | `admin/` | Admin TU | Dashboard dan menu data master: `siswa/`, `guru/`, `orang-tua/`, `bk/`, `kelas/`, `mapel/`, `jadwal/`, `tahun-ajaran/`, `kalender/`, `lokasi/`, serta `izin/`, `dispensasi/`, `sesi/`, `laporan/`, `pengaturan/` |
 | `guru/` | Guru dan wali kelas | Beranda, `sesi/` (membuka sesi dan QR Code), `kelas/` (rekap kelas wali), `izin/`, `dispensasi/` |
 | `siswa/` | Siswa | Beranda, `absen/` (scan QR dan GPS), `izin/`, `riwayat/` |

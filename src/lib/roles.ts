@@ -1,6 +1,6 @@
 import type { Role } from "#lib/enums.js";
 
-/** Halaman akun (ganti password) untuk semua peran (PU-12). */
+/** Halaman Profil Saya (data akun dan ganti password) untuk semua peran (PU-12). */
 export const ACCOUNT_PATH = "/akun";
 
 /** Halaman awal tiap peran setelah login. */
