@@ -26,8 +26,9 @@
 <nav
   aria-label="Navigasi utama"
   class={cn(
-    variant === "sidebar" && "flex flex-col gap-1",
-    variant === "top" && "flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]",
+    // Di laptop (md ke atas) jarak dirapatkan agar menu paling bawah tidak terpotong; laci HP tetap lega untuk jari.
+    variant === "sidebar" && "flex flex-col gap-1 md:gap-0.5",
+    variant === "top" && "grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap",
     variant === "bottom" && "grid auto-cols-fr grid-flow-col",
     // Jika nama pengguna sangat panjang, menu boleh digeser ke samping daripada menimpa tombol nama.
     variant === "header" && "flex items-center gap-1 overflow-x-auto [scrollbar-width:none]",
@@ -39,11 +40,11 @@
          (Pengaturan) cukup diberi garis pemisah. -->
     {#if variant === "sidebar" && group !== (index > 0 ? items[index - 1].group : undefined)}
       {#if group}
-        <p class={cn("px-3 pb-1 text-sm font-semibold text-muted-foreground", index > 0 && "pt-4")} aria-hidden="true">
+        <p class={cn("px-3 pb-1 text-sm font-semibold text-muted-foreground", index > 0 && "pt-4 md:pt-3")} aria-hidden="true">
           {group}
         </p>
       {:else}
-        <hr class="mx-3 my-3 border-border" aria-hidden="true" />
+        <hr class="mx-3 my-3 border-border md:my-2" aria-hidden="true" />
       {/if}
     {/if}
     <a
@@ -52,19 +53,19 @@
       class={cn(
         "group/nav flex items-center text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         variant === "sidebar" && [
-          "relative gap-3 rounded-lg px-3 py-2",
+          "relative gap-3 rounded-lg px-3 py-2 md:py-1.5",
           active
             ? "bg-accent font-semibold text-accent-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground",
         ],
         variant === "top" && [
-          "shrink-0 gap-2 rounded-full px-3 py-1.5",
+          "min-w-0 justify-center gap-1.5 rounded-full px-1.5 py-1.5 text-center text-xs whitespace-nowrap sm:shrink-0 sm:justify-start sm:gap-2 sm:px-3 sm:text-sm",
           active
             ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
             : "bg-muted text-muted-foreground hover:text-foreground",
         ],
         variant === "bottom" && [
-          "flex-col gap-1 rounded-lg py-2 text-center text-xs leading-tight",
+          "flex-col gap-1 rounded-lg px-0.5 py-2 text-center text-[11px] leading-tight whitespace-nowrap",
           active ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
         ],
         variant === "header" && [
@@ -85,12 +86,14 @@
           <Icon class="size-5" aria-hidden="true" />
         </span>
       {:else}
-        <!-- Di header, ikon baru muncul mulai layar 1280 px: di laptop 1024 px lima menu guru tidak muat dengan ikon. -->
+        <!-- Di header, ikon baru muncul mulai layar 1280 px: di laptop 1024 px lima menu guru tidak muat dengan ikon.
+             Di top (menu pendek HP seperti Guru BK), ikon muncul mulai sm agar 3 menu muat utuh 1 baris di 360 px. -->
         <Icon
           class={cn(
-            "size-4",
+            "size-4 shrink-0",
             (variant === "sidebar" || variant === "header") && active && "text-primary",
             variant === "header" && "hidden xl:block",
+            variant === "top" && "hidden sm:block",
           )}
           aria-hidden="true"
         />

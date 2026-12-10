@@ -1,5 +1,6 @@
 <script lang="ts">
   // Dashboard Admin TU (src/app/admin/page.tsx).
+  import ArrowRight from "@lucide/svelte/icons/arrow-right";
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
   import BookOpenCheck from "@lucide/svelte/icons/book-open-check";
   import CalendarDays from "@lucide/svelte/icons/calendar-days";
@@ -26,16 +27,10 @@
   const masterData = $derived([
     { label: "Siswa aktif", value: c.students, href: "/admin/siswa", icon: GraduationCap, tone: "primary" },
     { label: "Guru aktif", value: c.teachers, href: "/admin/guru", icon: BookOpenCheck, tone: "info" },
-    { label: "Jadwal semester ini", value: c.schedules, href: "/admin/jadwal", icon: CalendarDays, tone: "success" },
+    { label: "Jadwal aktif", value: c.schedules, href: "/admin/jadwal", icon: CalendarDays, tone: "success" },
     { label: "Lokasi aktif", value: c.locations, href: "/admin/lokasi", icon: MapPin, tone: "neutral" },
-    {
-      label: "Izin menunggu",
-      value: c.pendingLeaves,
-      href: "/admin/izin",
-      icon: FileText,
-      tone: c.pendingLeaves > 0 ? "warning" : "neutral",
-    },
   ] as const);
+  const hasPendingLeaves = $derived(c.pendingLeaves > 0);
   const secondaryStats = $derived([
     { label: "Sesi aktif", value: t.activeSessions },
     { label: "Sesi hari ini", value: t.sessions },
@@ -61,11 +56,41 @@
     <!-- Empat angka utama dibuat besar. Angka pelengkap diringkas dalam satu kotak, supaya di HP tabel sesi
          tidak terdorong jauh ke bawah. -->
     <div class="flex flex-col gap-3" data-testid="today-stats">
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Hadir" value={t.hadir} icon={CircleCheck} tone="success" />
         <StatTile label="Terlambat" value={t.terlambat} icon={Clock3} tone="warning" />
         <StatTile label="Izin/Sakit" value={t.izin} icon={HeartPulse} tone="info" />
         <StatTile label="Tidak absen selesai" value={t.tidakSelesai} icon={TimerOff} tone="danger" />
+        <!-- Antrean izin yang menunggu konfirmasi: kartu yang bisa diklik, beraksen biru jika ada yang menunggu. -->
+        <a
+          href="/admin/izin"
+          class={cn(
+            "surface group col-span-2 flex items-start justify-between gap-3 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:col-span-1",
+            hasPendingLeaves && "border-primary/50 bg-primary/5 ring-1 ring-primary/20",
+          )}
+        >
+          <span class="min-w-0">
+            <span class="block text-sm text-muted-foreground">Izin menunggu</span>
+            <span class={cn("mt-1 block text-3xl font-bold tabular-nums", hasPendingLeaves && "text-primary")}>
+              {c.pendingLeaves}
+            </span>
+          </span>
+          <span class="flex shrink-0 flex-col items-end justify-between gap-3 self-stretch">
+            <span
+              class={cn(
+                "flex size-9 items-center justify-center rounded-lg",
+                hasPendingLeaves ? "bg-primary text-primary-foreground" : TONE_CHIP.neutral,
+              )}
+              aria-hidden="true"
+            >
+              <FileText class="size-[1.1rem]" />
+            </span>
+            <ArrowRight
+              class="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        </a>
       </div>
       <dl class="surface grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-sm md:grid-cols-4">
         {#each secondaryStats as s (s.label)}
@@ -95,7 +120,7 @@
     <h2 id="master-heading" class="text-lg font-semibold">Data master</h2>
     <!-- Di HP: satu daftar bergaris, satu baris per data. Di layar lebar: kartu berjajar. -->
     <div
-      class="surface grid divide-y overflow-hidden sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-3 2xl:grid-cols-5"
+      class="surface grid divide-y overflow-hidden sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:shadow-none lg:grid-cols-4"
     >
       {#each masterData as m (m.href)}
         <a

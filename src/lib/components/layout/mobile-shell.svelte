@@ -48,7 +48,13 @@
     </div>
   </header>
 
-  <main class={cn("mx-auto w-full max-w-2xl flex-1 px-4 py-6 lg:px-6", width, hasNav && "pb-28 lg:pb-10")}>
+  <main
+    class={cn(
+      "mx-auto w-full max-w-2xl flex-1 px-4 py-6 lg:px-6",
+      width,
+      hasNav && "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10",
+    )}
+  >
     <FlashMessage />
     {@render children()}
   </main>

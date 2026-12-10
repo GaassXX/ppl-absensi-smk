@@ -59,7 +59,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
   ],
   TEACHER: [
     { href: "/guru", label: "Beranda", icon: House },
-    { href: "/guru/sesi", label: "Riwayat Sesi", icon: ClipboardList },
+    { href: "/guru/sesi", label: "Riwayat", icon: ClipboardList },
     { href: "/guru/kelas", label: "Kelas Saya", icon: School, requires: "homeroom" },
     { href: "/guru/izin", label: "Izin", icon: FileText, requires: "homeroom" },
     { href: "/guru/dispensasi", label: "Dispensasi", icon: Trophy, requires: "homeroom" },

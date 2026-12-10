@@ -72,6 +72,6 @@ test("guru di HP: halaman beranda dan riwayat sesi", async ({ page }) => {
   await login(page, "guru1", undefined, "/guru");
   await expect(page.getByRole("heading", { name: "Jadwal hari ini" })).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await page.getByRole("link", { name: "Riwayat Sesi" }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "Riwayat" }).filter({ visible: true }).click();
   await expect(page.getByRole("heading", { name: "Riwayat sesi" })).toBeVisible();
 });

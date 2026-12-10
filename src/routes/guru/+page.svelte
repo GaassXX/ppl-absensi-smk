@@ -208,10 +208,12 @@
   </section>
 
   <section class="flex flex-col gap-2">
-    <h2 class="font-semibold">
-      Jadwal mengajar minggu ini
-      {#if data.semester}<span class="font-normal text-muted-foreground"> · {data.semester.label}</span>{/if}
-    </h2>
+    <div>
+      <h2 class="font-semibold">Jadwal mengajar minggu ini</h2>
+      {#if data.semester}
+        <p class="block text-sm text-muted-foreground">{data.semester.label}</p>
+      {/if}
+    </div>
     {#if data.weekly.length === 0}
       <p class="text-sm text-muted-foreground">Belum ada jadwal. Hubungi Admin TU.</p>
     {/if}

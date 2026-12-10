@@ -29,7 +29,7 @@
 </script>
 
 <div class="flex min-h-full flex-1">
-  <aside class="sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r bg-sidebar px-3 py-5 md:flex">
+  <aside class="sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar px-3 py-4 md:flex">
     <Brand class="px-2" />
     <div class="flex flex-col gap-2">
       {#if !grouped}

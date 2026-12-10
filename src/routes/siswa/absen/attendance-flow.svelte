@@ -35,7 +35,7 @@
   /** Posisi yang lebih tua dari ini diambil ulang sebelum dikirim. */
   const POSITION_MAX_AGE_MS = 2 * 60 * 1000;
 
-  let { initialToken }: { initialToken: string | null } = $props();
+  let { initialToken, maxAccuracyM }: { initialToken: string | null; maxAccuracyM: number } = $props();
 
   let flow = $state<Flow>(
     untrack(() => {
@@ -146,7 +146,7 @@
     {#if flow.note}
       <p class="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{flow.note}</p>
     {/if}
-    <QrScanner {onScan} />
+    <QrScanner {onScan} {maxAccuracyM} />
   {:else if flow.step === "locating" || flow.step === "submitting"}
     <StatusCard icon={LoaderCircle} spin title={flow.step === "locating" ? "Mencari lokasi Anda..." : "Mengirim absensi..."}>
       {#if flow.step === "locating"}<p>Izinkan akses lokasi jika diminta. Proses ini bisa memakan waktu beberapa detik.</p>{/if}

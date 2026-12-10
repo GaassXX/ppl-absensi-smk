@@ -5,6 +5,7 @@
   // - Ada pratinjau dan tombol Hapus pilihan sebelum dikirim.
   // - Tanpa atribut `capture`, HP menawarkan kamera, galeri, atau file sekaligus.
   import FileText from "@lucide/svelte/icons/file-text";
+  import Upload from "@lucide/svelte/icons/upload";
   import type { Snippet } from "svelte";
   import { ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, formatBytes } from "#lib/attendance/attachment-rules.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -14,6 +15,7 @@
   let { name = "attachment", label, hint }: { name?: string; label: string; hint?: string | Snippet } = $props();
 
   const MAX_SIDE = 1600;
+  const MAX_MB = ATTACHMENT_MAX_BYTES / (1024 * 1024);
 
   const form = getFormContext();
   const field = $derived(fieldState(form, name));
@@ -102,7 +104,9 @@
 </script>
 
 <FieldShell id={field.id} {label} {hint} error={localError ?? field.error}>
-  <!-- Bukan komponen Input: Input mengikat `value`, yang tidak boleh diisi program untuk isian file. -->
+  <!-- Bukan komponen Input: Input mengikat `value`, yang tidak boleh diisi program untuk isian file.
+       Isian aslinya disembunyikan secara visual (tetap bisa difokus dan dibaca pembaca layar), dan <label> di bawahnya
+       menjadi area pilih file, supaya tulisan bawaan browser ("Tidak ada file yang dipilih") tidak terpotong di HP. -->
   <input
     bind:this={input}
     id={field.id}
@@ -112,8 +116,17 @@
     aria-invalid={!!(localError ?? field.error)}
     aria-describedby={(localError ?? field.error) ? field.errorId : hint ? field.hintId : undefined}
     {onchange}
-    class="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2 text-base shadow-xs outline-none file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm file:font-medium file:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
+    class="peer sr-only"
   />
+  <label
+    for={field.id}
+    class="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input bg-card px-3 py-3 text-sm font-medium shadow-xs transition-colors hover:bg-muted peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-aria-invalid:border-destructive dark:bg-input/30"
+  >
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true">
+      <Upload class="size-4" />
+    </span>
+    <span class="min-w-0 flex-1">{preview ? "Ganti file" : `Pilih foto atau PDF (maks. ${MAX_MB} MB)`}</span>
+  </label>
   {#if processing}
     <p class="text-sm text-muted-foreground" aria-live="polite">Mengecilkan foto...</p>
   {:else if preview}
@@ -124,10 +137,10 @@
         <FileText class="size-10 shrink-0 text-muted-foreground" aria-hidden="true" />
       {/if}
       <div class="min-w-0 flex-1 text-sm">
-        <p class="truncate font-medium">{preview.name}</p>
+        <p class="line-clamp-2 font-medium break-all">{preview.name}</p>
         <p class="text-muted-foreground">{formatBytes(preview.size)}{preview.shrunk ? " · sudah dikecilkan" : ""}</p>
       </div>
-      <Button type="button" variant="ghost" onclick={clear}>Hapus pilihan</Button>
+      <Button type="button" variant="ghost" size="sm" class="shrink-0" aria-label="Hapus pilihan" onclick={clear}>Hapus</Button>
     </div>
   {/if}
 </FieldShell>

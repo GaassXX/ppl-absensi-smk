@@ -108,13 +108,21 @@ test("I4-10 dashboard menampilkan langkah persiapan tahun ajaran yang belum sele
   const nearEnd = current.yearEnd <= shiftDate(today(), 60);
   await expect(card.getByRole("heading", { name: `Persiapan tahun ajaran ${nearEnd ? nextName : current.name}` })).toBeVisible();
   await expect(card.getByTestId("setup-progress")).toHaveText(/^\d dari 7 selesai$/);
+  // Kartu ringkas: daftar langkah tersembunyi sampai "Lihat rincian" dibuka.
+  await expect(card.getByTestId("setup-step-majors")).toHaveCount(0);
+  await card.getByRole("button", { name: "Lihat rincian" }).click();
   await expect(card.getByTestId("setup-step-majors")).toContainText("Selesai");
 
   if (nearEnd) {
-    await card.getByRole("link", { name: `Tambah tahun ajaran ${nextName}` }).click();
+    await expect(card.getByTestId("setup-next")).toContainText(`Tambah tahun ajaran ${nextName}`);
+    await card
+      .getByTestId("setup-step-year")
+      .getByRole("link", { name: `Tambah tahun ajaran ${nextName}` })
+      .click();
     await expect(page).toHaveURL("/admin/tahun-ajaran/baru");
   } else {
     // Kelas tes di file ini belum punya wali kelas.
+    await expect(card.getByTestId("setup-next")).toContainText("Atur wali kelas");
     const classes = card.getByTestId("setup-step-classes");
     await expect(classes).toContainText("kelas belum punya wali kelas");
     await classes.getByRole("link", { name: "Atur wali kelas" }).click();
