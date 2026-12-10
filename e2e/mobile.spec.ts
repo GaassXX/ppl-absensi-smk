@@ -7,14 +7,28 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, "halaman tidak boleh bisa digeser ke samping").toBeLessThanOrEqual(1);
 }
 
-test("N-03 admin di HP: sidebar disembunyikan, menu tampil di header", async ({ page }) => {
+test("N-03 admin di HP: sidebar disembunyikan, menu dibuka dari tombol Menu", async ({ page }) => {
   await login(page, "admin", undefined, "/admin");
   await expect(page.locator("aside")).toBeHidden();
-  const topNav = page.locator("header").getByRole("navigation", { name: "Navigasi utama" });
-  await expect(topNav).toBeVisible();
-  await topNav.getByRole("link", { name: "Siswa" }).click();
+  await page.locator("header").getByRole("button", { name: "Menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(drawer.getByText("Data Sekolah")).toBeVisible();
+  await drawer.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Siswa" }).click();
   await expect(page).toHaveURL("/admin/siswa");
+  await expect(drawer).toBeHidden();
   await expectNoHorizontalScroll(page);
+
+  // Laci bisa ditutup tanpa memilih menu.
+  await page.locator("header").getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Tutup menu" }).click();
+  await expect(drawer).toBeHidden();
+});
+
+test("Guru BK di HP: menu pendek tetap tampil di header", async ({ page }) => {
+  await login(page, "bk1", undefined, "/bk");
+  const topNav = page.locator("header").getByRole("navigation", { name: "Navigasi utama" });
+  await expect(topNav.getByRole("link", { name: "Rekap Kelas" })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Menu" })).toHaveCount(0);
 });
 
 for (const { username, path, name } of [

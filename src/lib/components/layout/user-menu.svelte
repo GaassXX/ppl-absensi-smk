@@ -2,8 +2,7 @@
   import KeyRound from "@lucide/svelte/icons/key-round";
   import LogOut from "@lucide/svelte/icons/log-out";
   import Avatar from "#lib/components/avatar.svelte";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { legacyButtonVariants } from "#lib/components/legacy-button-variants.js";
+  import { Button, buttonVariants } from "#lib/components/ui/button/index.js";
   import { ACCOUNT_PATH, ROLE_LABEL } from "#lib/roles.js";
   import type { CurrentUser } from "#lib/server/auth.js";
 
@@ -14,13 +13,16 @@
   <Avatar name={user.name} class={compact ? "hidden sm:inline-flex" : undefined} />
   <div class="min-w-0 text-right sm:text-left">
     <p class="max-w-32 truncate text-sm font-semibold sm:max-w-48">{user.name}</p>
-    {#if !compact}<p class="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</p>{/if}
+    <!-- Peran tidak ditulis ulang jika namanya sudah sama, misalnya akun "Admin TU". -->
+    {#if !compact && user.name !== ROLE_LABEL[user.role]}
+      <p class="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</p>
+    {/if}
   </div>
   <a
     href={ACCOUNT_PATH}
     aria-label="Ganti password"
     title="Ganti password"
-    class={legacyButtonVariants({ variant: "ghost", size: "sm", class: "text-muted-foreground max-sm:px-2" })}
+    class={buttonVariants({ variant: "ghost", size: "sm", class: "text-muted-foreground max-sm:px-2" })}
   >
     <KeyRound aria-hidden="true" />
     <span class="hidden sm:inline">Ganti password</span>
