@@ -152,7 +152,9 @@ Melanjutkan PU-16. Sudah dibuat, menunggu ditinjau. Tempat menyimpan file sudah 
 - **Saat melampirkan:**
   - Foto bisa diambil langsung dari kamera HP atau dipilih dari galeri.
   - Gambar dikecilkan di HP sebelum diunggah (sisi terpanjang 1600 piksel), supaya hemat kuota. Ada pratinjau dan tombol **Hapus pilihan** sebelum dikirim.
-  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Server memeriksa isi file, bukan hanya namanya.
+  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Server memeriksa isi file, bukan hanya namanya. File yang rusak atau tidak lengkap ditolak.
+  - Data tersembunyi di foto dibuang sebelum disimpan: lokasi GPS, jenis HP, komentar, dan sejenisnya, termasuk di foto yang ada di dalam PDF. Arah putar foto tetap disimpan.
+  - PDF yang berisi script atau file sisipan ditolak. Surat biasa tidak pernah membutuhkannya.
 - **Wali kelas** melihat lampiran langsung di halaman konfirmasi izin, bisa diperbesar, tanpa perlu mengunduh. Pengajuan tanpa lampiran tetap bisa dikonfirmasi selama lampirannya tidak wajib.
 - **Yang boleh membuka file:** siswa yang bersangkutan, orang tuanya, wali kelasnya (kelas hari ini atau kelas pada tanggal izin), Admin TU, dan Guru BK. Orang lain mendapat "tidak ditemukan". File disajikan lewat `/lampiran/[id]` yang memeriksa hak akses, bukan dari folder `static/`.
 - **Penyimpanan (D-05):** folder `uploads/` di server (bisa diganti lewat `UPLOAD_DIR`), dengan nama file acak. Semua akses file lewat `src/lib/server/attachments.ts`, supaya nanti bisa dipindah ke penyimpanan awan tanpa mengubah halaman.
