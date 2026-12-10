@@ -15,12 +15,12 @@ import { dbDate, isoDate } from "#lib/academic.js";
 import {
   ATTACHMENT_MAX_BYTES,
   attachmentKeepUntil,
-  detectAttachmentType,
   formatBytes,
   sickSchoolDays,
   type AttachmentType,
 } from "#lib/attendance/attachment-rules.js";
 import { addDays, isSchoolDay } from "#lib/attendance/report-rules.js";
+import { checkAttachment, type CheckedAttachment } from "./attachment-file.js";
 import { logAudit } from "./audit.js";
 import type { CurrentUser } from "./auth.js";
 import { schoolDaysByClass } from "./attendance/report.js";
@@ -41,6 +41,13 @@ const ORPHAN_MIN_AGE_MS = 60 * 60 * 1000;
 
 export type Upload = { bytes: Uint8Array; type: AttachmentType };
 
+const UPLOAD_ERRORS: Record<Extract<CheckedAttachment, { ok: false }>["reason"], string> = {
+  type: "Lampiran harus berupa foto (JPG atau PNG) atau file PDF.",
+  broken: "File lampiran rusak atau tidak lengkap. Coba foto ulang suratnya, atau simpan ulang PDF-nya.",
+  active:
+    "PDF ini berisi script atau file sisipan, jadi tidak bisa diterima. Kirim foto suratnya, atau scan ulang menjadi PDF biasa.",
+};
+
 /** Isian file lampiran dari form: `upload: null` jika kosong, `ok: false` jika bukan file yang diterima. */
 export async function readUpload(
   formData: FormData,
@@ -54,10 +61,10 @@ export async function readUpload(
       error: `Ukuran lampiran maksimal ${formatBytes(ATTACHMENT_MAX_BYTES)}. File ini ${formatBytes(file.size)}.`,
     };
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = detectAttachmentType(bytes);
-  if (!type) return { ok: false, error: "Lampiran harus berupa foto (JPG atau PNG) atau file PDF." };
-  return { ok: true, upload: { bytes, type } };
+  // Isi file diperiksa, lalu data tersembunyi di foto (misalnya lokasi GPS) dibuang sebelum disimpan.
+  const checked = checkAttachment(new Uint8Array(await file.arrayBuffer()));
+  if (!checked.ok) return { ok: false, error: UPLOAD_ERRORS[checked.reason] };
+  return { ok: true, upload: { bytes: checked.bytes, type: checked.type } };
 }
 
 function filePath(fileName: string) {

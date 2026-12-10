@@ -28,6 +28,10 @@ const PNG_1PX = Buffer.from(
   "base64",
 );
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+/** PDF yang menjalankan JavaScript saat dibuka. */
+const PDF_SCRIPT = Buffer.from(
+  "%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction 2 0 R >> endobj\n2 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n",
+);
 
 /** Siswa seed: 2024003 di XI RPL 1 (wali kelas guru1), orang tuanya ortu2. */
 const NIS = "2024003";
@@ -143,7 +147,9 @@ test("L-03 wali kelas melihat lampiran di halaman konfirmasi izin", async ({ pag
   await expect(page.getByRole("dialog", { name: "Lampiran surat" }).getByRole("img")).toBeVisible();
 });
 
-test("L-04 file yang bukan foto atau PDF ditolak, dan file terlalu besar ditolak sebelum dikirim", async ({ page }) => {
+test("L-04 file yang bukan foto atau PDF, dan PDF berisi script, ditolak; file terlalu besar ditolak sebelum dikirim", async ({
+  page,
+}) => {
   const reason = `${MARK} file palsu`;
   const date = addDays(jakartaNow().date, 22);
   await login(page, NIS, undefined, "/siswa");
@@ -157,6 +163,10 @@ test("L-04 file yang bukan foto atau PDF ditolak, dan file terlalu besar ditolak
   await input.setInputFiles({ name: "surat.jpg", mimeType: "image/jpeg", buffer: Buffer.from("bukan gambar sungguhan") });
   await page.getByRole("button", { name: "Kirim pengajuan" }).click();
   await expect(page.getByText("Lampiran harus berupa foto (JPG atau PNG) atau file PDF.")).toBeVisible();
+
+  await input.setInputFiles({ name: "surat.pdf", mimeType: "application/pdf", buffer: PDF_SCRIPT });
+  await page.getByRole("button", { name: "Kirim pengajuan" }).click();
+  await expect(page.getByText(/PDF ini berisi script atau file sisipan/)).toBeVisible();
   // Isian lain tidak hilang.
   await expect(field(page, "Alasan")).toHaveValue(reason);
   expect(await db("SELECT 1 FROM leave_requests WHERE reason = $1", [reason])).toHaveLength(0);
