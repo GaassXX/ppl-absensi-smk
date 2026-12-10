@@ -75,7 +75,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 |---|---|
 | `server/` | Kode yang **hanya** jalan di server. Lihat 3.3 |
 | `components/` | Potongan tampilan yang dipakai banyak halaman. Lihat 3.4 |
-| `attendance/` | Aturan absensi tanpa database: jarak GPS (`geo.ts`), Hadir atau Terlambat dan jendela absen selesai (`rules.ts`), perhitungan rekap dan alpa (`report-rules.ts`), aturan lampiran izin, dan label status |
+| `attendance/` | Aturan absensi tanpa database: jarak GPS dan tanda lokasi yang tidak wajar (`geo.ts`), Hadir atau Terlambat dan jendela absen selesai (`rules.ts`), perhitungan rekap dan alpa (`report-rules.ts`), aturan lampiran izin, dan label status |
 | `validation/` | Pemeriksaan isian form dengan Zod, satu file per kelompok: akun, data master, tahun ajaran, kalender, izin, absensi, pengaturan, impor siswa |
 | `client/` | Kode yang hanya jalan di browser: membaca lokasi GPS (`geolocation.ts`) |
 | `academic.ts`, `enrollment.ts`, `promotion.ts`, `schedule-plan.ts` | Aturan tahun ajaran dan semester, riwayat kelas, kenaikan kelas, dan salin jadwal |
@@ -95,7 +95,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `auth.ts`, `jwt.ts`, `password.ts` | Sesi login dan pemeriksaan peran (`requireRole`), token login (JWT), dan hash password |
 | `access.ts` | Aturan pengalihan halaman: peran mana boleh membuka alamat mana |
 | `account.ts` | Mengaktifkan dan menonaktifkan akun |
-| `attendance/` | Query absensi: membuka sesi, daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
+| `attendance/` | Query absensi: membuka sesi, isi QR yang berganti setiap 30 detik (`qr-code.ts`), daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
 | `queries/` | Query bersama: tahun ajaran dan kelas, antrean izin, pilihan di form data master, kartu persiapan tahun ajaran |
 | `leave-review.ts`, `dispensation.ts`, `homeroom.ts` | Konfirmasi izin, dispensasi, dan pemeriksaan wali kelas |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
@@ -153,7 +153,8 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 | Data yang ditampilkan atau apa yang terjadi saat form disimpan | `src/routes/<alamat>/+page.server.ts` |
 | Menu di samping atau bawah layar | `src/lib/components/layout/nav-config.ts` |
 | Aturan Hadir, Terlambat, dan absen selesai | `src/lib/attendance/rules.ts`. Angkanya (5 menit, 2/3 pelajaran) diatur di `.env` |
-| Pemeriksaan jarak GPS | `src/lib/attendance/geo.ts`. Radius sekolah diatur di menu **Lokasi Sekolah** |
+| Pemeriksaan jarak GPS, dan kapan lokasi absen ditandai "perlu dicek" | `src/lib/attendance/geo.ts`. Radius sekolah diatur di menu **Lokasi Sekolah** |
+| Lama QR berganti dan batas QR lama masih diterima | `src/lib/server/attendance/qr-code.ts` |
 | Perhitungan rekap dan alpa | `src/lib/attendance/report-rules.ts` dan `src/lib/server/attendance/report.ts` |
 | Pesan error isian form | `src/lib/validation/` |
 | Tabel atau kolom database | `src/lib/server/schema.ts`, lalu `npm run db:generate` |

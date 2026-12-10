@@ -190,6 +190,8 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [x] Daftar siswa dan ringkasan yang berubah sendiri saat siswa absen (3.2.2, 3.2.10)
 - [x] **Absen manual** dengan status dan alasan, lalu **Batalkan manual** (3.2.3, 3.2.4)
 - [x] **Tutup sesi** (3.2.5)
+- [ ] QR berganti sendiri setiap 30 detik, dengan hitung mundur di bawahnya, dan peringatan jika internet putus (3.2.11, 3.2.13)
+- [ ] Badge **Lokasi perlu dicek** dan kotak peringatan untuk absen dengan GPS yang tidak wajar (3.2.12)
 
 **Riwayat Sesi**
 - [x] Melihat semua sesi yang pernah dibuka, lalu membuka daftar hadirnya (3.2.7, 3.2.9)
@@ -230,6 +232,7 @@ Menu ada di bagian bawah layar: **Beranda**, **Absen**, **Riwayat**, dan **Izin*
   - **Catatan uji (7 Desember 2026):** Sebelum pukul 02:00 muncul "Belum waktunya absen selesai" (4.2.3). Pukul 02:00 muncul konfirmasi **Ya, absen selesai**, lalu "Absen selesai berhasil" (4.2.4). 4.2.13 (terlambat absen selesai) tidak diuji karena harus menunggu 10 menit setelah pelajaran berakhir.
 - [x] Pesan jika ditolak: di luar radius, GPS kurang akurat, izin lokasi ditolak, QR kelas lain, kode salah, sesi sudah ditutup (4.2.5 sampai 4.2.10)
   - **Catatan uji (7 Desember 2026):** Pesan di luar radius, kode QR tidak dikenali, dan "sudah ditutup atau kedaluwarsa" sesuai. Ada satu kejanggalan kecil: kode pendek yang bukan kode QR (misalnya `?t=asalasalan123`) tidak memunculkan pesan apa pun, halaman langsung menampilkan pemindai. Kode palsu yang panjang ditolak dengan benar.
+- [ ] Foto QR yang sudah berganti ditolak, lalu **Scan ulang** dari layar guru langsung berhasil. **Ya, absen selesai** masih berlaku 2 menit setelah memindai (4.2.14, 4.2.15)
 - [x] Tombol **Coba lagi**, **Scan ulang**, dan **Kembali ke beranda** (4.2.5, 4.2.9, 4.2.11)
   - **Catatan uji (7 Desember 2026):** Coba lagi diuji setelah ditolak karena di luar radius: lokasi dibetulkan lalu Coba lagi langsung berhasil. Scan ulang membuka pemindai lagi. 4.2.11 (internet putus saat mengirim) tidak diuji.
 

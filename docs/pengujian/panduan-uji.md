@@ -55,8 +55,8 @@ Password semua akun: **`password123`**
 
 - **Dua peran sekaligus:** satu browser hanya bisa login satu akun. Pakai jendela penyamaran (incognito) atau browser lain untuk peran kedua, misalnya guru di Chrome dan siswa di Firefox.
 - **Butuh jadwal yang sedang berjalan:** jadwal di data contoh belum tentu jatuh pada hari dan jam saat Anda menguji. Login `admin` → **Jadwal** → **Tambah jadwal**, lalu pilih kelas `XI RPL 1`, mapel apa saja, guru Budi Santoso (`guru1`), **hari ini**, jam mulai 5 menit yang lalu, dan jam selesai 1 jam lagi.
-- **Memalsukan lokasi GPS di laptop:** di Chrome, tekan F12 → menu ⋮ → **More tools** → **Sensors** → **Location**. Isi latitude `-6.17511` dan longitude `106.865039` (lokasi sekolah di data contoh). Untuk menguji "di luar area", ganti dengan koordinat lain yang jauh.
-- **Memindai QR tanpa HP:** pindai QR di layar guru memakai aplikasi pembaca QR di HP, salin link-nya, lalu buka link itu di browser laptop yang sudah login sebagai siswa.
+- **Memalsukan lokasi GPS di laptop:** di Chrome, tekan F12 → menu ⋮ → **More tools** → **Sensors** → **Location**. Isi latitude `-6.17515` dan longitude `106.86510` (sekitar 10 m dari titik sekolah di data contoh). Untuk menguji "di luar area", ganti dengan koordinat lain yang jauh. Koordinat yang persis sama dengan titik sekolah (`-6.17511`, `106.865039`) tetap diterima, tetapi di layar guru ditandai **Lokasi perlu dicek** (butir 3.2.12).
+- **Memindai QR tanpa HP:** pindai QR di layar guru memakai aplikasi pembaca QR di HP, salin link-nya, lalu buka link itu di browser laptop yang sudah login sebagai siswa. QR berganti setiap 30 detik, dan link dari QR lama hanya diterima sampai 10 detik setelah QR berganti. Jadi buka link-nya segera.
 - **Uji kamera dan GPS sungguhan di HP:** lihat bagian 7.
 
 ### Aturan yang perlu diingat saat menguji
@@ -340,11 +340,14 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.2.3 | Klik **Absen manual** pada siswa, pilih status, isi alasan → **Simpan** | Siswa tercatat dengan badge **Manual** beserta alasannya. Tanpa alasan ditolak | |
 | 3.2.4 | Klik **Batalkan manual** | Siswa kembali "Belum absen" | |
 | 3.2.5 | Klik **Tutup sesi** | QR hilang. Siswa yang belum absen menjadi "Tidak hadir" | |
-| 3.2.6 | Kembali ke beranda → **Buka sesi lagi** | Sesi aktif lagi dengan QR yang sama | |
+| 3.2.6 | Kembali ke beranda → **Buka sesi lagi** | Sesi yang sama aktif lagi, beserta daftar hadirnya | |
 | 3.2.7 | Buka daftar hadir sesi hari kemarin | Tidak ada tombol Absen manual | |
 | 3.2.8 | Login `guru2`, buka alamat sesi milik `guru1` | "Halaman tidak ditemukan" | |
 | 3.2.9 | Menu **Riwayat Sesi** | Daftar sesi yang pernah dibuka | |
 | 3.2.10 | Ada siswa yang izinnya masih menunggu untuk hari ini | Barisnya berstatus **Izin menunggu**. Ringkasan punya "Izin menunggu: 1", dan siswa itu **tidak** ikut dihitung di "Belum absen"/"Tidak hadir" | |
+| 3.2.11 | Biarkan layar sesi terbuka, perhatikan tulisan di bawah QR | "QR berganti setiap 30 detik · N detik lagi". Saat hitungan habis, gambar QR berganti sendiri tanpa memuat ulang halaman | |
+| 3.2.12 | Siswa absen dengan GPS buatan tepat di titik sekolah (latitude `-6.17511`, longitude `106.865039`) | Absen diterima. Di layar guru, barisnya punya badge **Lokasi perlu dicek** dengan alasan "Tepat di titik pusat lokasi absen", dan di atas tabel ada kotak "Lokasi absen 1 siswa perlu dicek". Siswa yang absen dengan koordinat wajar tidak ditandai | |
+| 3.2.13 | Matikan internet laptop guru saat sesi terbuka, tunggu sekitar 40 detik | QR memudar dan muncul "QR belum diperbarui dan tidak bisa dipakai. Periksa koneksi internet perangkat ini." Setelah internet nyala, QR kembali normal dalam 10 detik | |
 
 ### 3.3 Dispensasi
 
@@ -404,6 +407,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 4.2.11 | Matikan internet tepat sebelum absen terkirim, lalu nyalakan | Pesan "gagal terkirim". Setelah online, **Coba lagi** berhasil | |
 | 4.2.12 | Ubah jam di laptop/HP, lalu absen | Jam yang tercatat tetap jam server | |
 | 4.2.13 | Tidak absen selesai sampai 10 menit setelah pelajaran berakhir | Ditolak "Waktu absen selesai sudah lewat". Guru melihat badge **Tidak absen selesai** | |
+| 4.2.14 | Foto QR di layar guru dengan HP lain. Tunggu sekitar 1 menit, lalu pindai foto itu | Ditolak "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto." Klik **Scan ulang** lalu pindai QR di layar: absen langsung terkirim tanpa menunggu lokasi lagi | |
+| 4.2.15 | Setelah 2/3 pelajaran, scan QR, tunggu 1 menit (QR di layar sudah berganti), baru klik **Ya, absen selesai** | Tetap berhasil. Jika menunggu lebih dari 2 menit, diminta memindai QR lagi | |
 
 ### 4.3 Riwayat dan Izin
 

@@ -37,7 +37,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | I4-18 | Orang tua bisa mengajukan izin | I4-17 | S | | [ ] |
 | I4-19 | Ringkasan alpa dan terlambat untuk orang tua | | S | | [ ] |
 | I4-20 | Persetujuan orang tua dan masa simpan GPS | D-10, I4-15 | S | | [ ] |
-| I4-21 | QR yang berganti setiap 30 detik | | S | | [ ] |
+| I4-21 | QR yang berganti setiap 30 detik | | S | | [~] |
 | I4-22 | Dispensasi hanya dari wali kelas dan Admin TU | D-01 revisi | S | | [~] |
 
 **Presentasi (pertemuan 14):**
@@ -154,7 +154,7 @@ Melanjutkan PU-16. Sudah dibuat, menunggu ditinjau. Tempat menyimpan file sudah 
   - Gambar dikecilkan di HP sebelum diunggah (sisi terpanjang 1600 piksel), supaya hemat kuota. Ada pratinjau dan tombol **Hapus pilihan** sebelum dikirim.
   - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Server memeriksa isi file, bukan hanya namanya. File yang rusak atau tidak lengkap ditolak.
   - Data tersembunyi di foto dibuang sebelum disimpan: lokasi GPS, jenis HP, komentar, dan sejenisnya, termasuk di foto yang ada di dalam PDF. Arah putar foto tetap disimpan.
-  - PDF yang berisi script atau file sisipan ditolak. Surat biasa tidak pernah membutuhkannya.
+  - PDF yang berisi script atau file sisipan ditolak. Surat biasa tidak pernah membutuhkannya. Script yang disembunyikan di balik komentar PDF (`%`) juga ditemukan, karena PDF dibaca dengan cara yang sama seperti pembaca PDF (celah ini ditemukan saat uji coba 10 Desember 2026).
 - **Wali kelas** melihat lampiran langsung di halaman konfirmasi izin, bisa diperbesar, tanpa perlu mengunduh. Pengajuan tanpa lampiran tetap bisa dikonfirmasi selama lampirannya tidak wajib.
 - **Yang boleh membuka file:** siswa yang bersangkutan, orang tuanya, wali kelasnya (kelas hari ini atau kelas pada tanggal izin), Admin TU, dan Guru BK. Orang lain mendapat "tidak ditemukan". File disajikan lewat `/lampiran/[id]` yang memeriksa hak akses, bukan dari folder `static/`.
 - **Penyimpanan (D-05):** folder `uploads/` di server (bisa diganti lewat `UPLOAD_DIR`), dengan nama file acak. Semua akses file lewat `src/lib/server/attachments.ts`, supaya nanti bisa dipindah ke penyimpanan awan tanpa mengubah halaman.
@@ -218,13 +218,24 @@ Bergantung pada D-10.
 
 #### I4-21 QR yang berganti setiap 30 detik (S)
 
-Tujuannya agar foto QR yang dikirim lewat WhatsApp tidak bisa dipakai teman yang belum datang.
+Tujuannya agar foto QR yang dikirim lewat WhatsApp tidak bisa dipakai teman yang belum datang. Uji coba 10 Desember 2026 membuktikan celah ini: dengan foto QR dan GPS palsu, siswa bisa absen **Hadir** dari jarak 7,7 km. Sudah dibuat, menunggu ditinjau.
 
-- QR berganti setiap 30 detik. QR sebelumnya masih diterima 10 detik, untuk menutupi jeda saat memindai.
+- **QR berganti setiap 30 detik.** QR sebelumnya masih diterima 10 detik, untuk menutupi jeda saat memindai dan mengambil lokasi. Isi QR dibuat server dari kode rahasia sesi, jadi tidak bisa ditebak dari QR sebelumnya (`src/lib/server/attendance/qr-code.ts`).
 - **Layar guru:**
-  - QR besar dengan hitung mundur kecil.
-  - Ada mode layar penuh untuk proyektor. Ukuran QR mengikuti layar agar tetap terbaca dari bangku belakang.
-- **Siswa yang memindai QR lama** melihat pesan "QR sudah berganti. Pindai langsung dari layar guru." Lokasi yang sudah didapat tidak perlu diambil ulang.
+  - QR berganti sendiri tepat saat waktunya habis, tanpa memuat ulang halaman. Di bawahnya ada tulisan kecil "QR berganti setiap 30 detik · N detik lagi".
+  - Jika QR tidak bisa diperbarui (misalnya internet laptop putus), QR memudar dan muncul "QR belum diperbarui dan tidak bisa dipakai. Periksa koneksi internet perangkat ini."
+- **Siswa yang memindai QR lama** melihat pesan "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto." Lokasi yang sudah didapat dipakai lagi saat siswa memindai ulang, jadi tidak perlu menunggu GPS lagi. Penolakan ini dicatat di log audit.
+- **Absen selesai:** setelah memindai, tombol **Ya, absen selesai** berlaku 2 menit, walaupun QR di layar sudah berganti. Tombol itu hanya berlaku untuk siswa yang memindai.
+- **Kiriman yang gagal karena internet putus** (NFR-04) hanya bisa dikirim ulang selama QR-nya masih berlaku. Setelah itu siswa diminta memindai QR lagi.
+- **Tanda "Lokasi perlu dicek" di daftar hadir** (guru dan Admin TU). QR yang berganti tidak menahan siswa yang memalsukan GPS di dalam kelas temannya lewat video call, jadi absen dengan data GPS yang tidak wajar ditandai:
+  - akurasi GPS di bawah 1 m (GPS HP yang asli selalu meleset beberapa meter);
+  - titik yang tepat di pusat lokasi absen (kurang dari 0,5 m);
+  - koordinat yang sama persis dengan siswa lain di sesi yang sama.
+
+  Absen tetap diterima, karena ini hanya dugaan. Guru memastikan siswanya ada di kelas. Koordinat siswa tidak ditampilkan. Aturannya di `locationFlags` (`src/lib/attendance/geo.ts`).
+- **Belum:**
+  - Mode layar penuh untuk proyektor, dengan ukuran QR mengikuti layar.
+  - Guru belum bisa membatalkan absen QR yang ternyata palsu. Sekarang hanya absen manual yang bisa dibatalkan.
 
 ## 4. Usulan Sprint 4: Aplikasi Android untuk Siswa dan Orang Tua
 
