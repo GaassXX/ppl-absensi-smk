@@ -1,7 +1,6 @@
 <script lang="ts">
   // MD-10: semua catatan tindak lanjut BK (src/app/bk/catatan/page.tsx).
   import { COUNSELING_STATUS_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
-  import { EmptyRow } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
@@ -29,37 +28,40 @@
     </a>
   {/each}
 </nav>
-<div class="surface overflow-x-auto">
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>Tanggal</TableHead>
-        <TableHead>Siswa</TableHead>
-        <TableHead>Catatan</TableHead>
-        <TableHead>Guru BK</TableHead>
-        <TableHead>Status</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {#if data.notes.length === 0}
-        <EmptyRow colSpan={5}>Belum ada catatan.</EmptyRow>
-      {/if}
-      {#each data.notes as n (n.id)}
+{#if data.notes.length === 0}
+  <div class="rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center text-sm text-muted-foreground">
+    Belum ada catatan.
+  </div>
+{:else}
+  <div class="surface overflow-x-auto">
+    <Table>
+      <TableHeader>
         <TableRow>
-          <TableCell class="whitespace-nowrap">{formatLeaveRange(n.date, n.date)}</TableCell>
-          <TableCell>
-            <a href="/bk/siswa/{n.student.id}" class="font-medium underline-offset-4 hover:underline">{n.student.name}</a>
-            <span class="block text-sm text-muted-foreground">
-              NIS {n.student.nis} · {n.className ?? "tidak terdaftar di kelas"}
-            </span>
-          </TableCell>
-          <TableCell class="max-w-md whitespace-normal">{n.note}</TableCell>
-          <TableCell class="text-muted-foreground">{n.counselor.name}</TableCell>
-          <TableCell>
-            <Badge variant={n.status === "SELESAI" ? "success" : "warning"}>{COUNSELING_STATUS_LABEL[n.status]}</Badge>
-          </TableCell>
+          <TableHead>Tanggal</TableHead>
+          <TableHead>Siswa</TableHead>
+          <TableHead>Catatan</TableHead>
+          <TableHead>Guru BK</TableHead>
+          <TableHead>Status</TableHead>
         </TableRow>
-      {/each}
-    </TableBody>
-  </Table>
-</div>
+      </TableHeader>
+      <TableBody>
+        {#each data.notes as n (n.id)}
+          <TableRow>
+            <TableCell class="whitespace-nowrap">{formatLeaveRange(n.date, n.date)}</TableCell>
+            <TableCell>
+              <a href="/bk/siswa/{n.student.id}" class="font-medium underline-offset-4 hover:underline">{n.student.name}</a>
+              <span class="block text-sm text-muted-foreground">
+                NIS {n.student.nis} · {n.className ?? "tidak terdaftar di kelas"}
+              </span>
+            </TableCell>
+            <TableCell class="max-w-md whitespace-normal">{n.note}</TableCell>
+            <TableCell class="text-muted-foreground">{n.counselor.name}</TableCell>
+            <TableCell>
+              <Badge variant={n.status === "SELESAI" ? "success" : "warning"}>{COUNSELING_STATUS_LABEL[n.status]}</Badge>
+            </TableCell>
+          </TableRow>
+        {/each}
+      </TableBody>
+    </Table>
+  </div>
+{/if}

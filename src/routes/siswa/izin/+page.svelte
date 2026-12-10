@@ -21,10 +21,17 @@
 </script>
 
 {#snippet attachmentHint()}
-  Sakit: surat dokter, <strong>wajib</strong> jika sakit {data.sickNoteMinDays} hari sekolah atau lebih{data.sickNoteMinDays === 5
-    ? ", misalnya Senin sampai Jumat"
-    : ""}. Sabtu, Minggu, dan hari libur tidak dihitung. Izin: surat dari orang tua. Foto (JPG/PNG) atau PDF, paling besar 2 MB.
-  Foto dari kamera dikecilkan otomatis.
+  <ul class="flex list-disc flex-col gap-1 pl-5">
+    <li>Foto (JPG/PNG) atau PDF, paling besar 2 MB. Foto dari kamera dikecilkan otomatis.</li>
+    <li>
+      Sakit: surat dokter, <strong>wajib</strong> jika sakit {data.sickNoteMinDays} hari sekolah atau lebih{data.sickNoteMinDays ===
+      5
+        ? " (misalnya Senin sampai Jumat)"
+        : ""}.
+    </li>
+    <li>Izin: surat dari orang tua.</li>
+    <li>Sabtu, Minggu, dan hari libur tidak dihitung.</li>
+  </ul>
 {/snippet}
 
 <div class="flex flex-col gap-6">
@@ -40,6 +47,7 @@
   <ActionForm
     action="?/create"
     submitLabel="Kirim pengajuan"
+    submitClass="w-full"
     enctype="multipart/form-data"
     class="surface flex flex-col gap-4 p-4"
   >

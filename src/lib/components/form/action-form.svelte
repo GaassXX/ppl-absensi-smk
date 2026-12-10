@@ -35,6 +35,7 @@
     confirm,
     idPrefix,
     enctype,
+    submitClass,
     class: className,
     children,
   }: {
@@ -54,6 +55,8 @@
     idPrefix?: string;
     /** "multipart/form-data" untuk form yang berisi isian file. Tanpa ini, file tidak ikut terkirim. */
     enctype?: "multipart/form-data";
+    /** Kelas tambahan tombol kirim, misalnya "w-full" agar selebar form di HP. */
+    submitClass?: string;
     class?: string;
     children: Snippet;
   } = $props();
@@ -168,7 +171,7 @@
     </div>
   {:else}
     <div>
-      <Button type="submit" disabled={pending}>{pending ? pendingLabel : submitLabel}</Button>
+      <Button type="submit" class={submitClass} disabled={pending}>{pending ? pendingLabel : submitLabel}</Button>
     </div>
   {/if}
 </form>

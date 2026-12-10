@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { DropdownMenu } from "bits-ui";
   import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import Layers from "@lucide/svelte/icons/layers";
   import Plus from "@lucide/svelte/icons/plus";
   import Tags from "@lucide/svelte/icons/tags";
   import { formatDay, gradeLabel } from "#lib/academic.js";
-  import { AddButton, EditLink } from "#lib/components/data-list/index.js";
+  import { EditLink } from "#lib/components/data-list/index.js";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
@@ -32,38 +34,72 @@
       Tahun ajaran <strong>{year.name}</strong>{data.isCurrent ? " (berjalan)" : ""} · {data.classCount} kelas · {data.totalStudents}
       siswa{data.countDate !== data.today ? ` per ${formatDay(data.countDate)}` : ""}
     {/snippet}
-    {#snippet action()}<AddButton href="/admin/kelas/baru?tahun={year.id}" label="Tambah kelas" />{/snippet}
+    {#snippet action()}
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="/admin/kelas/jurusan" class={buttonVariants({ variant: "outline" })}>
+          <Tags aria-hidden="true" />
+          Jurusan ({data.majorCount})
+        </a>
+        <a href="/admin/kelas/kenaikan" class={buttonVariants({ variant: "outline" })}>
+          <ArrowUpRight aria-hidden="true" />
+          Kenaikan kelas
+        </a>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger class={buttonVariants()}>
+            <Plus aria-hidden="true" />
+            Tambah
+            <ChevronDown class="size-4" aria-hidden="true" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              sideOffset={6}
+              class="z-50 min-w-52 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none"
+            >
+              <DropdownMenu.Item>
+                {#snippet child({ props })}
+                  <a
+                    {...props}
+                    href="/admin/kelas/baru?tahun={year.id}"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium outline-none hover:bg-muted focus:bg-muted"
+                  >
+                    <Plus class="size-4 text-muted-foreground" aria-hidden="true" />
+                    Tambah kelas
+                  </a>
+                {/snippet}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item>
+                {#snippet child({ props })}
+                  <a
+                    {...props}
+                    href="/admin/kelas/tambah-banyak?tahun={year.id}"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium outline-none hover:bg-muted focus:bg-muted"
+                  >
+                    <Layers class="size-4 text-muted-foreground" aria-hidden="true" />
+                    Tambah beberapa kelas
+                  </a>
+                {/snippet}
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
+    {/snippet}
   </PageHeader>
 
-  <div class="mb-6 flex flex-wrap items-end gap-3">
-    {#if data.years.length > 1}
-      <form method="get" class="flex flex-wrap items-end gap-2">
-        <label class="flex flex-col gap-1 text-sm font-medium">
-          Tahun ajaran
-          <select name="tahun" value={String(year.id)} class={cn(selectClassName, "w-auto min-w-40")}>
-            {#each data.years as y (y.id)}
-              <option value={String(y.id)}>{y.label}</option>
-            {/each}
-          </select>
-        </label>
-        <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
-      </form>
-    {/if}
-    <div class="flex flex-wrap gap-2 md:ml-auto">
-      <a href="/admin/kelas/tambah-banyak?tahun={year.id}" class={buttonVariants({ variant: "outline" })}>
-        <Layers aria-hidden="true" />
-        Tambah beberapa kelas
-      </a>
-      <a href="/admin/kelas/kenaikan" class={buttonVariants({ variant: "outline" })}>
-        <ArrowUpRight aria-hidden="true" />
-        Kenaikan kelas
-      </a>
-      <a href="/admin/kelas/jurusan" class={buttonVariants({ variant: "outline" })}>
-        <Tags aria-hidden="true" />
-        Jurusan ({data.majorCount})
-      </a>
-    </div>
-  </div>
+  {#if data.years.length > 1}
+    <form method="get" class="mb-6 flex flex-wrap items-end gap-2">
+      <label class="flex flex-col gap-1 text-sm font-medium">
+        Tahun ajaran
+        <select name="tahun" value={String(year.id)} class={cn(selectClassName, "w-auto min-w-40")}>
+          {#each data.years as y (y.id)}
+            <option value={String(y.id)}>{y.label}</option>
+          {/each}
+        </select>
+      </label>
+      <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
+    </form>
+  {/if}
 
   {#if data.withoutHomeroom > 0 && data.classCount > 0}
     <p class="mb-4 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm" role="status">

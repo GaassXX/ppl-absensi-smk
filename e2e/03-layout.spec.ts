@@ -33,7 +33,7 @@ test.describe("Layout admin (desktop)", () => {
     const cards = [
       ["Siswa aktif", counts.students],
       ["Guru aktif", counts.teachers],
-      ["Jadwal semester ini", counts.schedules],
+      ["Jadwal aktif", counts.schedules],
       ["Lokasi aktif", counts.locations],
     ];
     for (const [label, value] of cards) {

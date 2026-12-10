@@ -4,20 +4,23 @@
   import StatusBadge from "#lib/components/data-list/status-badge.svelte";
   import ConfirmActionButton from "#lib/components/form/confirm-button.svelte";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#lib/components/ui/card/index.js";
+  import { cn } from "#lib/utils.js";
 
   let {
     action,
     username,
     isActive,
+    class: className,
   }: {
     /** Alamat action di halaman detail, misalnya "?/setActive". Menerima isian `active` ("true"/"false"). */
     action: string;
     username: string;
     isActive: boolean;
+    class?: string;
   } = $props();
 </script>
 
-<Card class="max-w-xl">
+<Card class={cn("max-w-xl", className)}>
   <CardHeader>
     <CardTitle class="flex items-center gap-2 text-base">
       Status akun <StatusBadge active={isActive} />
