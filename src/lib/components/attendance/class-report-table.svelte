@@ -56,11 +56,12 @@
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>NIS</TableHead>
-          <TableHead>Nama</TableHead>
+          <TableHead class="align-bottom">NIS</TableHead>
+          <TableHead class="align-bottom">Nama</TableHead>
           {#each COLS as c (c)}
-            <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. -->
-            <TableHead class="text-right {c === 'Hari izin' ? 'border-l' : ''}">{c}</TableHead>
+            <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
+                 terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
+            <TableHead class="text-right align-bottom whitespace-normal {c === 'Hari izin' ? 'border-l' : ''}">{c}</TableHead>
           {/each}
         </TableRow>
       </TableHeader>

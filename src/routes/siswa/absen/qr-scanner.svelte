@@ -45,7 +45,9 @@
   });
 </script>
 
-<div class="flex flex-col gap-3">
+<!-- Lebar kamera dibatasi: di laptop kotak persegi selebar halaman terlalu tinggi, sehingga pesan error di bawahnya
+     tidak terlihat. Di HP tidak berubah karena layarnya lebih sempit dari batas ini. -->
+<div class="mx-auto flex w-full max-w-md flex-col gap-3">
   <div class="relative overflow-hidden rounded-2xl bg-muted shadow-sm ring-1 ring-border">
     <div id={ELEMENT_ID} class="aspect-square w-full"></div>
   </div>

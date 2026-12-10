@@ -55,13 +55,21 @@
   <!-- Label dan angka setiap kotak ditulis bersambung: di React tidak ada spasi di antaranya, dan tes membaca
        teksnya bersambung (misalnya "Sakit1"). Svelte mengubah baris baru di antara tag menjadi spasi, jadi
        Prettier tidak boleh memecahnya. -->
-  <div class="grid grid-cols-3 gap-2 {c.MENUNGGU > 0 ? 'sm:grid-cols-8' : 'sm:grid-cols-7'}" data-testid="student-summary">
-    <!-- prettier-ignore -->
-    <div class="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 sm:order-last sm:col-span-1 sm:flex-col sm:items-start sm:justify-start sm:gap-0 sm:p-3"><p class="text-sm font-medium text-accent-foreground">Kehadiran</p><p class="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p></div>
-    {#each summary as [label, value, color] (label)}
+  <!-- Jumlah kolom mengikuti lebar tempat komponen ini dipasang (container query), bukan lebar layar: halaman siswa
+       dan orang tua sempit, laporan admin lebar. Setiap kotak butuh sekitar 7 rem agar "Dispensasi" dan
+       "Izin menunggu" tidak terpotong, jadi satu baris penuh baru dipakai jika lebarnya cukup. -->
+  <div class="@container">
+    <div
+      class="grid grid-cols-3 gap-2 @lg:grid-cols-4 {c.MENUNGGU > 0 ? '@4xl:grid-cols-8' : '@3xl:grid-cols-7'}"
+      data-testid="student-summary"
+    >
       <!-- prettier-ignore -->
-      <div class="surface p-3"><p class="text-sm text-muted-foreground">{label}</p><p class="text-2xl font-bold tabular-nums {value > 0 ? color : ''}">{value}</p></div>
-    {/each}
+      <div class="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 @lg:order-last @lg:col-span-1 @lg:flex-col @lg:items-start @lg:justify-start @lg:gap-0 @lg:p-3"><p class="text-sm font-medium text-accent-foreground">Kehadiran</p><p class="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p></div>
+      {#each summary as [label, value, color] (label)}
+        <!-- prettier-ignore -->
+        <div class="surface p-3"><p class="text-sm text-muted-foreground">{label}</p><p class="text-2xl font-bold tabular-nums {value > 0 ? color : ''}">{value}</p></div>
+      {/each}
+    </div>
   </div>
   <p class="text-sm text-muted-foreground" data-testid="leave-days">
     Angka di atas dihitung per pelajaran. Untuk rapor (per hari): sakit <strong class="text-foreground">{c.hariSakit}</strong>
