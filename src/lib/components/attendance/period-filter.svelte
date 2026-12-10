@@ -17,12 +17,14 @@
   } = $props();
 </script>
 
-<form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+<!-- Di HP kedua tanggal berdampingan dan tombol Tampilkan selebar layar, supaya susunannya rapi dan tombol mudah
+     disentuh. -->
+<form method="get" class="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
   {#each Object.entries(hidden ?? {}) as [name, value] (name)}
     <input type="hidden" {name} {value} />
   {/each}
   {#if select}
-    <label class="flex flex-col gap-1 text-sm font-medium">
+    <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">
       {select.label}
       <select name={select.name} value={select.value} class="{selectClassName} min-w-40">
         {#each select.options as o (o.value)}
@@ -39,5 +41,5 @@
     Sampai tanggal
     <Input type="date" name="sampai" value={to} />
   </label>
-  <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
+  <button type="submit" class="{buttonVariants({ variant: 'outline' })} col-span-2">Tampilkan</button>
 </form>

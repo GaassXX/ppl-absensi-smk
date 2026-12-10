@@ -82,19 +82,21 @@
                 />
               </ActionForm>
               <div><Button type="button" variant="ghost" onclick={() => (attaching = null)}>Tutup</Button></div>
-            {:else}
-              <div>
+            {/if}
+            <!-- Tombol lampiran dan Batalkan sebaris, supaya kartu pengajuan tidak memanjang. -->
+            <div class="flex flex-wrap items-start gap-2">
+              {#if attaching !== l.id}
                 <Button type="button" variant="outline" onclick={() => (attaching = l.id)}>
                   {l.attachment && !l.attachment.deletedAt ? "Ganti lampiran" : "Tambah lampiran"}
                 </Button>
-              </div>
-            {/if}
-            <ConfirmActionButton
-              action="?/cancel"
-              fields={{ leaveId: String(l.id) }}
-              label="Batalkan"
-              confirmLabel="Batalkan pengajuan ini?"
-            />
+              {/if}
+              <ConfirmActionButton
+                action="?/cancel"
+                fields={{ leaveId: String(l.id) }}
+                label="Batalkan"
+                confirmLabel="Batalkan pengajuan ini?"
+              />
+            </div>
           {/if}
         </li>
       {/each}

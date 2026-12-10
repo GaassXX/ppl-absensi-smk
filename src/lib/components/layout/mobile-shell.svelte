@@ -38,7 +38,7 @@
     <div
       class={cn("mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3 lg:gap-4 lg:px-6 xl:gap-6", width)}
     >
-      <Brand subtitle={ROLE_LABEL[user.role]} class="lg:shrink-0" />
+      <Brand subtitle={ROLE_LABEL[user.role]} compact class="lg:shrink-0" />
       {#if hasNav}
         <div class="hidden min-w-0 flex-1 lg:block">
           <NavLinks role={user.role} variant="header" {features} />

@@ -215,9 +215,15 @@
     {#if data.weekly.length === 0}
       <p class="text-sm text-muted-foreground">Belum ada jadwal. Hubungi Admin TU.</p>
     {/if}
+    <!-- Di HP hari dan jam di baris pertama, pelajaran di baris kedua, supaya semua baris tersusun sama walaupun nama
+         pelajarannya berbeda panjang. -->
     <ul class="surface divide-y text-sm">
       {#each data.weekly as s (s.id)}
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 {s.isToday ? 'bg-accent/40' : ''}">
+        <li
+          class="flex flex-col gap-0.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 {s.isToday
+            ? 'bg-accent/40'
+            : ''}"
+        >
           <span class="tabular-nums"><span class="inline-block w-16 font-semibold">{s.day}</span> {s.time}</span>
           <span class="text-muted-foreground">{s.title}</span>
         </li>

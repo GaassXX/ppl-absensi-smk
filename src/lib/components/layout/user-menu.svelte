@@ -31,10 +31,11 @@
     <span class="sr-only">Profil saya:</span>
     <span class="max-w-32 truncate text-sm font-medium sm:max-w-48">{user.name}</span>
   </a>
-  <!-- Keluar lewat POST ke src/routes/logout/+server.ts, tanpa use:enhance: halaman dimuat ulang penuh. -->
+  <!-- Keluar lewat POST ke src/routes/logout/+server.ts, tanpa use:enhance: halaman dimuat ulang penuh. Di HP tombolnya
+       hanya ikon, dibuat 44 x 44 px supaya mudah disentuh. -->
   <form method="POST" action="/logout">
-    <Button type="submit" variant="ghost" size="sm" aria-label="Keluar" class="text-muted-foreground max-sm:px-2">
-      <LogOut aria-hidden="true" />
+    <Button type="submit" variant="ghost" size="sm" aria-label="Keluar" class="text-muted-foreground max-sm:size-11 max-sm:px-0">
+      <LogOut class="size-3.5 max-sm:size-5" aria-hidden="true" />
       <span class="hidden sm:inline">Keluar</span>
     </Button>
   </form>
