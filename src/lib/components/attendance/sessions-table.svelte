@@ -42,7 +42,7 @@
               <a href={hrefFor(s.id)} class="font-semibold underline-offset-4 hover:text-primary hover:underline">
                 {s.subject} · {s.className}
               </a>
-              {#if s.isEvent}<Badge variant="info">Kegiatan</Badge>{/if}
+              {#if s.kind === "KEGIATAN"}<Badge variant="info">Kegiatan</Badge>{/if}
               {#if s.open}<LiveBadge />{:else}<Badge variant="secondary">Selesai</Badge>{/if}
             </div>
           </TableCell>

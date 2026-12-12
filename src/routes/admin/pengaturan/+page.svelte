@@ -14,7 +14,7 @@
 
 <PageHeader
   title="Pengaturan"
-  description="Pengaturan laporan untuk Guru BK dan wali kelas, jam pelajaran dan absen selesai, serta lampiran surat izin."
+  description="Pengaturan laporan untuk Guru BK dan wali kelas, jam pelajaran dan absen selesai, jam absen harian, serta lampiran surat izin."
 />
 <ActionForm action="?/attention" submitLabel="Simpan pengaturan">
   <FormSection title="Siswa perlu perhatian">
@@ -119,6 +119,34 @@
       {/each}
     </ul>
     <p class="text-sm text-muted-foreground">Contoh di atas memakai aturan yang sudah disimpan.</p>
+  </FormSection>
+</ActionForm>
+
+<ActionForm action="?/daily" submitLabel="Simpan jam absen harian" class="mt-8 flex max-w-xl flex-col gap-5">
+  <FormSection title="Absen harian">
+    <p class="text-sm text-muted-foreground">
+      Wali kelas membuka absen harian setiap pagi: absen pagi sebelum pelajaran pertama dan absen pulang sebelum siswa pulang.
+      Jamnya sama untuk semua kelas. Siswa terlambat jika absen pagi lebih dari {data.lateAfterMinutes} menit setelah jam masuk.
+    </p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <TextField name="startTime" label="Jam masuk" type="time" defaultValue={data.daily.startTime} required />
+      <TextField name="endTime" label="Jam pulang" type="time" defaultValue={data.daily.endTime} required />
+    </div>
+    <TextField
+      name="checkoutMinutes"
+      label="Absen pulang dibuka (menit sebelum jam pulang)"
+      type="number"
+      inputmode="numeric"
+      min={5}
+      max={120}
+      defaultValue={data.daily.checkoutMinutes}
+      hint="Antara 5 dan 120. Absen pulang ditutup sama seperti absen selesai di atas."
+      required
+    />
+    <p class="text-sm text-muted-foreground" data-testid="daily-example">
+      Dengan aturan yang sudah disimpan: absen pagi dibuka wali kelas mulai {data.dailyOpensAt}, terlambat setelah
+      {data.dailyLateAt}, dan absen pulang mulai {data.dailyCheckoutAt} sampai {data.checkout.graceMinutes} menit setelah jam pulang.
+    </p>
   </FormSection>
 </ActionForm>
 

@@ -8,19 +8,24 @@ import {
   sessionClasses,
   sessionHeading,
   sessionHours,
+  sessionKind,
 } from "./source";
 
 const time = (hhmm: string) => new Date(`1970-01-01T${hhmm}:00Z`);
 const XI_RPL_1 = { id: 11, name: "XI RPL 1" };
 const XI_RPL_2 = { id: 12, name: "XI RPL 2" };
 const X_TKJ_1 = { id: 10, name: "X TKJ 1" };
+const NO_DAILY = { dailyClass: null, startTime: null, endTime: null };
 const lesson = {
   schedule: { class: XI_RPL_1, subject: { name: "Basis Data" }, startTime: time("07:00"), endTime: time("08:30") },
   event: null,
+  ...NO_DAILY,
 };
+const daily = { schedule: null, event: null, dailyClass: XI_RPL_1, startTime: time("07:00"), endTime: time("15:30") };
 const event = (classes: { id: number; name: string }[]) => ({
   schedule: null,
   event: { name: "Class Meeting", classes: classes.map((c) => ({ class: c })), startTime: time("08:00"), endTime: time("11:00") },
+  ...NO_DAILY,
 });
 
 describe("sumber sesi (MD-09)", () => {
@@ -45,7 +50,15 @@ describe("sumber sesi (MD-09)", () => {
     assert.equal(includesClass(sessionClasses(lesson), XI_RPL_2.id), false);
   });
   test("kegiatan tanpa jam tidak bisa menjadi sesi", () => {
-    assert.throws(() => sessionHours({ schedule: null, event: { name: "x", classes: [], startTime: null, endTime: null } }));
+    assert.throws(() =>
+      sessionHours({ schedule: null, event: { name: "x", classes: [], startTime: null, endTime: null }, ...NO_DAILY }),
+    );
+  });
+  test("D-28: absen harian untuk satu kelas, jamnya dari sesi itu", () => {
+    assert.deepEqual(sessionClasses(daily), [XI_RPL_1]);
+    assert.equal(sessionHeading(daily), "Absen harian · XI RPL 1");
+    assert.deepEqual(sessionHours(daily), { start: "07:00", end: "15:30" });
+    assert.deepEqual([sessionKind(lesson), sessionKind(event([])), sessionKind(daily)], ["KBM", "KEGIATAN", "HARIAN"]);
   });
 });
 

@@ -512,7 +512,15 @@ export const attendanceSessions = pgTable(
     expiresAt: utcTimestamp("expires_at").notNull(),
     status: sessionStatus().default("ACTIVE").notNull(),
     eventId: integer("event_id"),
-    /** Tanggal lokal sekolah saat sesi dibuka. Satu sesi per jadwal/kegiatan per tanggal. */
+    /** D-28: kelas untuk absen harian wali kelas (absen pagi dan absen pulang). */
+    classId: integer("class_id"),
+    /**
+     * D-28: jam masuk dan jam pulang absen harian, disalin dari Pengaturan saat sesi dibuka supaya sesi lama tidak
+     * berubah jika pengaturannya diganti. Kosong untuk sesi pelajaran dan kegiatan (jamnya di jadwal/kegiatan).
+     */
+    startTime: timeOfDay("start_time"),
+    endTime: timeOfDay("end_time"),
+    /** Tanggal lokal sekolah saat sesi dibuka. Satu sesi per jadwal/kegiatan/kelas per tanggal. */
     sessionDate: dateOnly("session_date").notNull(),
   },
   (table) => [
@@ -522,12 +530,20 @@ export const attendanceSessions = pgTable(
     foreignKey({ columns: [table.scheduleId], foreignColumns: [schedules.id], name: "attendance_sessions_schedule_id_fkey" })
       .onUpdate("cascade")
       .onDelete("restrict"),
+    foreignKey({ columns: [table.classId], foreignColumns: [classes.id], name: "attendance_sessions_class_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("restrict"),
     foreignKey({ columns: [table.teacherId], foreignColumns: [teachers.id], name: "attendance_sessions_teacher_id_fkey" })
       .onUpdate("cascade")
       .onDelete("restrict"),
     uniqueIndex("attendance_sessions_event_id_session_date_key").using(
       "btree",
       table.eventId.asc().nullsLast(),
+      table.sessionDate.asc().nullsLast(),
+    ),
+    uniqueIndex("attendance_sessions_class_id_session_date_key").using(
+      "btree",
+      table.classId.asc().nullsLast(),
       table.sessionDate.asc().nullsLast(),
     ),
     uniqueIndex("attendance_sessions_qr_token_key").using("btree", table.qrToken.asc().nullsLast()),
@@ -542,7 +558,12 @@ export const attendanceSessions = pgTable(
       table.status.asc().nullsLast(),
       table.expiresAt.asc().nullsLast(),
     ),
-    check("attendance_sessions_source_check", sql`((schedule_id IS NULL) <> (event_id IS NULL))`),
+    // Tepat satu sumber: jadwal pelajaran, kegiatan, atau kelas (absen harian, D-28).
+    check("attendance_sessions_source_check", sql`(num_nonnulls(schedule_id, event_id, class_id) = 1)`),
+    check(
+      "attendance_sessions_daily_hours_check",
+      sql`((class_id IS NULL) OR ((start_time IS NOT NULL) AND (end_time IS NOT NULL) AND (end_time > start_time)))`,
+    ),
   ],
 );
 

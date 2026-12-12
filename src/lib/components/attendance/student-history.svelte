@@ -35,25 +35,28 @@
   );
 
   /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". */
-  const detail = (item: HistoryItem) =>
-    `${item.dateText} · ${item.teacherName}${item.checkInText ? ` · masuk ${item.checkInText}` : ""}${
-      item.checkOutText ? ` · selesai ${item.checkOutText}` : ""
+  // D-28: absen harian memakai kata "pagi" dan "pulang".
+  const detail = (item: HistoryItem, daily: boolean) =>
+    `${item.dateText} · ${item.teacherName}${item.checkInText ? ` · ${daily ? "pagi" : "masuk"} ${item.checkInText}` : ""}${
+      item.checkOutText ? ` · ${daily ? "pulang" : "selesai"} ${item.checkOutText}` : ""
     }`;
 </script>
 
-{#snippet sessionList(items: HistoryItem[])}
+{#snippet sessionList(items: HistoryItem[], daily = false)}
   <ul class="flex flex-col gap-2">
     {#each items as item (item.sessionId)}
       <li class="surface flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
         <div>
           <p class="font-semibold">{item.subject}</p>
-          <p class="text-muted-foreground">{detail(item)}</p>
+          <p class="text-muted-foreground">{detail(item, daily)}</p>
           {#if item.manualReason}<p class="text-sm text-muted-foreground">Absen manual: {item.manualReason}</p>{/if}
         </div>
         <div class="flex flex-wrap gap-1">
           <ReportBadge status={item.status} />
           {#if item.manualReason}<Badge variant="outline">Manual</Badge>{/if}
-          {#if item.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
+          {#if item.checkoutMissing}<Badge variant="destructive">
+              {daily ? "Tidak absen pulang" : "Tidak absen selesai"}
+            </Badge>{/if}
         </div>
       </li>
     {/each}
@@ -122,6 +125,20 @@
         {report.eventCounts.total} sesi kegiatan.
       </p>
       {@render sessionList(report.eventItems)}
+    </section>
+  {/if}
+
+  {#if report.dailyItems.length > 0}
+    <section class="flex flex-col gap-2" data-testid="daily-history">
+      <h2 class="font-semibold">Absen harian (pagi dan pulang)</h2>
+      <p class="text-sm text-muted-foreground">
+        Dicatat wali kelas dan tidak memengaruhi rekap pelajaran: hadir pagi {report.dailyCounts.HADIR +
+          report.dailyCounts.TERLAMBAT} dari {report.dailyCounts.total} hari, terlambat {report.dailyCounts.TERLAMBAT} kali{report
+          .dailyCounts.tidakSelesai > 0
+          ? `, tidak absen pulang ${report.dailyCounts.tidakSelesai} kali`
+          : ""}.
+      </p>
+      {@render sessionList(report.dailyItems, true)}
     </section>
   {/if}
 

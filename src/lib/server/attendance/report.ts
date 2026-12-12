@@ -32,7 +32,14 @@ import {
   type Segment,
 } from "#lib/attendance/report-rules.js";
 import { isSessionOpen } from "#lib/attendance/rules.js";
-import { EVENT_SOURCE_WITH, SCHEDULE_SOURCE_WITH, eventAffects, includesClass, sessionClasses } from "#lib/attendance/source.js";
+import {
+  EVENT_SOURCE_WITH,
+  SCHEDULE_SOURCE_WITH,
+  eventAffects,
+  includesClass,
+  sessionClasses,
+  sessionKind,
+} from "#lib/attendance/source.js";
 import type { LeaveStatus } from "#lib/enums.js";
 import { db } from "../db.js";
 import { schoolNow } from "../school-time.js";
@@ -119,11 +126,17 @@ function leaveDaysInSegments(
 }
 
 /**
- * Hitungan per siswa untuk sekumpulan kelas (`null` = semua kelas). Satu baris untuk setiap
- * pasangan siswa dan kelas; siswa hanya dihitung terhadap sesi pelajaran kelas itu pada tanggal
- * ia terdaftar di sana.
+ * Jenis rekap: per pelajaran (sesi jadwal) atau harian (absen harian wali kelas, D-28). Keduanya memakai aturan
+ * hitung yang sama, tetapi dari sesi yang berbeda, sehingga tidak saling tercampur.
  */
-async function buildClassRows(classIds: number[] | null, from: string, to: string) {
+export type ReportKind = "KBM" | "HARIAN";
+
+/**
+ * Hitungan per siswa untuk sekumpulan kelas (`null` = semua kelas). Satu baris untuk setiap
+ * pasangan siswa dan kelas; siswa hanya dihitung terhadap sesi pelajaran (atau absen harian) kelas itu pada
+ * tanggal ia terdaftar di sana.
+ */
+async function buildClassRows(classIds: number[] | null, from: string, to: string, kind: ReportKind = "KBM") {
   const now = new Date();
   const enrollments = await db.query.classEnrollments.findMany({
     where: { classId: classIds ? { in: classIds } : EmptyFilter, ...enrolledBetween(from, to) },
@@ -145,18 +158,23 @@ async function buildClassRows(classIds: number[] | null, from: string, to: strin
   const sessionClassIds = classIds ?? [...new Set(enrollments.map((e) => e.class.id))];
   const studentIds = [...new Set(enrollments.map((e) => e.student.id))];
 
-  const sessions = sessionClassIds.length
+  const found = sessionClassIds.length
     ? await db.query.attendanceSessions.findMany({
-        where: {
-          scheduleId: { isNotNull: true },
-          schedule: { classId: { in: sessionClassIds } },
-          sessionDate: sessionDateIn(from, to),
-        },
+        where:
+          kind === "HARIAN"
+            ? { classId: { in: sessionClassIds }, sessionDate: sessionDateIn(from, to) }
+            : {
+                scheduleId: { isNotNull: true },
+                schedule: { classId: { in: sessionClassIds } },
+                sessionDate: sessionDateIn(from, to),
+              },
         orderBy: { openedAt: "asc" },
-        columns: { id: true, sessionDate: true, status: true, expiresAt: true },
+        columns: { id: true, sessionDate: true, status: true, expiresAt: true, classId: true },
         with: { schedule: { columns: { classId: true } } },
       })
     : [];
+  // Kelas sesi: kelas jadwal untuk sesi pelajaran, atau kelas absen harian.
+  const sessions = found.map((s) => ({ ...s, ownerClassId: (s.schedule?.classId ?? s.classId)! }));
 
   const [attendances, leaves] = await Promise.all([
     db.query.attendance.findMany({
@@ -172,9 +190,9 @@ async function buildClassRows(classIds: number[] | null, from: string, to: strin
 
   const sessionsByClass = new Map<number, { id: number; date: string; open: boolean }[]>();
   for (const s of sessions) {
-    const list = sessionsByClass.get(s.schedule!.classId) ?? [];
+    const list = sessionsByClass.get(s.ownerClassId) ?? [];
     list.push({ id: s.id, date: isoDate(s.sessionDate), open: isSessionOpen(s, now) });
-    sessionsByClass.set(s.schedule!.classId, list);
+    sessionsByClass.set(s.ownerClassId, list);
   }
 
   const daysFor = await schoolDaysByClass([...new Set(enrollments.map((e) => e.class.id))], from, to);
@@ -189,8 +207,11 @@ async function buildClassRows(classIds: number[] | null, from: string, to: strin
       attendanceFor: (sessionId) => attendanceByKey.get(`${sessionId}:${student.id}`),
       leaves,
     });
-    const schoolDays = daysFor(cls.id, new Set(classSessions.map((s) => s.date)));
-    Object.assign(counts, leaveDaysInSegments(leaves, student.id, segments, schoolDays, attendedDates, lastDay));
+    // Hari izin/sakit (PU-11) hanya untuk rekap pelajaran. Di rekap harian, kolom Izin dan Sakit sudah per hari.
+    if (kind === "KBM") {
+      const schoolDays = daysFor(cls.id, new Set(classSessions.map((s) => s.date)));
+      Object.assign(counts, leaveDaysInSegments(leaves, student.id, segments, schoolDays, attendedDates, lastDay));
+    }
     return { ...student, classId: cls.id, className: cls.name, counts: finalize(counts) };
   });
   rows.sort((a, b) => compareClassNames(a.className, b.className) || a.name.localeCompare(b.name, "id"));
@@ -198,10 +219,19 @@ async function buildClassRows(classIds: number[] | null, from: string, to: strin
   return { rows, sessionCount: sessions.length };
 }
 
-/** Rekap satu kelas: jumlah status per siswa dalam rentang tanggal. */
-export async function getClassReport(cls: { id: number; name: string }, from: string, to: string) {
-  const { rows, sessionCount } = await buildClassRows([cls.id], from, to);
-  return { classId: cls.id, className: cls.name, from, to, sessionCount, rows, totals: sumCounts(rows.map((r) => r.counts)) };
+/** Rekap satu kelas: jumlah status per siswa dalam rentang tanggal, per pelajaran atau harian (D-28). */
+export async function getClassReport(cls: { id: number; name: string }, from: string, to: string, kind: ReportKind = "KBM") {
+  const { rows, sessionCount } = await buildClassRows([cls.id], from, to, kind);
+  return {
+    classId: cls.id,
+    className: cls.name,
+    kind,
+    from,
+    to,
+    sessionCount,
+    rows,
+    totals: sumCounts(rows.map((r) => r.counts)),
+  };
 }
 
 export type ClassReport = Awaited<ReturnType<typeof getClassReport>>;
@@ -257,6 +287,7 @@ export async function getStudentReport(studentId: number, from: string, to: stri
   const sessionWith = {
     schedule: { with: SCHEDULE_SOURCE_WITH },
     event: { with: EVENT_SOURCE_WITH },
+    dailyClass: { columns: { id: true, name: true } },
     teacher: { columns: { name: true } },
     attendances: {
       where: { studentId },
@@ -268,7 +299,7 @@ export async function getStudentReport(studentId: number, from: string, to: stri
   // filter relasi `attendances: { studentId }` (EXISTS).
   const ownSessionFilters = segments.map((s) => ({ schedule: { classId: s.classId }, sessionDate: sessionDateIn(s.from, s.to) }));
   const classIds = [...new Set(segments.map((s) => s.classId))];
-  const [sessions, eventSessions, leaves, calendar, daysFor] = await Promise.all([
+  const [sessions, eventSessions, dailySessions, leaves, calendar, daysFor] = await Promise.all([
     db.query.attendanceSessions.findMany({
       where: {
         sessionDate: sessionDateIn(from, to),
@@ -283,6 +314,14 @@ export async function getStudentReport(studentId: number, from: string, to: stri
       orderBy: { openedAt: "desc" },
       with: sessionWith,
     }),
+    // D-28: absen harian kelas-kelasnya di periode ini.
+    classIds.length
+      ? db.query.attendanceSessions.findMany({
+          where: { sessionDate: sessionDateIn(from, to), classId: { in: classIds } },
+          orderBy: { openedAt: "desc" },
+          with: sessionWith,
+        })
+      : Promise.resolve([]),
     db.query.leaveRequests.findMany({
       where: { studentId, dateFrom: { lte: dbDate(to) }, dateTo: { gte: dbDate(from) } },
       orderBy: { dateFrom: "desc" },
@@ -303,9 +342,9 @@ export async function getStudentReport(studentId: number, from: string, to: stri
     addToCounts(counts, status, attendance, open);
     return {
       sessionId: s.id,
-      kind: s.event ? ("KEGIATAN" as const) : ("KBM" as const),
+      kind: sessionKind(s),
       openedAt: s.openedAt,
-      subject: s.schedule?.subject.name ?? s.event?.name ?? "-",
+      subject: s.schedule?.subject.name ?? s.event?.name ?? "Absen harian",
       className: s.schedule?.class.name ?? null,
       teacherName: s.teacher.name,
       status,
@@ -340,7 +379,25 @@ export async function getStudentReport(studentId: number, from: string, to: stri
     })
     .map((s) => toItem(s, eventCounts));
 
-  return { student, from, to, items, eventItems, leaves, calendar, counts: finalize(counts), eventCounts: finalize(eventCounts) };
+  // D-28: absen harian dihitung terpisah, hanya untuk hari siswa terdaftar di kelas itu.
+  const dailyCounts = emptyCounts();
+  const dailyItems = dailySessions
+    .filter((s) => classOn(isoDate(s.sessionDate)) === s.classId)
+    .map((s) => toItem(s, dailyCounts));
+
+  return {
+    student,
+    from,
+    to,
+    items,
+    eventItems,
+    dailyItems,
+    leaves,
+    calendar,
+    counts: finalize(counts),
+    eventCounts: finalize(eventCounts),
+    dailyCounts: finalize(dailyCounts),
+  };
 }
 
 export type StudentReport = NonNullable<Awaited<ReturnType<typeof getStudentReport>>>;

@@ -2,11 +2,18 @@
 // Di aplikasi lama bagian ini ditulis dua kali, di kedua page.tsx. Semua jam sudah diformat di server dengan zona
 // waktu sekolah, supaya tampilannya tidak bergantung zona waktu browser. Pemanggil wajib sudah memanggil requireRole.
 import { attendanceStatus, canRecordManual, isSessionOpen } from "#lib/attendance/rules.js";
-import { classLabel, sessionClasses, sessionHeading, sessionHours, type SessionSource } from "#lib/attendance/source.js";
+import {
+  classLabel,
+  sessionClasses,
+  sessionHeading,
+  sessionHours,
+  sessionKind,
+  type SessionSource,
+} from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
 import { formatDate, formatTime, zonedParts } from "#lib/time.js";
 import { schoolNow } from "../school-time.js";
-import { getCheckoutSettings } from "../settings.js";
+import { getSessionRules } from "../settings.js";
 import { getSessionRoster, type RosterLeave } from "./roster.js";
 import { lessonTimes } from "./session.js";
 
@@ -29,7 +36,7 @@ export async function getSessionPageData(session: Session, viewer?: TeacherViewe
   const tz = config.timezone;
   const time = (d: Date) => formatTime(d, tz);
   const open = isSessionOpen(session);
-  const times = lessonTimes(session, await getCheckoutSettings());
+  const times = lessonTimes(session, await getSessionRules());
   const roster = await getSessionRoster(session);
   const classes = sessionClasses(session);
   const canManual = canRecordManual(zonedParts(session.openedAt, tz).date, schoolNow().date);
@@ -38,6 +45,8 @@ export async function getSessionPageData(session: Session, viewer?: TeacherViewe
     id: session.id,
     heading: sessionHeading(session),
     isEvent: !!session.event,
+    /** D-28: absen harian wali kelas. */
+    isDaily: sessionKind(session) === "HARIAN",
     eventId: session.eventId,
     open,
     date: formatDate(session.openedAt, tz),

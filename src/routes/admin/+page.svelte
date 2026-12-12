@@ -35,6 +35,7 @@
     { label: "Sesi aktif", value: t.activeSessions },
     { label: "Sesi pelajaran hari ini", value: t.sessions },
     ...(t.eventSessions > 0 ? [{ label: "Sesi kegiatan hari ini", value: t.eventSessions }] : []),
+    ...(t.dailySessions > 0 ? [{ label: "Absen harian dibuka", value: t.dailySessions }] : []),
     { label: "Dispensasi", value: t.dispensasi },
     ...(t.pkl > 0 ? [{ label: "Sedang PKL", value: t.pkl }] : []),
     { label: "Sudah absen selesai", value: t.sudahSelesai },

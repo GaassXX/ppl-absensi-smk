@@ -76,7 +76,7 @@ export const E2E_CLASS = "XII E2E";
 export const E2E_STUDENTS = ["9900001", "9900002", "9900003", "9900004", "9900005", "9900006", "9900007"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const toHhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+export const toHhmm = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 
 /** Waktu lokal sekolah sekarang. Tes absensi dilewati di dekat tengah malam. */
 export function jakartaNow() {
@@ -273,11 +273,12 @@ export async function insertLeave(
 /** Siswa yang pernah terdaftar di kelas uji. */
 const CLASS_STUDENTS = "SELECT student_id FROM class_enrollments WHERE class_id = $1";
 
-/** Mengosongkan absensi, izin, jadwal, acara kalender, dan wali kelas sebuah kelas uji, agar tes bisa diulang. */
+/** Mengosongkan absensi, izin, jadwal, absen harian, acara kalender, dan wali kelas sebuah kelas uji, agar tes bisa diulang. */
 export async function clearClassData(classId: number) {
   await db(`DELETE FROM attendance WHERE student_id IN (${CLASS_STUDENTS})`, [classId]);
   await db(`DELETE FROM leave_requests WHERE student_id IN (${CLASS_STUDENTS})`, [classId]);
   await db("DELETE FROM attendance_sessions WHERE schedule_id IN (SELECT id FROM schedules WHERE class_id = $1)", [classId]);
+  await db("DELETE FROM attendance_sessions WHERE class_id = $1", [classId]); // absen harian (D-28)
   await db("DELETE FROM schedules WHERE class_id = $1", [classId]);
   await db("DELETE FROM school_events WHERE id IN (SELECT event_id FROM school_event_classes WHERE class_id = $1)", [classId]);
   await setHomeroom(classId, null);

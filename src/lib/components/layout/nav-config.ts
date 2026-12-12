@@ -6,6 +6,7 @@ import BarChart3 from "@lucide/svelte/icons/bar-chart-3";
 import BookOpen from "@lucide/svelte/icons/book-open";
 import BookOpenCheck from "@lucide/svelte/icons/book-open-check";
 import Briefcase from "@lucide/svelte/icons/briefcase";
+import CalendarCheck from "@lucide/svelte/icons/calendar-check";
 import CalendarClock from "@lucide/svelte/icons/calendar-clock";
 import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import CalendarRange from "@lucide/svelte/icons/calendar-range";
@@ -43,6 +44,7 @@ export type NavItem = {
 export const NAV_ITEMS: Record<Role, NavItem[]> = {
   ADMIN: [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard, group: "Kehadiran" },
+    { href: "/admin/harian", label: "Absen Harian", icon: CalendarCheck, group: "Kehadiran" },
     { href: "/admin/izin", label: "Izin & Sakit", icon: FileText, group: "Kehadiran" },
     { href: "/admin/dispensasi", label: "Dispensasi", icon: Trophy, group: "Kehadiran" },
     { href: "/admin/pkl", label: "PKL", icon: Briefcase, group: "Kehadiran" },

@@ -21,6 +21,7 @@
     checkoutOpensAt,
     manual,
     showClass = false,
+    daily = false,
   }: {
     roster: SessionPageData["roster"];
     open: boolean;
@@ -31,9 +32,13 @@
     manual: SessionPageData["manual"];
     /** Tampilkan kelas siswa (untuk sesi kegiatan yang diikuti beberapa kelas). */
     showClass?: boolean;
+    /** D-28: absen harian. Absen selesai disebut absen pulang. */
+    daily?: boolean;
   } = $props();
 
   const summary = $derived(roster.summary);
+  const checkoutName = $derived(daily ? "absen pulang" : "absen selesai");
+  const checkoutTitle = $derived(daily ? "Absen pulang" : "Absen selesai");
 </script>
 
 {#snippet chip(dot: string, label: string, value: string | number)}
@@ -52,7 +57,7 @@
     {#if summary.pkl > 0}{@render chip("bg-info", "PKL", summary.pkl)}{/if}
     {#if summary.menunggu > 0}{@render chip("bg-warning/60", "Izin menunggu", summary.menunggu)}{/if}
     {@render chip(open ? "bg-muted-foreground/50" : "bg-destructive", open ? "Belum absen" : "Tidak hadir", summary.belum)}
-    {@render chip("bg-primary", "Absen selesai", `${summary.sudahSelesai}/${summary.qrPresent}`)}
+    {@render chip("bg-primary", checkoutTitle, `${summary.sudahSelesai}/${summary.qrPresent}`)}
     {#if summary.manual > 0}{@render chip("bg-muted-foreground", "Manual", summary.manual)}{/if}
     <span class="px-1 text-muted-foreground">dari {summary.total} siswa</span>
   </div>
@@ -63,8 +68,8 @@
     >
       <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>
-        <strong>{summary.tidakSelesai}</strong> siswa hadir tetapi tidak absen selesai. Kemungkinan meninggalkan kelas sebelum pelajaran
-        berakhir.
+        <strong>{summary.tidakSelesai}</strong> siswa hadir tetapi tidak {checkoutName}. Kemungkinan meninggalkan
+        {daily ? "sekolah sebelum jam pulang" : "kelas sebelum pelajaran berakhir"}.
       </span>
     </p>
   {/if}
@@ -79,7 +84,7 @@
   {/if}
   {#if open}
     <p class="text-sm text-muted-foreground">
-      Absen selesai dibuka pukul {checkoutOpensAt}. Daftar diperbarui otomatis setiap 10 detik.
+      {checkoutTitle} dibuka pukul {checkoutOpensAt}. Daftar diperbarui otomatis setiap 10 detik.
     </p>
   {/if}
   {#if manual}
@@ -95,8 +100,8 @@
         <TableRow>
           <TableHead>Nama</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Masuk</TableHead>
-          <TableHead>Selesai</TableHead>
+          <TableHead>{daily ? "Pagi" : "Masuk"}</TableHead>
+          <TableHead>{daily ? "Pulang" : "Selesai"}</TableHead>
           {#if manual}<TableHead>Aksi</TableHead>{/if}
         </TableRow>
       </TableHeader>
@@ -118,7 +123,7 @@
               <div class="flex flex-wrap gap-1 max-md:justify-end">
                 <AttendanceBadge status={r.status} ended={!open} />
                 {#if r.manual}<Badge variant="outline">Manual</Badge>{/if}
-                {#if r.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
+                {#if r.checkoutMissing}<Badge variant="destructive">Tidak {checkoutName}</Badge>{/if}
                 {#if r.locationFlags.length > 0}<Badge variant="warning">Lokasi perlu dicek</Badge>{/if}
                 {#if r.approvedLeave}
                   <Badge variant="warning">
@@ -129,7 +134,8 @@
               {#if r.approvedLeave}
                 <p class="mt-1 max-w-64 text-sm whitespace-normal text-muted-foreground">
                   Hari ini tercatat {r.approvedLeave === "PKL" ? "PKL" : LEAVE_TYPE_LABEL[r.approvedLeave].toLowerCase()}, tetapi
-                  siswa absen sendiri. Ia dihitung hadir di pelajaran ini. Pastikan ia benar-benar ada di kelas.
+                  siswa absen sendiri. Ia dihitung hadir {daily ? "hari ini" : "di pelajaran ini"}. Pastikan ia benar-benar ada di
+                  kelas.
                 </p>
               {/if}
               {#if r.leave}
@@ -166,7 +172,7 @@
                 <p class="mt-1 max-w-56 text-sm whitespace-normal text-muted-foreground">Alasan: {r.manualReason}</p>
               {/if}
             </TableCell>
-            <TableCell class="tabular-nums" data-half="start" data-label="Masuk">{r.checkIn ?? "-"}</TableCell>
+            <TableCell class="tabular-nums" data-half="start" data-label={daily ? "Pagi" : "Masuk"}>{r.checkIn ?? "-"}</TableCell>
             <TableCell class="tabular-nums" data-half="end" data-label="Selesai">{r.checkOut ?? "-"}</TableCell>
             {#if manual}
               <!-- Sel kosong disembunyikan di HP, supaya kartu siswa yang sudah absen tidak punya ruang kosong. -->

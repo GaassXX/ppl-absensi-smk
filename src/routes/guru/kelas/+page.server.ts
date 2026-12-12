@@ -1,4 +1,5 @@
 // MD-04: wali kelas memantau rekap kehadiran murid-muridnya (MG-14), dari src/app/guru/kelas/page.tsx.
+import { parseReportKind } from "#lib/attendance/labels.js";
 import { getClassReport, parsePeriod } from "#lib/server/attendance/report.js";
 import { requireTeacher } from "#lib/server/homeroom.js";
 import { countPendingLeaves } from "#lib/server/queries/leave.js";
@@ -15,8 +16,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // PU-05: kelas di alamat bukan kelas wali. Datanya tidak ditampilkan, tetapi beri tahu alasannya.
   const notHomeroom = requested !== "" && requested !== cls.name;
   const { from, to } = parsePeriod(url.searchParams.get("dari"), url.searchParams.get("sampai"), schoolNow().date);
+  const kind = parseReportKind(url.searchParams.get("jenis"));
   const [report, attention, pending] = await Promise.all([
-    getClassReport(cls, from, to),
+    getClassReport(cls, from, to, kind),
     getAttentionSettings(),
     countPendingLeaves([cls.id]),
   ]);
@@ -28,6 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       from,
       to,
       report,
+      kind,
       attention,
       pending,
     },

@@ -146,16 +146,20 @@
   });
 
   const scanAgain = () => (flow = { step: "scan" });
+
+  /** D-28: absen harian memakai "absen pagi" untuk absen masuk. */
+  const checkInName = (checkoutName: string) => (checkoutName === "absen pulang" ? "absen pagi" : "absen masuk");
+  const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 </script>
 
 {#snippet home()}
   <a href="/siswa" class={buttonVariants({ variant: "outline" })}>Kembali ke beranda</a>
 {/snippet}
 
-{#snippet checkoutReminder(at: string)}
+{#snippet checkoutReminder(at: string, name: string)}
   <p class="rounded-xl bg-accent/60 p-3 text-accent-foreground">
-    Jangan lupa <strong>absen selesai</strong> mulai pukul <strong>{at}</strong> dengan scan QR di layar guru. Siswa yang tidak absen
-    selesai akan ditandai di laporan.
+    Jangan lupa <strong>{name}</strong> mulai pukul <strong>{at}</strong> dengan scan QR di layar guru. Siswa yang tidak {name}
+    akan ditandai di laporan.
   </p>
 {/snippet}
 
@@ -203,7 +207,7 @@
     {#if r.kind === "checked_in"}
       <StatusCard
         icon={CircleCheck}
-        title={r.status === "HADIR" ? "Absen masuk berhasil" : "Absen masuk berhasil (Terlambat)"}
+        title={`${capitalize(checkInName(r.checkoutName))} berhasil${r.status === "HADIR" ? "" : " (Terlambat)"}`}
         tone={r.status === "HADIR" ? "success" : "warning"}
       >
         <p>
@@ -213,33 +217,39 @@
             Batas tepat waktu sesi ini pukul <strong>{r.onTimeUntil}</strong>.
           {/if}
         </p>
-        {@render checkoutReminder(r.checkoutOpensAt)}
+        {@render checkoutReminder(r.checkoutOpensAt, r.checkoutName)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "already_checked_in"}
       <StatusCard icon={CircleCheck} title="Anda sudah tercatat hadir" tone="success">
-        <p>{r.subject}, absen masuk pukul <strong>{r.time}</strong>.</p>
-        {@render checkoutReminder(r.checkoutOpensAt)}
+        <p>{r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.time}</strong>.</p>
+        {@render checkoutReminder(r.checkoutOpensAt, r.checkoutName)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "checkout_not_yet"}
-      <StatusCard icon={Clock} title="Belum waktunya absen selesai">
+      <StatusCard icon={Clock} title="Belum waktunya {r.checkoutName}">
         <p>
-          {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Absen selesai bisa dilakukan mulai pukul
+          {r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.checkInTime}</strong>. Ini bisa dilakukan mulai pukul
           <strong>{r.checkoutOpensAt}</strong>. Scan QR di layar guru lagi pada jam tersebut.
         </p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "confirm_checkout"}
-      <StatusCard icon={CircleCheck} title="Absen selesai pelajaran">
-        <p>{r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Lakukan absen selesai sekarang?</p>
+      <StatusCard icon={CircleCheck} title={r.checkoutName === "absen pulang" ? "Absen pulang" : "Absen selesai pelajaran"}>
+        <p>
+          {r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.checkInTime}</strong>. Lakukan {r.checkoutName} sekarang?
+        </p>
         <div class="flex flex-wrap justify-center gap-2">
-          <Button onclick={() => send(r.confirmToken, "checkout", position)}>Ya, absen selesai</Button>
+          <Button onclick={() => send(r.confirmToken, "checkout", position)}>Ya, {r.checkoutName}</Button>
           {@render home()}
         </div>
       </StatusCard>
     {:else if r.kind === "checked_out"}
-      <StatusCard icon={CircleCheck} title="Absen selesai berhasil" tone="success">
+      <StatusCard
+        icon={CircleCheck}
+        title={r.checkoutName === "absen pulang" ? "Absen pulang berhasil" : "Absen selesai berhasil"}
+        tone="success"
+      >
         <p>{r.subject}, tercatat pukul <strong>{r.time}</strong>.</p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>

@@ -38,3 +38,8 @@ export const COUNSELING_STATUS_LABEL: Record<CounselingStatus, string> = { DIPRO
 /** Keterangan halaman rekap kelas (dari class-report-table.tsx). */
 export const REPORT_DESCRIPTION =
   "Rekap kehadiran tiap siswa dalam periode yang dipilih. Pilih nama siswa untuk melihat rinciannya.";
+
+/** D-28: jenis rekap dari `?jenis=`. Selain "harian" menjadi rekap per pelajaran. */
+export function parseReportKind(value: string | null): "KBM" | "HARIAN" {
+  return value === "harian" ? "HARIAN" : "KBM";
+}

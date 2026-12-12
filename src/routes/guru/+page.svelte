@@ -136,6 +136,66 @@
     </section>
   {/if}
 
+  {#if data.daily}
+    <!-- D-28: absen harian kelas wali, sebelum jadwal mengajar karena dibuka paling pagi. -->
+    <section class="flex flex-col gap-3" aria-labelledby="daily-heading" data-testid="daily-attendance">
+      <div>
+        <h2 id="daily-heading" class="font-semibold">Absen harian kelas wali</h2>
+        <p class="text-sm text-muted-foreground">
+          Absen pagi sebelum pelajaran pertama dan absen pulang sebelum siswa pulang. Terlambat jika absen pagi lebih dari
+          {data.daily.lateAfterMinutes} menit setelah pukul {data.daily.hours.start}.
+        </p>
+      </div>
+      <div class="grid gap-3 lg:grid-cols-2">
+        {#each data.daily.classes as c (c.id)}
+          <Card class={c.session?.open ? "ring-2 ring-primary/40" : undefined}>
+            <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
+              {@render hours(data.daily.hours.start, data.daily.hours.end)}
+              <CardTitle class="flex flex-wrap items-center gap-2">
+                Absen harian · {c.name}
+                {@render sessionBadge(c.session)}
+              </CardTitle>
+              <CardDescription>Jam masuk {data.daily.hours.start}, jam pulang {data.daily.hours.end}</CardDescription>
+            </CardHeader>
+            {#if c.stats}
+              {@const st = c.stats}
+              <CardContent class="text-sm" data-testid="session-stats">
+                <div class="flex flex-col gap-2 rounded-lg bg-muted/60 p-3">
+                  <div>
+                    <span class="font-semibold tabular-nums">
+                      {st.present}/{st.totalStudents} hadir
+                    </span>{#if st.terlambat > 0}<span
+                        class="text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning"
+                      >
+                        {` (${st.terlambat} terlambat)`}
+                      </span>{/if}<span class="ml-2 text-muted-foreground">· {st.sudahSelesai}/{st.present} absen pulang</span>
+                  </div>
+                  <LeaveNote session={st} class="text-sm" />
+                  <ProgressBar value={st.pct} class="bg-background" />
+                </div>
+              </CardContent>
+            {/if}
+            <CardContent class="flex flex-wrap gap-2">
+              {#if c.session?.open}
+                {@render showSession(c.session)}
+              {:else if !c.closedText}
+                <ConfirmActionButton
+                  action="?/openDaily"
+                  fields={{ classId: String(c.id) }}
+                  label={c.session ? "Buka absen harian lagi" : "Buka absen harian"}
+                  variant="default"
+                />
+              {:else}
+                <p class="text-sm text-muted-foreground">{c.closedText}</p>
+              {/if}
+              {@render rosterLink(c.session)}
+            </CardContent>
+          </Card>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
   <section class="flex flex-col gap-3">
     <h2 class="font-semibold">Jadwal hari ini</h2>
     {#if !data.semester}

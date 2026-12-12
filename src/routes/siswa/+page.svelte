@@ -49,7 +49,7 @@
         Anda absen masuk pukul <span class="tabular-nums">{note.checkIn}</span>, lewat dari batas tepat waktu
         <strong class="tabular-nums">{note.until}</strong> ({note.lateAfterMinutes} menit setelah {note.lateFromOpened
           ? "sesi dibuka"
-          : "pelajaran dimulai"} pukul
+          : note.startName} pukul
         <span class="tabular-nums">{note.lateFrom}</span>).
       </p>
     </CardContent>
@@ -108,6 +108,30 @@
         pelajaran yang tidak Anda hadiri dihitung alpa.
       {/if}
     </p>
+  {/if}
+
+  {#if data.daily}
+    {@const d = data.daily}
+    <!-- D-28: absen harian dari wali kelas, di atas pelajaran karena dilakukan paling pagi dan paling akhir. -->
+    <section class="flex flex-col gap-3" data-testid="daily-attendance">
+      <h2 class="font-semibold">Absen harian</h2>
+      <Card size="sm" class={d.open && d.status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
+        <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
+          {@render hours(d.hours.start, d.hours.end)}
+          <CardTitle class="flex flex-wrap items-center justify-between gap-2">
+            Absen pagi dan pulang
+            {@render statusBadge(d.status, d.open, true)}
+          </CardTitle>
+          <CardDescription>Wali kelas: {d.teacherName}</CardDescription>
+        </CardHeader>
+        {#if d.checkout}
+          <CardContent class="text-sm text-muted-foreground">
+            <p class="rounded-lg bg-muted/60 px-3 py-2" data-testid="daily-checkout">{d.checkout}</p>
+          </CardContent>
+        {/if}
+        {@render onTimeNote(d.onTime)}
+      </Card>
+    </section>
   {/if}
 
   {#if data.eventSessions.length > 0}

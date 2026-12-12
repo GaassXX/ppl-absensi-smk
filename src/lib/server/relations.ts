@@ -107,6 +107,8 @@ export const relations = defineRelations(schema, (r) => ({
     teacher: r.one.teachers({ from: r.attendanceSessions.teacherId, to: r.teachers.id, optional: false }),
     schedule: r.one.schedules({ from: r.attendanceSessions.scheduleId, to: r.schedules.id }),
     event: r.one.schoolEvents({ from: r.attendanceSessions.eventId, to: r.schoolEvents.id }),
+    /** D-28: kelas absen harian. */
+    dailyClass: r.one.classes({ from: r.attendanceSessions.classId, to: r.classes.id }),
     attendances: r.many.attendance(),
   },
   attendance: {

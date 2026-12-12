@@ -75,3 +75,32 @@ export type CheckoutSettings = z.infer<typeof checkoutSchema>;
 
 /** Dibuka setelah 2/3 pelajaran, ditutup 10 menit setelah pelajaran selesai (keputusan 4 November 2026). */
 export const DEFAULT_CHECKOUT: CheckoutSettings = { afterPercent: 67, graceMinutes: 10 };
+
+const clock = (label: string) =>
+  z.string({ error: `${label} wajib diisi.` }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, `${label}: format jam HH:MM, contoh 07:00.`);
+const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * D-28: absen harian wali kelas. Absen pagi dibuka sejak sesi dibuka, terlambat setelah jam masuk ditambah batas
+ * terlambat. Absen pulang dibuka sekian menit sebelum jam pulang dan ditutup seperti absen selesai per pelajaran.
+ * Satu jam masuk dan jam pulang untuk semua kelas.
+ */
+export const dailySchema = z
+  .object({
+    startTime: clock("Jam masuk"),
+    endTime: clock("Jam pulang"),
+    checkoutMinutes: z.coerce
+      .number({ error: "Waktu absen pulang harus berupa angka." })
+      .int("Waktu absen pulang harus bilangan bulat.")
+      .min(5, "Absen pulang paling cepat dibuka 5 menit sebelum jam pulang.")
+      .max(120, "Absen pulang paling awal dibuka 120 menit sebelum jam pulang."),
+  })
+  .refine((v) => v.endTime > v.startTime, { path: ["endTime"], message: "Jam pulang harus setelah jam masuk." })
+  .refine((v) => minutesOf(v.endTime) - minutesOf(v.startTime) > v.checkoutMinutes, {
+    path: ["checkoutMinutes"],
+    message: "Absen pulang harus dibuka setelah jam masuk.",
+  });
+
+export type DailySettings = z.infer<typeof dailySchema>;
+
+export const DEFAULT_DAILY: DailySettings = { startTime: "07:00", endTime: "15:30", checkoutMinutes: 15 };

@@ -8,8 +8,8 @@ import { checkoutWindow, lateBase, onTimeDeadline } from "#lib/attendance/rules.
 import { sessionHours, type SessionSource } from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
 import { zonedParts, zonedToUtc } from "#lib/time.js";
-import type { CheckoutSettings } from "#lib/validation/settings.js";
 import { db } from "../db.js";
+import type { SessionRules } from "../settings.js";
 
 /** Titik dan radius untuk validasi lokasi: lokasi kegiatan jika diisi, selain itu lokasi sekolah aktif. */
 export async function getSessionLocation(session: {
@@ -33,12 +33,13 @@ export function getAppOrigin(url: URL) {
 }
 
 /**
- * Jam pelajaran (atau jam kegiatan), batas tepat waktu, dan jendela absen selesai untuk satu sesi, dihitung pada
- * tanggal sesi. Absen selesai dibuka setelah sekian persen pelajaran dan ditutup sekian menit setelah jam selesai,
- * menurut Pengaturan Admin TU (`getCheckoutSettings`). Jendela itu tidak melewati masa berlaku QR sesi
- * (`expiresAt`), yang dihitung saat sesi dibuka.
+ * Jam pelajaran (atau jam kegiatan, atau jam masuk dan pulang absen harian), batas tepat waktu, dan jendela absen
+ * selesai untuk satu sesi, dihitung pada tanggal sesi. Absen selesai dibuka setelah sekian persen pelajaran dan
+ * ditutup sekian menit setelah jam selesai, menurut Pengaturan Admin TU (`getSessionRules`). Absen pulang harian
+ * (D-28) dibuka sekian menit sebelum jam pulang, karena persen dari satu hari sekolah terlalu awal. Jendela itu tidak
+ * melewati masa berlaku QR sesi (`expiresAt`), yang dihitung saat sesi dibuka.
  */
-export function lessonTimes(session: { openedAt: Date; expiresAt?: Date } & SessionSource, rules: CheckoutSettings) {
+export function lessonTimes(session: { openedAt: Date; expiresAt?: Date } & SessionSource, rules: SessionRules) {
   const date = zonedParts(session.openedAt, config.timezone).date;
   const hours = sessionHours(session);
   const lesson = {
@@ -46,6 +47,7 @@ export function lessonTimes(session: { openedAt: Date; expiresAt?: Date } & Sess
     end: zonedToUtc(date, hours.end, config.timezone),
   };
   const window = checkoutWindow(lesson, rules.afterPercent, rules.graceMinutes);
+  if (session.dailyClass) window.opensAt = new Date(lesson.end.getTime() - rules.dailyCheckoutMinutes * 60_000);
   const closesAt = session.expiresAt && session.expiresAt < window.closesAt ? session.expiresAt : window.closesAt;
   const lateFrom = lateBase(lesson.start, session.openedAt);
   return {

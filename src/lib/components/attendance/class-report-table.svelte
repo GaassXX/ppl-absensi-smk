@@ -1,5 +1,14 @@
 <script lang="ts" module>
   /** Arti kolom yang tidak jelas dari namanya. Ditaruh di bagian lipat agar tidak memenuhi layar. */
+  /** D-28: arti kolom rekap harian (absen harian wali kelas). */
+  const DAILY_NOTES: [string, string][] = [
+    ["Hadir, Terlambat", "Absen pagi. Terlambat jika lewat dari jam masuk ditambah batas terlambat."],
+    ["Menunggu", "Tidak absen pagi dan izinnya belum dikonfirmasi wali kelas. Menjadi Alpa jika ditolak."],
+    ["Alpa", "Absen harian dibuka, tetapi siswa tidak absen pagi dan tidak ada izin, sakit, dispensasi, atau PKL."],
+    ["Tidak absen pulang", "Absen pagi tetapi tidak absen pulang. Tidak mengurangi persentase."],
+    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah hari absen harian dibuka, tanpa hari PKL."],
+  ];
+
   const COLUMN_NOTES: [string, string][] = [
     ["Menunggu", "Tidak absen dan izinnya belum dikonfirmasi wali kelas. Menjadi Alpa jika ditolak."],
     ["Alpa", "Tidak absen dan tidak ada izin, sakit, atau dispensasi."],
@@ -55,7 +64,13 @@
   const t = $derived(report.totals);
   // D-27: kolom PKL hanya muncul jika ada siswa PKL pada periode ini, supaya tabel biasa tetap muat di laptop.
   const hasPkl = $derived(t.PKL > 0);
-  const COLS = $derived(hasPkl ? BASE_COLS : BASE_COLS.filter((c) => c !== "PKL"));
+  // D-28: rekap harian tidak punya kolom per hari (Izin dan Sakit sudah per hari), dan absen keduanya disebut absen pulang.
+  const daily = $derived(report.kind === "HARIAN");
+  const COLS = $derived(
+    BASE_COLS.filter((c) => (hasPkl || c !== "PKL") && !(daily && c.startsWith("Hari "))).map((c) =>
+      daily && c === "Tidak selesai" ? "Tidak absen pulang" : c,
+    ),
+  );
   const percent = (value: number | null) => (value === null ? "-" : `${value}%`);
 
   let query = $state("");
@@ -83,10 +98,14 @@
       { label: "Dispensasi", value: c.DISPENSASI },
       ...(hasPkl ? [{ label: "PKL", value: c.PKL }] : []),
       { label: "Menunggu", value: c.MENUNGGU },
-      { label: "Tidak selesai", value: c.tidakSelesai },
+      { label: daily ? "Tidak pulang" : "Tidak selesai", value: c.tidakSelesai },
       { label: "Manual", value: c.manual },
-      { label: "Hari izin", value: c.hariIzin },
-      { label: "Hari sakit", value: c.hariSakit },
+      ...(daily
+        ? []
+        : [
+            { label: "Hari izin", value: c.hariIzin },
+            { label: "Hari sakit", value: c.hariSakit },
+          ]),
     ];
   }
 </script>
@@ -299,8 +318,10 @@
             <TableCell class="text-right tabular-nums">{r.counts.tidakSelesai}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.manual}</TableCell>
             <TableCell class="text-right tabular-nums">{percent(r.counts.percent)}</TableCell>
-            <TableCell class="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
-            <TableCell class="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
+            {#if !daily}
+              <TableCell class="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
+              <TableCell class="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
+            {/if}
           </TableRow>
         {/each}
       </TableBody>
@@ -312,8 +333,10 @@
               <TableCell class="text-right tabular-nums">{v}</TableCell>
             {/each}
             <TableCell class="text-right tabular-nums">{percent(t.percent)}</TableCell>
-            <TableCell class="border-l text-right tabular-nums">{t.hariIzin}</TableCell>
-            <TableCell class="text-right tabular-nums">{t.hariSakit}</TableCell>
+            {#if !daily}
+              <TableCell class="border-l text-right tabular-nums">{t.hariIzin}</TableCell>
+              <TableCell class="text-right tabular-nums">{t.hariSakit}</TableCell>
+            {/if}
           </TableRow>
         </TableFooter>
       {/if}
@@ -327,9 +350,13 @@
       Arti tiap kolom
     </summary>
     <div class="surface flex flex-col gap-3 p-4">
-      <p>Kolom Hadir sampai Manual dihitung per pelajaran (sesi absensi).</p>
+      <p>
+        {daily
+          ? "Kolom Hadir sampai Manual dihitung per hari, dari absen harian yang dibuka wali kelas. Rekap per pelajaran ada di tab Per pelajaran."
+          : "Kolom Hadir sampai Manual dihitung per pelajaran (sesi absensi)."}
+      </p>
       <dl class="flex flex-col gap-2">
-        {#each COLUMN_NOTES as [term, note] (term)}
+        {#each daily ? DAILY_NOTES : COLUMN_NOTES as [term, note] (term)}
           <div class="sm:flex sm:gap-3">
             <dt class="font-medium sm:w-40 sm:shrink-0">{term}</dt>
             <dd class="text-muted-foreground">{note}</dd>

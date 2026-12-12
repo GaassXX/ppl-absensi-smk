@@ -29,8 +29,10 @@ export function studentHistoryView(report: StudentReport) {
   return {
     counts: report.counts,
     eventCounts: report.eventCounts,
+    dailyCounts: report.dailyCounts,
     items: report.items.map(itemView),
     eventItems: report.eventItems.map(itemView),
+    dailyItems: report.dailyItems.map(itemView),
     calendar: report.calendar,
     leaves: report.leaves.map((l) => ({
       id: l.id,

@@ -12,7 +12,14 @@ import { z } from "zod";
 import { isoDate } from "#lib/academic.js";
 import { checkLocation } from "#lib/attendance/geo.js";
 import { attendancePhase, attendanceStatus, isSessionOpen } from "#lib/attendance/rules.js";
-import { SESSION_SOURCE_WITH, classLabel, includesClass, sessionClasses, sessionTitle } from "#lib/attendance/source.js";
+import {
+  SESSION_SOURCE_WITH,
+  classLabel,
+  includesClass,
+  sessionClasses,
+  sessionKind,
+  sessionTitle,
+} from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
 import { checkCheckoutConfirm, checkQrCode, checkoutConfirmCode, parseQrCode } from "#lib/server/attendance/qr-code.js";
 import { getSessionLocation, lessonTimes } from "#lib/server/attendance/session.js";
@@ -21,7 +28,7 @@ import type { CurrentUser } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { isUniqueViolation } from "#lib/server/db-errors.js";
 import { getStudentClassOn } from "#lib/server/queries/academic.js";
-import { getCheckoutSettings } from "#lib/server/settings.js";
+import { getSessionRules } from "#lib/server/settings.js";
 import { attendance, attendanceEvents } from "#lib/server/schema.js";
 import { formatTime } from "#lib/time.js";
 
@@ -51,9 +58,13 @@ export type ErrorCode =
   | "CHECKOUT_CLOSED"
   | "ALREADY_CHECKED_OUT";
 
+/** Nama absen kedua: "absen selesai" untuk pelajaran dan kegiatan, "absen pulang" untuk absen harian (D-28). */
+export type CheckoutName = "absen selesai" | "absen pulang";
+
 export type AttendanceResult =
   | {
       kind: "checked_in";
+      checkoutName: CheckoutName;
       status: "HADIR" | "TERLAMBAT";
       time: string;
       subject: string;
@@ -61,16 +72,24 @@ export type AttendanceResult =
       /** Batas tepat waktu (jam:menit:detik), untuk menjelaskan status Terlambat (PU-04). */
       onTimeUntil: string;
     }
-  | { kind: "already_checked_in"; status: "HADIR" | "TERLAMBAT"; time: string; subject: string; checkoutOpensAt: string }
-  | { kind: "checkout_not_yet"; checkInTime: string; subject: string; checkoutOpensAt: string }
+  | {
+      kind: "already_checked_in";
+      checkoutName: CheckoutName;
+      status: "HADIR" | "TERLAMBAT";
+      time: string;
+      subject: string;
+      checkoutOpensAt: string;
+    }
+  | { kind: "checkout_not_yet"; checkoutName: CheckoutName; checkInTime: string; subject: string; checkoutOpensAt: string }
   | {
       kind: "confirm_checkout";
+      checkoutName: CheckoutName;
       checkInTime: string;
       subject: string;
       /** Dikirim tombol "Ya, absen selesai" sebagai pengganti isi QR, yang mungkin sudah berganti (I4-21). */
       confirmToken: string;
     }
-  | { kind: "checked_out"; time: string; subject: string }
+  | { kind: "checked_out"; checkoutName: CheckoutName; time: string; subject: string }
   | { kind: "error"; code: ErrorCode; message: string; retry: "location" | "scan" | "none" };
 
 function fail(code: ErrorCode, message: string, retry: "location" | "scan" | "none"): AttendanceResult {
@@ -175,31 +194,46 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
   // 4. Tahap absen: masuk hanya sampai jam selesai; selesai hanya setelah 2/3 pelajaran
   const tz = config.timezone;
   const subject = `${sessionTitle(session)} (${classLabel(classes)})`;
-  const times = lessonTimes(session, await getCheckoutSettings());
+  const times = lessonTimes(session, await getSessionRules());
+  const daily = sessionKind(session) === "HARIAN";
+  const checkoutName: CheckoutName = daily ? "absen pulang" : "absen selesai";
   const checkoutOpensAt = formatTime(times.opensAt, tz);
   const findExisting = () => db.query.attendance.findFirst({ where: { sessionId: session.id, studentId: student.id } });
   const existing = await findExisting();
   if (existing?.checkOutAt) {
     return fail(
       "ALREADY_CHECKED_OUT",
-      `Anda sudah absen selesai pukul ${formatTime(existing.checkOutAt, tz)} di pelajaran ini.`,
+      `Anda sudah ${checkoutName} pukul ${formatTime(existing.checkOutAt, tz)} ${daily ? "hari ini" : "di pelajaran ini"}.`,
       "none",
     );
   }
   const phase = attendancePhase(now, times, times, !!existing);
   if (phase === "WAIT_CHECKOUT") {
     // Belum waktunya: tidak perlu memeriksa lokasi, cukup beri tahu kapan absen selesai dibuka.
-    return { kind: "checkout_not_yet", checkInTime: formatTime(existing!.checkInAt!, tz), subject, checkoutOpensAt };
+    return {
+      kind: "checkout_not_yet",
+      checkoutName,
+      checkInTime: formatTime(existing!.checkInAt!, tz),
+      subject,
+      checkoutOpensAt,
+    };
   }
   if (phase === "CLOSED") {
     return existing
       ? reject(
           "CHECKOUT_CLOSED",
-          `Waktu absen selesai sudah lewat (sampai pukul ${formatTime(times.closesAt, tz)}).`,
+          `Waktu ${checkoutName} sudah lewat (sampai pukul ${formatTime(times.closesAt, tz)}).`,
           "none",
           sessionInfo,
         )
-      : reject("CHECK_IN_CLOSED", "Jam pelajaran sudah selesai, absen masuk ditutup. Hubungi guru Anda.", "none", sessionInfo);
+      : reject(
+          "CHECK_IN_CLOSED",
+          daily
+            ? "Jam pulang sudah lewat, absen pagi ditutup. Hubungi wali kelas Anda."
+            : "Jam pelajaran sudah selesai, absen masuk ditutup. Hubungi guru Anda.",
+          "none",
+          sessionInfo,
+        );
   }
 
   // 5. Lokasi: akurasi lalu radius (geofencing). Kegiatan di luar sekolah memakai lokasinya sendiri.
@@ -247,6 +281,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
     if (input.mode !== "checkout") {
       return {
         kind: "confirm_checkout",
+        checkoutName,
         checkInTime: formatTime(existing.checkInAt!, tz),
         subject,
         confirmToken: checkoutConfirmCode(session, student.id, now),
@@ -257,7 +292,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
       await tx.insert(attendanceEvents).values({ ...eventData, attendanceId: existing.id, eventType: "CHECK_OUT" });
     });
     await logAudit({ userId: user.id, action: "ATTENDANCE_CHECK_OUT", entity: "attendance", entityId: existing.id });
-    return { kind: "checked_out", time: formatTime(now, tz), subject };
+    return { kind: "checked_out", checkoutName, time: formatTime(now, tz), subject };
   }
 
   if (input.mode === "checkout") {
@@ -290,6 +325,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
       if (again) {
         return {
           kind: "already_checked_in",
+          checkoutName,
           status: again.status,
           time: formatTime(again.checkInAt!, tz),
           subject,
@@ -303,5 +339,5 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
   const onTimeUntil = formatTime(times.onTimeUntil, tz, { seconds: true });
   // Jam absen ditampilkan sampai detik jika Terlambat, agar bisa dibandingkan dengan batasnya.
   const time = formatTime(now, tz, { seconds: status === "TERLAMBAT" });
-  return { kind: "checked_in", status, time, subject, checkoutOpensAt, onTimeUntil };
+  return { kind: "checked_in", checkoutName, status, time, subject, checkoutOpensAt, onTimeUntil };
 }

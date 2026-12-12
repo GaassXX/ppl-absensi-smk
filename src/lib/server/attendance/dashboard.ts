@@ -4,7 +4,15 @@ import { count, EmptyFilter } from "drizzle-orm";
 import { dbDate, enrolledOn } from "#lib/academic.js";
 import { leaveFor, rosterStatus, type RosterStatus } from "#lib/attendance/report-rules.js";
 import { isSessionOpen } from "#lib/attendance/rules.js";
-import { SESSION_SOURCE_WITH, classLabel, includesClass, sessionClasses, sessionTitle } from "#lib/attendance/source.js";
+import {
+  SESSION_SOURCE_WITH,
+  classLabel,
+  includesClass,
+  sessionClasses,
+  sessionKind,
+  sessionTitle,
+  type SessionKind,
+} from "#lib/attendance/source.js";
 import { db } from "../db.js";
 import { enrollmentCoversSql } from "../queries/academic.js";
 import { classEnrollments } from "../schema.js";
@@ -15,6 +23,8 @@ export type SessionOverview = {
   subject: string;
   className: string;
   isEvent: boolean;
+  /** KBM, KEGIATAN, atau HARIAN (absen harian wali kelas, D-28). */
+  kind: SessionKind;
   teacherName: string;
   openedAt: Date;
   expiresAt: Date;
@@ -100,6 +110,7 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
       subject: sessionTitle(s),
       className: classLabel(classes),
       isEvent: !!s.event,
+      kind: sessionKind(s),
       teacherName: s.teacher.name,
       openedAt: s.openedAt,
       expiresAt: s.expiresAt,
@@ -117,8 +128,9 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
   });
 
   // D-20: jumlah kehadiran hanya dari sesi pelajaran, sama dengan laporan. Sesi kegiatan (class meeting, upacara)
-  // tetap ada di `sessions` dan dihitung sebagai sesi yang sedang berjalan, tetapi tidak ikut dijumlahkan.
-  const lessons = overview.filter((s) => !s.isEvent);
+  // dan absen harian (D-28) tetap ada di `sessions` dan dihitung sebagai sesi yang sedang berjalan, tetapi tidak ikut
+  // dijumlahkan.
+  const lessons = overview.filter((s) => s.kind === "KBM");
   const sum = (
     key: keyof Pick<
       SessionOverview,
@@ -131,7 +143,8 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
     totals: {
       activeSessions: overview.filter((s) => s.open).length,
       sessions: lessons.length,
-      eventSessions: overview.length - lessons.length,
+      eventSessions: overview.filter((s) => s.kind === "KEGIATAN").length,
+      dailySessions: overview.filter((s) => s.kind === "HARIAN").length,
       hadir: sum("hadir"),
       terlambat: sum("terlambat"),
       izin: sum("izin"),
