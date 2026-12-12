@@ -4,6 +4,7 @@
 // Aturan per siswa per sesi (sama di daftar hadir, dashboard, beranda siswa, dan laporan):
 //   ada catatan absensi              -> HADIR / TERLAMBAT (+ "tidak selesai" jika scan QR tanpa absen selesai)
 //   izin/sakit/dispensasi disetujui  -> IZIN / SAKIT / DISPENSASI
+//   sedang PKL (D-27)                -> PKL (tidak dihitung hadir maupun tidak hadir)
 //   izin/sakit masih menunggu        -> MENUNGGU (PU-10: tidak dihitung alpa sampai diputuskan;
 //                                       jika ditolak, sesi itu menjadi alpa)
 //   sesi masih berjalan              -> BELUM (tidak dihitung sebagai alpa)
@@ -14,10 +15,10 @@
 // Import relatif: file ini juga dipakai tes E2E (Playwright tidak mengenal alias #lib).
 import { isDateString } from "../validation/common";
 
-export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU" | "ALPA" | "BELUM";
+export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "PKL" | "MENUNGGU" | "ALPA" | "BELUM";
 
 /** Status satu siswa di satu sesi seperti di daftar hadir. "BELUM" setelah sesi berakhir berarti tidak hadir. */
-export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU_IZIN" | "BELUM";
+export type RosterStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "PKL" | "MENUNGGU_IZIN" | "BELUM";
 
 export type ReportCounts = Record<Exclude<ReportStatus, "BELUM">, number> & {
   /** Hadir lewat scan QR tetapi tidak absen selesai. Keterangan saja, tidak mengubah persentase. */
@@ -27,13 +28,13 @@ export type ReportCounts = Record<Exclude<ReportStatus, "BELUM">, number> & {
   /** PU-11: hari efektif yang tertutup izin/sakit yang disetujui (untuk rapor). Tidak memengaruhi persentase. */
   hariIzin: number;
   hariSakit: number;
-  /** Sesi yang sudah selesai (dasar persentase). */
+  /** Sesi yang sudah selesai (dasar persentase). Sesi ketika siswa sedang PKL tidak termasuk (D-27). */
   total: number;
   /** Persentase (hadir + terlambat + dispensasi) terhadap total, dibulatkan. `null` jika belum ada sesi. */
   percent: number | null;
 };
 
-export type LeaveType = "IZIN" | "SAKIT" | "DISPENSASI";
+export type LeaveType = "IZIN" | "SAKIT" | "DISPENSASI" | "PKL";
 export type LeaveRecord = {
   studentId: number;
   type: LeaveType;
@@ -63,6 +64,7 @@ export function emptyCounts(): ReportCounts {
     IZIN: 0,
     SAKIT: 0,
     DISPENSASI: 0,
+    PKL: 0,
     MENUNGGU: 0,
     ALPA: 0,
     tidakSelesai: 0,
@@ -76,8 +78,11 @@ export function emptyCounts(): ReportCounts {
 
 /**
  * Menghitung total dan persentase. Dispensasi dihitung hadir karena siswa sedang menjalankan
- * tugas sekolah (lomba, OSIS, PKL), sedangkan izin dan sakit tidak. Izin yang masih menunggu ikut
+ * tugas sekolah (lomba, OSIS, paskibra), sedangkan izin dan sakit tidak. Izin yang masih menunggu ikut
  * dalam total, sehingga persentase tidak berubah saat izin disetujui atau ditolak.
+ *
+ * D-27: sesi ketika siswa sedang PKL tidak masuk total. Siswa tidak di sekolah karena tugas belajar di tempat PKL,
+ * jadi tidak adil dihitung hadir ataupun tidak hadir. Jumlahnya tetap dicatat di kolom PKL.
  */
 export function finalize(c: ReportCounts): ReportCounts {
   c.total = c.HADIR + c.TERLAMBAT + c.IZIN + c.SAKIT + c.DISPENSASI + c.MENUNGGU + c.ALPA;
@@ -91,6 +96,7 @@ const SUMMED = [
   "IZIN",
   "SAKIT",
   "DISPENSASI",
+  "PKL",
   "MENUNGGU",
   "ALPA",
   "tidakSelesai",
@@ -241,7 +247,7 @@ export function holidayDates(events: { type: string; dateFrom: Date; dateTo: Dat
  * PU-11 (D-04 pilihan c): jumlah hari izin dan sakit untuk rekap rapor (PS-01). Dihitung dari tanggal
  * pengajuan yang disetujui, hanya pada hari efektif kelas, sampai `to` (pemanggil membatasinya sampai hari
  * ini). Hari ketika siswa tetap hadir di salah satu pelajaran tidak dihitung, sama dengan aturan per sesi.
- * Dispensasi tidak dihitung karena di rapor terhitung hadir.
+ * Dispensasi tidak dihitung karena di rapor terhitung hadir, dan PKL tidak dihitung karena bukan izin (D-27).
  */
 export function leaveDays(
   leaves: LeaveRecord[],
@@ -250,7 +256,7 @@ export function leaveDays(
 ) {
   const byDate = new Map<string, "IZIN" | "SAKIT">();
   for (const l of leaves) {
-    if (l.studentId !== studentId || l.status !== "APPROVED" || l.type === "DISPENSASI") continue;
+    if (l.studentId !== studentId || l.status !== "APPROVED" || (l.type !== "IZIN" && l.type !== "SAKIT")) continue;
     const start = l.dateFrom.toISOString().slice(0, 10);
     const end = l.dateTo.toISOString().slice(0, 10);
     for (let d = start < from ? from : start; d <= end && d <= to; d = addDays(d, 1)) {

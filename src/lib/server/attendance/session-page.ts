@@ -79,7 +79,7 @@ function canSeeLeave(classId: number | null, viewer: TeacherViewer | undefined, 
 function concernState(leave: RosterLeave, classId: number | null, viewer: TeacherViewer, isLesson: boolean) {
   if (classId !== null && viewer.homeroomClassIds.includes(classId)) return { kind: "homeroom" as const };
   // Hanya sesi pelajaran: guru kegiatan belum tentu mengajar kelas siswa.
-  if (!isLesson || leave.type === "DISPENSASI" || leave.status !== "PENDING") return null;
+  if (!isLesson || (leave.type !== "IZIN" && leave.type !== "SAKIT") || leave.status !== "PENDING") return null;
   const mine = leave.concerns.find((c) => c.teacherId === viewer.teacherId);
   return { kind: "teacher" as const, myNote: mine?.note ?? null };
 }

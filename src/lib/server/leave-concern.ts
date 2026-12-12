@@ -24,7 +24,7 @@ async function findConcernTarget(userId: number, leaveId: number) {
     where: { id: leaveId },
     columns: { id: true, type: true, status: true, studentId: true, dateFrom: true },
   });
-  if (!leave || leave.type === "DISPENSASI") return null;
+  if (!leave || (leave.type !== "IZIN" && leave.type !== "SAKIT")) return null;
   const date = isoDate(leave.dateFrom);
   const cls = await getStudentClassOn(leave.studentId, date);
   if (!cls || !(await teachesClass(userId, cls.id, date))) return null;

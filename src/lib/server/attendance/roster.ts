@@ -136,6 +136,7 @@ export async function getSessionRoster(
       terlambat: count("TERLAMBAT"),
       izin: count("IZIN") + count("SAKIT"),
       dispensasi: count("DISPENSASI"),
+      pkl: count("PKL"),
       // PU-10: izin yang masih menunggu dihitung terpisah, bukan "Belum absen"/"Tidak hadir".
       menunggu: count("MENUNGGU_IZIN"),
       belum: count("BELUM"),

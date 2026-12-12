@@ -3,13 +3,16 @@
   // seolah-olah tidak hadir. Hanya angka yang lebih dari nol yang ditampilkan (dari today-overview.tsx).
   import { cn } from "#lib/utils.js";
 
-  let { session, class: className }: { session: { izin: number; dispensasi: number; menungguIzin: number }; class?: string } =
-    $props();
+  let {
+    session,
+    class: className,
+  }: { session: { izin: number; dispensasi: number; pkl: number; menungguIzin: number }; class?: string } = $props();
 
   const parts = $derived(
     [
       session.izin > 0 && `${session.izin} izin/sakit`,
       session.dispensasi > 0 && `${session.dispensasi} dispensasi`,
+      session.pkl > 0 && `${session.pkl} PKL`,
       session.menungguIzin > 0 && `${session.menungguIzin} izin menunggu`,
     ].filter(Boolean),
   );

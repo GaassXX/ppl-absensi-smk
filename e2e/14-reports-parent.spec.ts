@@ -120,11 +120,11 @@ test("R-03 ekspor Excel berisi angka yang sama", async ({ page }) => {
   const sheet = workbook.getWorksheet("Rekap")!;
   const rows = sheet.getSheetValues().filter(Boolean) as unknown[][];
   const find = (name: string) => rows.find((r) => r.includes(name))!.slice(1);
-  // No, NIS, Nama, Hadir, Terlambat, Izin, Sakit, Dispensasi, Izin menunggu, Alpa, Tidak absen selesai, Absen manual,
-  // Kehadiran, Hari izin, Hari sakit
-  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0]);
-  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
-  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 0, 1, 1, 2, 0, 50, 0, 1]);
+  // No, NIS, Nama, Hadir, Terlambat, Izin, Sakit, Dispensasi, PKL, Izin menunggu, Alpa, Tidak absen selesai,
+  // Absen manual, Kehadiran, Hari izin, Hari sakit
+  expect(find("Lapor 1")).toEqual([1, "9920001", "Lapor 1", 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 100, 0, 0]);
+  expect(find("Lapor 3")).toEqual([3, "9920003", "Lapor 3", 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
+  expect(find("Total").slice(2)).toEqual(["Total", 2, 1, 0, 1, 0, 0, 1, 1, 2, 0, 50, 0, 1]);
   expect(rows.some((r) => r.includes("Periode: 2026-10-01 s.d. 2026-10-31"))).toBe(true);
 });
 

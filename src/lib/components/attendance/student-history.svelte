@@ -20,10 +20,19 @@
     ["Izin", c.IZIN, "text-info"],
     ["Sakit", c.SAKIT, "text-info"],
     ["Dispensasi", c.DISPENSASI, "text-info"],
-    // PU-10: hanya tampil jika ada, supaya biasanya tetap enam kotak.
+    // PU-10 dan D-27: hanya tampil jika ada, supaya biasanya tetap enam kotak.
+    ...(c.PKL > 0 ? [["PKL", c.PKL, "text-info"] as [string, number, string]] : []),
     ...(c.MENUNGGU > 0 ? [["Izin menunggu", c.MENUNGGU, WARNING_TEXT] as [string, number, string]] : []),
     ["Alpa", c.ALPA, "text-destructive"],
   ]);
+  // Satu baris penuh di tempat lebar: kotak Kehadiran ditambah kotak di atas. Nama kelas ditulis lengkap agar
+  // Tailwind menemukannya.
+  const wideCols = $derived(
+    summary.length >= 8 ? "@5xl:grid-cols-9" : summary.length === 7 ? "@4xl:grid-cols-8" : "@3xl:grid-cols-7",
+  );
+  const leaveTitle = $derived(
+    report.leaves.some((l) => l.type === "PKL") ? "Izin, sakit, dispensasi, dan PKL" : "Izin, sakit, dan dispensasi",
+  );
 
   /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". */
   const detail = (item: HistoryItem) =>
@@ -59,10 +68,7 @@
        dan orang tua sempit, laporan admin lebar. Setiap kotak butuh sekitar 7 rem agar "Dispensasi" dan
        "Izin menunggu" tidak terpotong, jadi satu baris penuh baru dipakai jika lebarnya cukup. -->
   <div class="@container">
-    <div
-      class="grid grid-cols-3 gap-2 @lg:grid-cols-4 {c.MENUNGGU > 0 ? '@4xl:grid-cols-8' : '@3xl:grid-cols-7'}"
-      data-testid="student-summary"
-    >
+    <div class="grid grid-cols-3 gap-2 @lg:grid-cols-4 {wideCols}" data-testid="student-summary">
       <!-- prettier-ignore -->
       <div class="surface col-span-3 flex items-center justify-between gap-3 border-primary/20 bg-accent/40 p-4 @lg:order-last @lg:col-span-1 @lg:flex-col @lg:items-start @lg:justify-start @lg:gap-0 @lg:p-3"><p class="text-sm font-medium text-accent-foreground">Kehadiran</p><p class="text-2xl font-bold text-primary tabular-nums">{c.percent === null ? "-" : `${c.percent}%`}</p></div>
       {#each summary as [label, value, color] (label)}
@@ -75,6 +81,11 @@
     Angka di atas dihitung per pelajaran. Untuk rapor (per hari): sakit <strong class="text-foreground">{c.hariSakit}</strong>
     hari, izin <strong class="text-foreground">{c.hariIzin}</strong> hari.
   </p>
+  {#if c.PKL > 0}
+    <p class="text-sm text-muted-foreground" data-testid="pkl-note">
+      {c.PKL} pelajaran berlangsung saat siswa PKL. Tidak dihitung hadir maupun tidak hadir, jadi tidak memengaruhi persentase.
+    </p>
+  {/if}
   {#if c.MENUNGGU > 0}
     <p class="text-sm text-muted-foreground" data-testid="pending-note">
       {c.MENUNGGU} pelajaran tertutup izin yang masih menunggu konfirmasi wali kelas. Belum dihitung alpa; jika izinnya ditolak, pelajaran
@@ -118,7 +129,7 @@
 
   {#if report.leaves.length > 0}
     <section class="flex flex-col gap-2">
-      <h2 class="font-semibold">Izin, sakit, dan dispensasi</h2>
+      <h2 class="font-semibold">{leaveTitle}</h2>
       <ul class="flex flex-col gap-2">
         {#each report.leaves as l (l.id)}
           <li class="surface flex flex-col gap-1 p-3 text-sm">
@@ -126,7 +137,7 @@
               <span class="font-medium">{LEAVE_TYPE_LABEL[l.type]} · {formatLeaveRange(l.dateFrom, l.dateTo)}</span>
               <LeaveStatusBadge status={l.status} />
             </div>
-            <p class="text-muted-foreground">{l.reason}</p>
+            <p class="text-muted-foreground">{l.type === "PKL" ? `Tempat PKL: ${l.reason}` : l.reason}</p>
             <LeaveAttachment attachment={l.attachment} />
           </li>
         {/each}

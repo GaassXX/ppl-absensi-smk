@@ -38,6 +38,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     "Izin",
     "Sakit",
     "Dispensasi",
+    "PKL",
     "Izin menunggu",
     "Alpa",
     "Tidak absen selesai",
@@ -63,6 +64,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       c.IZIN,
       c.SAKIT,
       c.DISPENSASI,
+      c.PKL,
       c.MENUNGGU,
       c.ALPA,
       c.tidakSelesai,
@@ -82,6 +84,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     t.IZIN,
     t.SAKIT,
     t.DISPENSASI,
+    t.PKL,
     t.MENUNGGU,
     t.ALPA,
     t.tidakSelesai,
@@ -92,11 +95,11 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   ]).font = { bold: true };
 
   sheet.columns.forEach((col, i) => {
-    col.width = [5, 14, 32, 8, 11, 8, 8, 11, 14, 8, 18, 13, 14, 10, 10][i];
+    col.width = [5, 14, 32, 8, 11, 8, 8, 11, 8, 14, 8, 18, 13, 14, 10, 10][i];
   });
   sheet.addRow([]);
   sheet.addRow([
-    "Keterangan: Hadir sampai Kehadiran dihitung per pelajaran (sesi absensi). Izin menunggu = tidak absen dan izinnya belum dikonfirmasi wali kelas (menjadi Alpa jika ditolak). Alpa = tidak absen dan tidak ada izin/sakit/dispensasi. Tidak absen selesai = hadir lewat QR tetapi tidak absen selesai. Absen manual = kehadiran yang ditandai guru (sudah termasuk di Hadir/Terlambat). Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Sesi kegiatan sekolah tidak termasuk.",
+    "Keterangan: Hadir sampai Kehadiran dihitung per pelajaran (sesi absensi). Izin menunggu = tidak absen dan izinnya belum dikonfirmasi wali kelas (menjadi Alpa jika ditolak). PKL = pelajaran saat siswa PKL, tidak dihitung hadir maupun tidak hadir. Alpa = tidak absen dan tidak ada izin/sakit/dispensasi/PKL. Tidak absen selesai = hadir lewat QR tetapi tidak absen selesai. Absen manual = kehadiran yang ditandai guru (sudah termasuk di Hadir/Terlambat). Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi, tanpa sesi saat PKL. Sesi kegiatan sekolah tidak termasuk.",
   ]);
   sheet.addRow([
     "Hari izin dan Hari sakit dihitung per hari untuk rapor: hari sekolah kelas itu (ada jadwal pelajaran, bukan hari libur) yang tertutup izin/sakit yang disetujui, sampai hari ini, tanpa hari siswa tetap hadir di salah satu pelajaran.",

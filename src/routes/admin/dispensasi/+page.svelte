@@ -7,7 +7,10 @@
   let { data }: PageProps = $props();
 </script>
 
-<PageHeader title="Dispensasi" description="Untuk siswa yang ikut kegiatan sekolah, misalnya lomba, OSIS, paskibra, atau PKL." />
+<PageHeader
+  title="Dispensasi"
+  description="Untuk siswa yang ikut kegiatan sekolah, misalnya lomba, OSIS, atau paskibra. Siswa PKL dicatat di menu PKL."
+/>
 <DispensationManager
   basePath="/admin/dispensasi"
   classNames={data.classNames}

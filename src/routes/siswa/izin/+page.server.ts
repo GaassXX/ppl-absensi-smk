@@ -109,7 +109,11 @@ export const actions: Actions = {
         400,
         fieldError(
           "dateFrom",
-          overlap.type === "DISPENSASI" ? "Anda sudah mendapat dispensasi pada tanggal tersebut." : OVERLAP_MESSAGE,
+          overlap.type === "DISPENSASI"
+            ? "Anda sudah mendapat dispensasi pada tanggal tersebut."
+            : overlap.type === "PKL"
+              ? "Pada tanggal tersebut Anda tercatat sedang PKL, jadi tidak perlu mengajukan izin."
+              : OVERLAP_MESSAGE,
           formData,
         ),
       );

@@ -5,19 +5,21 @@
     ["Alpa", "Tidak absen dan tidak ada izin, sakit, atau dispensasi."],
     ["Tidak selesai", "Hadir tetapi tidak absen selesai. Tidak mengurangi persentase."],
     ["Manual", "Kehadiran yang ditandai guru."],
-    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah sesi."],
+    ["PKL", "Pelajaran saat siswa PKL. Tidak dihitung hadir maupun tidak hadir. Kolom ini hanya muncul jika ada siswa PKL."],
+    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah sesi, tanpa sesi saat PKL."],
     [
       "Hari izin, Hari sakit",
       "Dihitung per hari untuk rapor: hari sekolah kelas itu yang tertutup izin/sakit yang disetujui, tanpa hari libur dan tanpa hari siswa tetap hadir.",
     ],
   ];
 
-  const COLS = [
+  const BASE_COLS = [
     "Hadir",
     "Terlambat",
     "Izin",
     "Sakit",
     "Dispensasi",
+    "PKL",
     "Menunggu",
     "Alpa",
     "Tidak selesai",
@@ -51,6 +53,9 @@
   } = $props();
 
   const t = $derived(report.totals);
+  // D-27: kolom PKL hanya muncul jika ada siswa PKL pada periode ini, supaya tabel biasa tetap muat di laptop.
+  const hasPkl = $derived(t.PKL > 0);
+  const COLS = $derived(hasPkl ? BASE_COLS : BASE_COLS.filter((c) => c !== "PKL"));
   const percent = (value: number | null) => (value === null ? "-" : `${value}%`);
 
   let query = $state("");
@@ -76,6 +81,7 @@
   function extraStats(c: Counts) {
     return [
       { label: "Dispensasi", value: c.DISPENSASI },
+      ...(hasPkl ? [{ label: "PKL", value: c.PKL }] : []),
       { label: "Menunggu", value: c.MENUNGGU },
       { label: "Tidak selesai", value: c.tidakSelesai },
       { label: "Manual", value: c.manual },
@@ -119,7 +125,7 @@
     </div>
   {/if}
 
-  <!-- Tampilan HP: kartu vertikal ringkas agar tidak perlu menggeser 14 kolom ke samping. -->
+  <!-- Tampilan HP: kartu vertikal ringkas agar tidak perlu menggeser 14 (atau 15) kolom ke samping. -->
   <div class="flex flex-col gap-3 md:hidden">
     {#if report.rows.length === 0}
       <div class="surface px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</div>
@@ -243,7 +249,7 @@
     {/if}
   </div>
 
-  <!-- Tampilan desktop/web: tabel 14 kolom utuh (tidak diubah). -->
+  <!-- Tampilan desktop/web: tabel 14 (atau 15) kolom utuh (tidak diubah). -->
   <div class="surface hidden overflow-x-auto md:block">
     <Table>
       <TableHeader>
@@ -252,7 +258,7 @@
           <TableHead class="align-bottom">Nama</TableHead>
           {#each COLS as c (c)}
             <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
-                 terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
+                 terlipat, supaya semua kolom muat di layar laptop tanpa digeser. -->
             <TableHead class="text-right align-bottom whitespace-normal {c === 'Hari izin' ? 'border-l' : ''}">{c}</TableHead>
           {/each}
         </TableRow>
@@ -285,6 +291,7 @@
             <TableCell class="text-right tabular-nums">{r.counts.IZIN}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.SAKIT}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.DISPENSASI}</TableCell>
+            {#if hasPkl}<TableCell class="text-right tabular-nums">{r.counts.PKL}</TableCell>{/if}
             <TableCell class="text-right tabular-nums">{r.counts.MENUNGGU}</TableCell>
             <TableCell class="text-right tabular-nums {r.counts.ALPA > 0 ? 'font-semibold text-destructive' : ''}">
               {r.counts.ALPA}
@@ -301,7 +308,7 @@
         <TableFooter>
           <TableRow>
             <TableCell colspan={2}>Total</TableCell>
-            {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
+            {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, ...(hasPkl ? [t.PKL] : []), t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
               <TableCell class="text-right tabular-nums">{v}</TableCell>
             {/each}
             <TableCell class="text-right tabular-nums">{percent(t.percent)}</TableCell>

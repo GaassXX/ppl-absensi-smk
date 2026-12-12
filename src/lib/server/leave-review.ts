@@ -30,8 +30,9 @@ export async function reviewLeave(user: CurrentUser, formData: FormData) {
     columns: { id: true, type: true, studentId: true, dateFrom: true, dateTo: true },
     with: { student: { columns: { name: true } } },
   });
-  // Dispensasi dibuat langsung disetujui oleh guru/Admin TU, tidak lewat antrean konfirmasi.
-  if (!leave || leave.type === "DISPENSASI") return fail(400, { message: "Pengajuan tidak ditemukan." } satisfies FormState);
+  // Dispensasi dan PKL dibuat langsung disetujui oleh guru/Admin TU, tidak lewat antrean konfirmasi.
+  if (!leave || (leave.type !== "IZIN" && leave.type !== "SAKIT"))
+    return fail(400, { message: "Pengajuan tidak ditemukan." } satisfies FormState);
   // Wali kelas yang berwenang adalah wali kelas dari kelas siswa hari ini (iterasi 4).
   const studentClass = await getStudentClassOn(leave.studentId);
 

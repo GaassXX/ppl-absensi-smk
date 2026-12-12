@@ -27,6 +27,10 @@ describe("statusFor (MD-02: alpa dihitung saat query)", () => {
   test("ada catatan hadir: status dari catatan, walaupun ada izin", () => {
     assert.equal(statusFor({ status: "TERLAMBAT" }, approved("IZIN"), false), "TERLAMBAT");
   });
+  test("tanpa catatan, sedang PKL: PKL (bukan alpa)", () => {
+    assert.equal(statusFor(undefined, approved("PKL"), false), "PKL");
+    assert.equal(rosterStatus(undefined, approved("PKL")), "PKL");
+  });
   test("tanpa catatan, dispensasi disetujui: DISPENSASI (bukan alpa)", () => {
     assert.equal(statusFor(undefined, approved("DISPENSASI"), false), "DISPENSASI");
   });
@@ -129,6 +133,20 @@ describe("persentase kehadiran", () => {
     finalize(c);
     assert.deepEqual([c.MENUNGGU, c.ALPA, c.total, c.percent], [1, 0, 2, 50]);
   });
+  test("D-27: sesi PKL tidak dihitung hadir maupun tidak hadir, dan tidak masuk total", () => {
+    const c = emptyCounts();
+    addToCounts(c, "HADIR", { status: "HADIR", checkOutAt: new Date(), method: "QR" }, false);
+    addToCounts(c, "ALPA", undefined, false);
+    addToCounts(c, "PKL", undefined, false);
+    addToCounts(c, "PKL", undefined, false);
+    finalize(c);
+    assert.deepEqual([c.PKL, c.total, c.percent], [2, 2, 50]);
+  });
+  test("D-27: siswa yang seluruh periodenya PKL tidak punya persentase", () => {
+    const c = finalize({ ...emptyCounts(), PKL: 5 });
+    assert.deepEqual([c.total, c.percent], [0, null]);
+    assert.equal(sumCounts([c, finalize({ ...emptyCounts(), PKL: 1, HADIR: 1 })]).PKL, 6);
+  });
   test("hari izin/sakit tidak memengaruhi total dan persentase", () => {
     const c = finalize({ ...emptyCounts(), HADIR: 1, hariSakit: 3 });
     assert.deepEqual([c.total, c.percent], [1, 100]);
@@ -177,6 +195,7 @@ describe("hari efektif dan hari izin/sakit (PU-11, D-04 pilihan c)", () => {
       { studentId: 1, type: "SAKIT", status: "APPROVED", dateFrom: d("2026-10-05"), dateTo: d("2026-10-14") },
       { studentId: 1, type: "IZIN", status: "PENDING", dateFrom: d("2026-10-19"), dateTo: d("2026-10-19") },
       { studentId: 1, type: "DISPENSASI", status: "APPROVED", dateFrom: d("2026-10-21"), dateTo: d("2026-10-21") },
+      { studentId: 1, type: "PKL", status: "APPROVED", dateFrom: d("2026-10-26"), dateTo: d("2026-10-28") },
       { studentId: 2, type: "IZIN", status: "APPROVED", dateFrom: d("2026-10-05"), dateTo: d("2026-10-05") },
     ];
     const base = { from: "2026-10-01", to: "2026-10-31", schoolDays, attendedDates: new Set<string>() };

@@ -26,6 +26,8 @@ export type SessionOverview = {
   izin: number;
   /** Tidak absen karena dispensasi (dihitung hadir di rekap). */
   dispensasi: number;
+  /** D-27: sedang PKL (tidak dihitung hadir maupun tidak hadir). */
+  pkl: number;
   /** Tidak absen dan izinnya masih menunggu konfirmasi wali kelas. */
   menungguIzin: number;
   /** Sudah absen selesai. */
@@ -107,6 +109,7 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
       terlambat: s.attendances.filter((a) => a.status === "TERLAMBAT").length,
       izin: countLeave("IZIN", "SAKIT"),
       dispensasi: countLeave("DISPENSASI"),
+      pkl: countLeave("PKL"),
       menungguIzin: countLeave("MENUNGGU_IZIN"),
       sudahSelesai: s.attendances.filter((a) => a.checkOutAt).length,
       tidakSelesai: open ? 0 : s.attendances.filter((a) => a.method === "QR" && !a.checkOutAt).length,
@@ -119,7 +122,7 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
   const sum = (
     key: keyof Pick<
       SessionOverview,
-      "hadir" | "terlambat" | "izin" | "dispensasi" | "menungguIzin" | "sudahSelesai" | "tidakSelesai"
+      "hadir" | "terlambat" | "izin" | "dispensasi" | "pkl" | "menungguIzin" | "sudahSelesai" | "tidakSelesai"
     >,
   ) => lessons.reduce((n, s) => n + s[key], 0);
 
@@ -133,6 +136,7 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
       terlambat: sum("terlambat"),
       izin: sum("izin"),
       dispensasi: sum("dispensasi"),
+      pkl: sum("pkl"),
       menungguIzin: sum("menungguIzin"),
       sudahSelesai: sum("sudahSelesai"),
       tidakSelesai: sum("tidakSelesai"),

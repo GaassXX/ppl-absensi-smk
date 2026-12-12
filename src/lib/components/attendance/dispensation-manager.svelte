@@ -109,8 +109,9 @@
     <h2 id="dispensation-rules" class="font-semibold">Aturan dispensasi</h2>
     <ul class="flex list-disc flex-col gap-1 pl-5 text-sm">
       <li>
-        Untuk siswa yang mengikuti <strong>kegiatan resmi sekolah</strong>, misalnya lomba, OSIS, paskibra, atau PKL. Siapkan
-        surat tugas atau surat dispensasi dari sekolah sebagai bukti.
+        Untuk siswa yang mengikuti <strong>kegiatan resmi sekolah</strong>, misalnya lomba, OSIS, atau paskibra. Siapkan surat
+        tugas atau surat dispensasi dari sekolah sebagai bukti. Siswa PKL tidak memakai dispensasi; Admin TU mencatatnya di menu
+        PKL.
       </li>
       <li>
         Dibuat oleh <strong>wali kelas</strong> untuk siswa kelasnya, atau oleh <strong>Admin TU</strong> untuk siswa kelas mana pun.

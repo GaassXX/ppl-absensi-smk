@@ -7,6 +7,7 @@
     IZIN: "Izin",
     SAKIT: "Sakit",
     DISPENSASI: "Dispensasi",
+    PKL: "PKL",
     MENUNGGU_IZIN: "Izin menunggu",
     BELUM: "Belum absen",
   };
@@ -17,6 +18,7 @@
     IZIN: "info",
     SAKIT: "info",
     DISPENSASI: "info",
+    PKL: "info",
     MENUNGGU_IZIN: "outline",
     BELUM: "outline",
   };

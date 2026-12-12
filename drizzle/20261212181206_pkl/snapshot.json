@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "78f68bd3-0e33-4323-9996-0b5d92985b00",
+  "prevIds": [
+    "3f4e18f8-1e1f-4a55-8518-db39cad2d81a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "LeaveType"
+      ],
+      "writes": [
+        "s|enum|public.LeaveType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"LeaveType\"]",
+      "set": {
+        "values": [
+          "IZIN",
+          "SAKIT",
+          "DISPENSASI",
+          "PKL"
+        ]
+      }
+    }
+  ]
+}

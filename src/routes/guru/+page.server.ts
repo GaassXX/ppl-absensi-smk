@@ -166,6 +166,7 @@ export const load: PageServerLoad = async ({ locals }) => {
               tidakSelesai: st.tidakSelesai,
               izin: st.izin,
               dispensasi: st.dispensasi,
+              pkl: st.pkl,
               menungguIzin: st.menungguIzin,
               pct: st.totalStudents ? Math.round((present / st.totalStudents) * 100) : 0,
               // PU-07: guru mapel melihat izin, tetapi konfirmasinya tugas wali kelas.

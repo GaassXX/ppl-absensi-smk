@@ -5,7 +5,7 @@
   import MapPinOff from "@lucide/svelte/icons/map-pin-off";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
-  import { LEAVE_TYPE_LABEL } from "#lib/attendance/labels.js";
+  import { LEAVE_REASON_LABEL, LEAVE_TYPE_LABEL } from "#lib/attendance/labels.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { SessionPageData } from "#lib/server/attendance/session-page.js";
@@ -49,6 +49,7 @@
     {@render chip("bg-warning", "Terlambat", summary.terlambat)}
     {@render chip("bg-info", "Izin/Sakit", summary.izin)}
     {#if summary.dispensasi > 0}{@render chip("bg-info", "Dispensasi", summary.dispensasi)}{/if}
+    {#if summary.pkl > 0}{@render chip("bg-info", "PKL", summary.pkl)}{/if}
     {#if summary.menunggu > 0}{@render chip("bg-warning/60", "Izin menunggu", summary.menunggu)}{/if}
     {@render chip(open ? "bg-muted-foreground/50" : "bg-destructive", open ? "Belum absen" : "Tidak hadir", summary.belum)}
     {@render chip("bg-primary", "Absen selesai", `${summary.sudahSelesai}/${summary.qrPresent}`)}
@@ -119,12 +120,16 @@
                 {#if r.manual}<Badge variant="outline">Manual</Badge>{/if}
                 {#if r.checkoutMissing}<Badge variant="destructive">Tidak absen selesai</Badge>{/if}
                 {#if r.locationFlags.length > 0}<Badge variant="warning">Lokasi perlu dicek</Badge>{/if}
-                {#if r.approvedLeave}<Badge variant="warning">{LEAVE_TYPE_LABEL[r.approvedLeave]} disetujui</Badge>{/if}
+                {#if r.approvedLeave}
+                  <Badge variant="warning">
+                    {r.approvedLeave === "PKL" ? "Sedang PKL" : `${LEAVE_TYPE_LABEL[r.approvedLeave]} disetujui`}
+                  </Badge>
+                {/if}
               </div>
               {#if r.approvedLeave}
                 <p class="mt-1 max-w-64 text-sm whitespace-normal text-muted-foreground">
-                  Hari ini tercatat {LEAVE_TYPE_LABEL[r.approvedLeave].toLowerCase()}, tetapi siswa absen sendiri. Ia dihitung
-                  hadir di pelajaran ini. Pastikan ia benar-benar ada di kelas.
+                  Hari ini tercatat {r.approvedLeave === "PKL" ? "PKL" : LEAVE_TYPE_LABEL[r.approvedLeave].toLowerCase()}, tetapi
+                  siswa absen sendiri. Ia dihitung hadir di pelajaran ini. Pastikan ia benar-benar ada di kelas.
                 </p>
               {/if}
               {#if r.leave}
@@ -134,7 +139,7 @@
                   data-testid="roster-leave"
                 >
                   <p class="text-muted-foreground">
-                    {r.leave.type === "DISPENSASI" ? "Kegiatan" : "Alasan"}: {r.leave.reason}
+                    {LEAVE_REASON_LABEL[r.leave.type]}: {r.leave.reason}
                   </p>
                   <LeaveAttachment attachment={r.leave.attachment} />
                   {#each r.leave.concerns as c (c.teacherId)}

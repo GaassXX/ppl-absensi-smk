@@ -30,8 +30,12 @@ export const EVENT_TYPE_VALUES = ["CHECK_IN", "CHECK_OUT"] as const;
 export const EventType = defineEnum(EVENT_TYPE_VALUES);
 export type EventType = (typeof EVENT_TYPE_VALUES)[number];
 
-export const LEAVE_TYPE_VALUES = ["IZIN", "SAKIT", "DISPENSASI"] as const;
-/** DISPENSASI: dibuat wali kelas/Admin TU untuk siswa yang mengikuti kegiatan sekolah. Langsung disetujui. */
+export const LEAVE_TYPE_VALUES = ["IZIN", "SAKIT", "DISPENSASI", "PKL"] as const;
+/**
+ * DISPENSASI: dibuat wali kelas/Admin TU untuk siswa yang mengikuti kegiatan sekolah. Langsung disetujui.
+ * PKL (D-27): dibuat Admin TU untuk siswa yang sedang praktik kerja lapangan. Langsung disetujui, dan tidak dihitung
+ * hadir maupun tidak hadir.
+ */
 export const LeaveType = defineEnum(LEAVE_TYPE_VALUES);
 export type LeaveType = (typeof LEAVE_TYPE_VALUES)[number];
 
