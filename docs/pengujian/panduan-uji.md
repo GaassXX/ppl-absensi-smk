@@ -244,19 +244,23 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.9.6 | Di form kalender, klik **Semua kelas XI**, lalu **Semua kelas** | Semua kelas XI tercentang dan ringkasannya menyebut jumlah dan nama kelasnya. Tombolnya berubah menjadi **Lepas kelas XI**. **Semua kelas** melepas semua centang, dan ringkasannya kembali "Berlaku untuk semua kelas" | |
 | 2.9.7 | Centang beberapa kelas, lalu isi **Sampai tanggal** setelah akhir tahun ajaran (setelah 30 Juni) | Ditolak: "... Pisahkan menjadi dua entri." Centang kelas tidak hilang | |
 
-### 2.10 Izin & Sakit, dan Dispensasi
+### 2.10 Izin & Sakit, Dispensasi, dan PKL
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 2.10.1 | **Izin & Sakit** setelah ada siswa yang mengajukan | Pengajuan tampil di tab **Menunggu** beserta nama wali kelasnya | |
 | 2.10.2 | Klik **Setujui** pada satu pengajuan dan **Tolak** pada yang lain | Pindah ke tab Disetujui/Ditolak. Siswa melihat status yang sama | |
 | 2.10.3 | **Dispensasi** | Tampil semua dispensasi dengan "Dibuat oleh" berisi **nama** pembuatnya (bukan username). Semua kelas bisa dipilih. Dispensasi tidak ikut di antrean Izin & Sakit | |
+| 2.10.4 | **PKL** → pilih kelas XI RPL 1 → **Tampilkan siswa** → **Pilih semua**, hapus centang satu siswa. Isi **Mulai PKL** hari ini, **Selesai PKL** 3 bulan lagi, dan **Tempat PKL** → **Simpan PKL** | "PKL dicatat untuk N siswa." Di daftar bawah tampil siswa itu dengan tanggal, badge **Sedang PKL**, dan tempatnya. Siswa yang sudah punya izin, sakit, atau dispensasi di rentang itu dilewati dan disebut namanya. Data PKL tidak ikut di antrean Izin & Sakit | |
+| 2.10.5 | Guru membuka sesi XI RPL 1 hari ini. Lihat daftar hadirnya. Setelah sesi berakhir, buka **Laporan** kelas itu | Siswa PKL berstatus **PKL** dengan "Tempat PKL: ...", bukan Tidak hadir, dan tanpa tombol **Izin tidak jelas?**. Ringkasan di atas ada "PKL: N". Di laporan muncul kolom **PKL**. Siswa yang PKL selama periode itu punya Kehadiran **-**, karena sesi PKL tidak dihitung | |
+| 2.10.6 | Di daftar PKL, klik **Ubah tanggal selesai** → isi tanggal lain → **Simpan**. Ulangi dengan tanggal sebelum tanggal mulai. Lalu klik **Hapus** → **Ya, lanjutkan** | Tanggal selesai berubah. Tanggal sebelum tanggal mulai ditolak. Setelah dihapus, siswa itu kembali dihitung seperti biasa (bisa alpa) | |
+| 2.10.7 | Login siswa yang sedang PKL. Lihat beranda, lalu coba ajukan izin untuk hari ini | Beranda: "Hari ini Anda tercatat PKL". Pengajuan izin ditolak: "Pada tanggal tersebut Anda tercatat sedang PKL, jadi tidak perlu mengajukan izin." | |
 
 ### 2.11 Laporan dan Excel
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.11.1 | **Laporan** → pilih kelas dan periode → **Tampilkan** | Tabel per siswa: Hadir, Terlambat, Izin, Sakit, Dispensasi, Menunggu, Alpa, Tidak selesai, Manual, Kehadiran %, Hari izin, Hari sakit, dan baris Total | |
+| 2.11.1 | **Laporan** → pilih kelas dan periode → **Tampilkan** | Tabel per siswa: Hadir, Terlambat, Izin, Sakit, Dispensasi, PKL (hanya jika ada siswa PKL), Menunggu, Alpa, Tidak selesai, Manual, Kehadiran %, Hari izin, Hari sakit, dan baris Total | |
 | 2.11.2 | Bandingkan angkanya dengan daftar hadir tiap sesi di periode itu | Angkanya cocok | |
 | 2.11.3 | Klik **Unduh Excel** lalu buka filenya | Angka di Excel sama dengan di layar | |
 | 2.11.4 | Klik nama siswa | Riwayat per pelajaran siswa itu, termasuk izin dan kegiatan sekolah | |
@@ -315,7 +319,7 @@ Butuh tahun ajaran berikutnya dari 2.13.3. Untuk menguji kelulusan, tambahkan du
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.16.1 | Lihat menu samping admin | Menu dikelompokkan: **Kehadiran** (Dashboard, Izin & Sakit, Dispensasi, Laporan), **Data Sekolah** (Tahun Ajaran, Kelas, Mapel, Jadwal, Kalender, Lokasi Sekolah), **Pengguna** (Siswa, Guru, Konselor BK, Orang Tua), lalu **Pengaturan** | |
+| 2.16.1 | Lihat menu samping admin | Menu dikelompokkan: **Kehadiran** (Dashboard, Izin & Sakit, Dispensasi, PKL, Laporan), **Data Sekolah** (Tahun Ajaran, Kelas, Mapel, Jadwal, Kalender, Lokasi Sekolah), **Pengguna** (Siswa, Guru, Konselor BK, Orang Tua), lalu **Pengaturan** | |
 | 2.16.2 | Simpan data apa pun yang kembali ke halaman lain (tambah kelas, simpan siswa, salin jadwal) | Pesan hijau di halaman tujuan menyebut apa yang terjadi (nama, kelas, tanggal), bukan hanya "Berhasil". Pesan tetap terlihat sampai ditutup dengan tombol ✕ atau pindah halaman | |
 | 2.16.3 | Perbesar browser ke 200% (Ctrl dan +), lalu buka form tambah siswa, form jadwal, dan halaman kenaikan kelas | Tidak ada teks terpotong atau tombol tertutup. Teks di dalam isian sama besar dengan teks biasa | |
 | 2.16.4 | Isi form tambah kelas hanya dengan keyboard (Tab, panah, Enter) | Semua isian bisa dicapai dan dipilih, lalu form terkirim dengan Enter | |
@@ -367,7 +371,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.3.3 | Klik **Batalkan** pada dispensasi buatan sendiri | Dispensasi terhapus | |
 | 3.3.4 | Login `admin`, buat dispensasi untuk siswa XI RPL 1. Lalu login `guru1` (wali kelas XI RPL 1) → **Dispensasi** | Di bagian **Dispensasi siswa kelas XI RPL 1** tampil dispensasi itu dengan "Dibuat oleh Admin TU", tanpa tombol **Batalkan** | |
 | 3.3.5 | Login `guru2` (wali kelas XI RPL 2), buka alamat `/guru/dispensasi?kelas=XI RPL 1`. Lalu login guru yang bukan wali kelas | `guru2`: XI RPL 1 tidak ada di pilihan kelas dan form tidak tampil. Guru bukan wali kelas: menu **Dispensasi** tidak ada, dan alamatnya menampilkan "Dispensasi dibuat oleh wali kelas siswa atau Admin TU" | |
-| 3.3.6 | Buka menu **Dispensasi** (wali kelas atau Admin TU) | Di atas form ada kotak **Aturan dispensasi**: untuk kegiatan resmi sekolah, siapa yang membuat, langsung berlaku dan dihitung hadir, batas tanggal (60 hari sebelum, 7 hari sesudah, paling lama 186 hari), dan cara membatalkan | |
+| 3.3.6 | Buka menu **Dispensasi** (wali kelas atau Admin TU) | Di atas form ada kotak **Aturan dispensasi**: untuk kegiatan resmi sekolah (siswa PKL memakai menu PKL), siapa yang membuat, langsung berlaku dan dihitung hadir, batas tanggal (60 hari sebelum, 7 hari sesudah, paling lama 186 hari), dan cara membatalkan | |
 
 ### 3.4 Wali Kelas
 

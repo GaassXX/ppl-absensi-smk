@@ -49,7 +49,7 @@ Nama folder sama dengan alamat halaman. Contoh: `src/routes/admin/kelas/` adalah
 |---|---|---|
 | `login/`, `logout/` | Semua | Masuk dan keluar |
 | `akun/` | Semua | Profil Saya: data akun dan ganti password. Dibuka dari nama pengguna di header |
-| `admin/` | Admin TU | Dashboard dan menu data master: `siswa/`, `guru/`, `orang-tua/`, `bk/`, `kelas/`, `mapel/`, `jadwal/`, `tahun-ajaran/`, `kalender/`, `lokasi/`, serta `izin/`, `dispensasi/`, `sesi/`, `laporan/`, `pengaturan/` |
+| `admin/` | Admin TU | Dashboard dan menu data master: `siswa/`, `guru/`, `orang-tua/`, `bk/`, `kelas/`, `mapel/`, `jadwal/`, `tahun-ajaran/`, `kalender/`, `lokasi/`, serta `izin/`, `dispensasi/`, `pkl/`, `sesi/`, `laporan/`, `pengaturan/` |
 | `guru/` | Guru dan wali kelas | Beranda, `sesi/` (membuka sesi dan QR Code), `kelas/` (rekap kelas wali), `izin/`, `dispensasi/` |
 | `siswa/` | Siswa | Beranda, `absen/` (scan QR dan GPS), `izin/`, `riwayat/` |
 | `orang-tua/` | Orang tua | Riwayat kehadiran anak |
@@ -98,7 +98,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `account.ts` | Mengaktifkan dan menonaktifkan akun |
 | `attendance/` | Query absensi: membuka sesi, isi QR yang berganti setiap 30 detik (`qr-code.ts`), daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
 | `queries/` | Query bersama: tahun ajaran dan kelas, antrean izin, pilihan di form data master, kartu persiapan tahun ajaran |
-| `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
+| `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `internship.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, catatan PKL (D-27), pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
 | `audit.ts` | Mencatat siapa melakukan apa ke audit log |
 | `settings.ts`, `config.ts` | Pengaturan dari menu **Pengaturan** dan dari `.env` |

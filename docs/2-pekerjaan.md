@@ -124,7 +124,6 @@ Tanyakan ke penguji yang menulis catatannya:
 
 **Ide yang belum dijadwalkan** (boleh dikerjakan jika waktu cukup):
 - Absen harian oleh wali kelas: absen pagi sebelum pelajaran pertama dan absen sebelum pulang (permintaan 13 Desember 2026). Perlu diputuskan dulu apakah absen harian ini ikut dihitung di rekap.
-- Catatan PKL per siswa: Admin TU mengisi tanggal mulai dan selesai PKL, sehingga siswa tidak dihitung alpa dan tercatat terpisah dari dispensasi di rekap (permintaan 13 Desember 2026, PS-11). Sementara ini memakai dispensasi berketerangan "PKL", paling lama 186 hari.
 - S3-10: grafik ringkasan di dashboard.
 - S3-11: dashboard diperbarui langsung tanpa menunggu 5–10 detik (Server-Sent Events).
 - Pilihan jam pelajaran ke-1, ke-2, dan seterusnya di form jadwal, lengkap dengan jam istirahat (sisa PU-13).
@@ -134,6 +133,6 @@ Tanyakan ke penguji yang menulis catatannya:
 **Di luar lingkup iterasi 4:**
 - guru piket dan izin keluar saat jam pelajaran (PS-07, DB-17);
 - surat peringatan dan sistem poin pelanggaran (PS-08);
-- absensi PKL (PS-11);
+- absen dan jurnal harian di tempat PKL (PS-11). Tanggal dan tempat PKL sudah bisa dicatat Admin TU (D-27);
 - satu akun dengan banyak peran (DB-12);
 - pengelompokan dispensasi per kegiatan (DB-15).

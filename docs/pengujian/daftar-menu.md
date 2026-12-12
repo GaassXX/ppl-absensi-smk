@@ -61,6 +61,12 @@ Menu ada di samping kiri dan dikelompokkan menjadi tiga: **Kehadiran**, **Data S
 - [ ] **Batalkan** dispensasi
 - [ ] Kotak **Aturan dispensasi** di atas form (3.3.6)
 
+**PKL**
+- [ ] Mencatat PKL: pilih kelas → **Tampilkan siswa**, **Pilih semua** atau centang siswa, isi tanggal mulai, tanggal selesai, dan tempat → **Simpan PKL** (2.10.4)
+- [ ] Siswa PKL berstatus **PKL** di daftar hadir guru, dan laporan punya kolom PKL (2.10.5)
+- [ ] **Ubah tanggal selesai** dan **Hapus** catatan PKL (2.10.6)
+- [ ] Siswa PKL melihat statusnya di beranda dan tidak bisa mengajukan izin di tanggal PKL (2.10.7)
+
 **Laporan**
 - [ ] Pilih kelas dan periode → **Tampilkan**, muncul rekap per siswa dan baris Total (2.11.1, 2.11.2)
 - [ ] **Unduh Excel**, angkanya sama dengan di layar (2.11.3)

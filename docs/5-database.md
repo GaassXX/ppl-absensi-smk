@@ -91,6 +91,12 @@ Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16)
 |---|---|---|
 | Tabel `leave_concerns` | Guru mapel menandai izin atau sakit yang masih menunggu sebagai "tidak jelas", untuk dipertimbangkan wali kelas | D-25 |
 
+Lalu migrasi `drizzle/20261212181206_pkl`:
+
+| Perubahan | Alasan | Dasar |
+|---|---|---|
+| Nilai `PKL` di `LeaveType` | Admin TU mencatat siswa yang sedang PKL beserta tanggal dan tempatnya. Tempat PKL disimpan di `reason` | D-27 |
+
 ## 3. Kekurangan Desain yang Ditemukan
 
 Ditinjau 2 Desember 2026. Kode memakai awalan `DB`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati.
@@ -178,7 +184,7 @@ Enum adalah kolom yang isinya hanya boleh salah satu dari daftar nilai tertentu.
 | `AttendanceStatus` | `HADIR`, `TERLAMBAT` | Ditentukan otomatis oleh server, atau dipilih guru saat absen manual. Alpa **tidak** disimpan, tetapi dihitung saat laporan dibuat |
 | `AttendanceMethod` | `QR`, `MANUAL` | Cara kehadiran dicatat |
 | `EventType` | `CHECK_IN`, `CHECK_OUT` | Jenis kejadian lokasi: absen masuk dan absen selesai |
-| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI` | Jenis pengajuan. `DISPENSASI` dibuat wali kelas atau Admin TU dan langsung `APPROVED` (D-01) |
+| `LeaveType` | `IZIN`, `SAKIT`, `DISPENSASI`, `PKL` | Jenis pengajuan. `DISPENSASI` dibuat wali kelas atau Admin TU dan langsung `APPROVED` (D-01). `PKL` dibuat Admin TU dan langsung `APPROVED` (D-27) |
 | `LeaveStatus` | `PENDING`, `APPROVED`, `REJECTED` | Status konfirmasi pengajuan |
 | `SchoolEventType` | `LIBUR`, `KEGIATAN` | Jenis entri kalender sekolah |
 | `CounselingStatus` | `DIPROSES`, `SELESAI` | Status catatan tindak lanjut BK |
@@ -395,7 +401,7 @@ Catatan lokasi tiap kejadian (absen masuk dan absen selesai).
 | inside_radius | boolean | NN | Hasil validasi geofencing |
 
 ### 6.17 `leave_requests`
-Pengajuan izin atau sakit dari siswa, dan dispensasi dari wali kelas/Admin TU (`type = DISPENSASI`).
+Pengajuan izin atau sakit dari siswa, dispensasi dari wali kelas/Admin TU (`type = DISPENSASI`), dan catatan PKL dari Admin TU (`type = PKL`, tempat PKL di `reason`, D-27).
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
@@ -564,7 +570,7 @@ Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan di
    4a. **Sesi absensi.** Satu sesi per jadwal (atau kegiatan) per `session_date`, dijaga unique di database. Sesi bisa dibuka mulai 15 menit sebelum jam mulai (`OPEN_SESSION_EARLY_MINUTES`). Sesi pelajaran hanya bisa dibuka untuk jadwal aktif, pada tanggal di dalam semester jadwal itu. Jika sesi hari itu sudah ada, misalnya guru menutup lalu membuka lagi atau menekan tombol dua kali, sesi dan QR yang sama dipakai kembali, dan dibuka lagi jika sudah ditutup.
 5. **Data tidak dihapus.** Guru dan akun dinonaktifkan lewat `is_active`. Siswa yang lulus, pindah sekolah, atau keluar diubah `students.status`-nya. Dalam satu transaksi, riwayat kelasnya ditutup pada hari terakhir dan akunnya dinonaktifkan. Relasi ke `attendance` memakai aturan **Restrict** agar riwayat tidak hilang.
 6. **Hapus berantai hanya untuk data turunan.** Menghapus `attendance` boleh ikut menghapus `attendance_events` miliknya, tetapi tidak sebaliknya.
-7. **Izin, sakit, dispensasi, dan alpa (MD-02).** Pengajuan berstatus `APPROVED` dibaca saat menyusun rekap, tidak membuat baris `attendance`. **Alpa** = siswa peserta sesi pelajaran (aturan 10) yang **sudah berakhir** (ditutup atau lewat `expires_at`), tanpa baris `attendance`, dan tanpa izin, sakit, atau dispensasi `APPROVED` pada tanggal sesi. Dihitung saat laporan dibuat, sehingga hari libur dan hari tanpa pelajaran otomatis tidak menghasilkan alpa. Kelemahannya: jika guru lupa membuka sesi, tidak ada alpa untuk pelajaran itu. Persentase kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi yang sudah berakhir.
+7. **Izin, sakit, dispensasi, dan alpa (MD-02).** Pengajuan berstatus `APPROVED` dibaca saat menyusun rekap, tidak membuat baris `attendance`. **Alpa** = siswa peserta sesi pelajaran (aturan 10) yang **sudah berakhir** (ditutup atau lewat `expires_at`), tanpa baris `attendance`, dan tanpa izin, sakit, dispensasi, atau PKL `APPROVED` pada tanggal sesi. Dihitung saat laporan dibuat, sehingga hari libur dan hari tanpa pelajaran otomatis tidak menghasilkan alpa. Kelemahannya: jika guru lupa membuka sesi, tidak ada alpa untuk pelajaran itu. Persentase kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi yang sudah berakhir. Sesi ketika siswa sedang PKL tidak dihitung hadir maupun tidak hadir, dan tidak masuk jumlah sesi (D-27).
 
    7a. **Absen selesai (FR-09, FR-10).** Pemantauan lokasi berkala tidak dipakai. Sebagai gantinya siswa melakukan absen selesai (`check_out_at`, kejadian `CHECK_OUT` dengan pemeriksaan radius) mulai sekian persen durasi pelajaran (awalnya 67%, dihitung dari jam mulai jadwal) sampai sekian menit (awalnya 10) setelah pelajaran berakhir. Kedua angka diatur Admin TU di menu **Pengaturan** (`app_settings.checkout`). Absen masuk ditutup saat pelajaran berakhir. `attendance_sessions.expires_at` = jam selesai + tambahan menit yang berlaku saat sesi dibuka. Siswa yang hadir tetapi `check_out_at` kosong setelah sesi berakhir ditampilkan "Tidak absen selesai" di laporan, tanpa mengubah status Hadir atau Terlambat. Kolom `monitoring_status` dan nilai `HEARTBEAT` sudah dihapus di iterasi 4 (D-08).
 

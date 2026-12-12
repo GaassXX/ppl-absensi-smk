@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Sejak 11 Desember 2026 isinya hanya hal yang mengubah lingkup, butuh biaya atau pihak luar (dosen, sekolah, hosting), atau berisiko. Hal teknis dan tampilan langsung diputuskan pembuat perubahannya, lalu dicatat di bagian 3 (D-22). Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-26). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-27). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -41,7 +41,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | 6 | Wali kelas menghitung ketidakhadiran di e-Rapor dari absen harian atau dari jurnal per jam pelajaran? | Hadir di minimal satu pelajaran = 1 hari hadir (lihat `4-riset-sekolah.md` bagian 5.3) | Aturan sekolah (I4-14) |
 | 7 | Ada syarat kehadiran minimal untuk naik kelas? Berapa persen? | Kosong, tidak ada siswa yang ditandai. Angka 80–90% yang sering beredar bukan aturan nasional | Aturan sekolah (I4-14) |
 | 8 | Apakah ada guru piket? Apa tugasnya terkait absensi? | Belum ada peran guru piket | Di luar lingkup iterasi 4 |
-| 9 | Bagaimana absensi PKL dicatat sekarang? | Siswa PKL cukup diberi dispensasi | Di luar lingkup |
+| 9 | Bagaimana absensi PKL dicatat sekarang? | Admin TU mencatat tanggal dan tempat PKL di menu PKL. Absen di tempat PKL tidak ada | D-27 |
 | 10 | Apakah sekolah sudah meminta persetujuan orang tua untuk pemakaian data siswa di aplikasi? | Belum ada | Persetujuan lewat akun Orang Tua, atau dicatat Admin jika lewat kertas (I4-20) |
 
 ## 3. Sudah Berlaku
@@ -66,7 +66,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | Siswa perlu perhatian: alpa 3 kali atau lebih, **atau** terlambat 5 kali atau lebih dalam 30 hari | Diubah Admin di menu Pengaturan |
 | Kehadiran kegiatan sekolah (class meeting, upacara) **dicatat terpisah** dari rekap pelajaran | |
 | Dispensasi dihitung **hadir** dalam persentase kehadiran. Izin dan sakit tidak | Belakangan didukung riset: tata tertib SMAN 37 Jakarta menghitung dispensasi sebagai hadir |
-| PKL **di luar lingkup**. Siswa PKL cukup diberi dispensasi, paling lama 186 hari per dispensasi | |
+| PKL **di luar lingkup**. Siswa PKL cukup diberi dispensasi, paling lama 186 hari per dispensasi | Sejak 13 Desember 2026 PKL punya menu sendiri (D-27). Absen di tempat PKL tetap di luar lingkup |
 | Pada hari **libur**, sesi pelajaran kelas yang terdampak ditolak. Pada hari **kegiatan**, guru hanya diberi keterangan | Supaya tidak ada sesi yang menghasilkan alpa palsu di hari libur |
 
 ### 3.3 Dari hasil uji dan iterasi 4 (3 Desember 2026)
@@ -158,10 +158,11 @@ Rincian temuannya ada di `arsip/perbaikan-hasil-uji.md` bagian 5 (PU-19).
 
 ### 3.9 Aturan absen dan izin (13 Desember 2026)
 
-Dari permintaan pemilik repo setelah pengujian akhir. Absen harian wali kelas dan catatan PKL dari permintaan yang sama ditunda (`2-pekerjaan.md` bagian 4).
+Dari permintaan pemilik repo setelah pengujian akhir. Absen harian wali kelas dari permintaan yang sama ditunda (`2-pekerjaan.md` bagian 4).
 
 | Kode | Keputusan | Catatan |
 |---|---|---|
 | D-24 | **Batas terlambat dihitung dari jam mulai pelajaran**, yaitu jam mulai + 5 menit. Jika guru baru membuka sesi setelah pelajaran dimulai, patokannya jam sesi pertama kali dibuka | Sebelumnya patokannya selalu jam sesi dibuka. Guru yang membuka sesi 15 menit lebih awal membuat siswa tercatat Terlambat sebelum pelajaran dimulai. Patokan jam sesi dibuka tetap dipakai saat guru terlambat membuka, karena siswa tidak bisa absen sebelum ada QR. Diterapkan di `lateBase` (`src/lib/attendance/rules.ts`) |
 | D-25 | **Guru mapel bisa melihat alasan dan lampiran izin siswa yang diajarnya, dan menandai izin yang tidak jelas.** Wali kelas tetap yang menyetujui atau menolak, dengan catatan guru mapel sebagai bahan pertimbangan | Permintaannya: guru mapel atau wali kelas boleh tidak menerima izin yang tidak jelas. Guru mapel tidak diberi hak menolak sendiri, karena izin berlaku untuk seharian (semua pelajaran), dan dua guru bisa memutuskan berbeda. Catatan hanya bisa ditulis selama izin masih menunggu. Tabel `leave_concerns` |
 | D-26 | **Waktu absen selesai diatur Admin TU di menu Pengaturan**: dibuka setelah sekian persen pelajaran (awalnya 67%), ditutup sekian menit setelah pelajaran selesai (awalnya 10) | Sebelumnya hanya bisa diubah di file pengaturan server. Hitungannya mengikuti panjang setiap pelajaran, jadi pelajaran 45 menit dan 90 menit otomatis berbeda. Angka berbeda per mapel tidak dibuat, karena hitungan persen sudah menyesuaikan panjang pelajaran |
+| D-27 | **PKL dicatat Admin TU di menu PKL**, sebagai jenis tersendiri, terpisah dari dispensasi. Admin TU memilih kelas, mencentang siswa, lalu mengisi tanggal mulai, tanggal selesai, dan tempat PKL. Selama PKL, siswa berstatus **PKL** di daftar hadir, **tidak dihitung hadir maupun alpa**, dan tidak masuk persentase. Laporan punya kolom PKL | Sebelumnya siswa PKL diberi dispensasi, yang dihitung hadir. Akibatnya siswa yang PKL 6 bulan tampak hadir 100%. Dihitung alpa juga tidak adil, karena siswa sedang belajar di tempat kerja. Satu catatan PKL paling lama 366 hari, tanggal mulai paling lama 31 hari lalu dan paling jauh 186 hari ke depan. Tanggal selesai bisa diubah jika siswa ditarik lebih awal atau PKL diperpanjang. Absen dan jurnal di tempat PKL tetap di luar lingkup (PS-11) |
