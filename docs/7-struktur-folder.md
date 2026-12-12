@@ -98,7 +98,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `account.ts` | Mengaktifkan dan menonaktifkan akun |
 | `attendance/` | Query absensi: membuka sesi, isi QR yang berganti setiap 30 detik (`qr-code.ts`), daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
 | `queries/` | Query bersama: tahun ajaran dan kelas, antrean izin, pilihan di form data master, kartu persiapan tahun ajaran |
-| `leave-review.ts`, `dispensation.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, dispensasi, pemeriksaan wali kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
+| `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
 | `audit.ts` | Mencatat siapa melakukan apa ke audit log |
 | `settings.ts`, `config.ts` | Pengaturan dari menu **Pengaturan** dan dari `.env` |
@@ -153,7 +153,7 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 | Tampilan sebuah halaman | `src/routes/<alamat>/+page.svelte` |
 | Data yang ditampilkan atau apa yang terjadi saat form disimpan | `src/routes/<alamat>/+page.server.ts` |
 | Menu di samping atau bawah layar | `src/lib/components/layout/nav-config.ts` |
-| Aturan Hadir, Terlambat, dan absen selesai | `src/lib/attendance/rules.ts`. Angkanya (5 menit, 2/3 pelajaran) diatur di `.env` |
+| Aturan Hadir, Terlambat, dan absen selesai | `src/lib/attendance/rules.ts`. Batas terlambat (5 menit) diatur di `.env`. Waktu absen selesai diatur Admin TU di menu **Pengaturan** |
 | Pemeriksaan jarak GPS, dan kapan lokasi absen ditandai "perlu dicek" | `src/lib/attendance/geo.ts`. Radius sekolah diatur di menu **Lokasi Sekolah** |
 | Lama QR berganti dan batas QR lama masih diterima | `src/lib/server/attendance/qr-code.ts` |
 | Perhitungan rekap dan alpa | `src/lib/attendance/report-rules.ts` dan `src/lib/server/attendance/report.ts` |

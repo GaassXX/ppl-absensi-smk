@@ -11,7 +11,7 @@ Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 k
 **Pilihan dasar:**
 - Aplikasi web untuk semua peran, tanpa aplikasi HP (sesuai NFR-08). Aplikasi Android diusulkan ulang di Sprint 4 (`2-pekerjaan.md` bagian 3).
 - Satu kode program untuk tampilan dan server (SvelteKit, TypeScript), dengan database PostgreSQL dan Drizzle. Sampai Desember 2026 aplikasi memakai Next.js dan Prisma; alasan pindahnya ada di D-16 (`3-keputusan.md`).
-- Pemantauan keluar area (FR-10) diganti **absen selesai**: siswa memindai QR lagi menjelang akhir pelajaran. Alasannya ada di `3-keputusan.md` bagian 3.1.
+- Pemantauan keluar area (FR-10) diganti **absen selesai**: siswa memindai QR lagi menjelang akhir pelajaran. Di SRS, FR-10 sudah diganti menjadi absen masuk dan absen pulang (D-23). Alasannya ada di `3-keputusan.md` bagian 3.1.
 
 **Di luar lingkup:** penilaian akademik, penggajian, absensi PKL, dan aplikasi HP (kecuali Sprint 4 disetujui).
 
@@ -28,11 +28,11 @@ Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 k
 | Migrasi ke SvelteKit | 5–6 Desember 2026 | Pindah dari Next.js + Prisma ke SvelteKit + Drizzle (D-16) | Fitur dan tampilan sama, semua tes lulus | Selesai. Pengukuran MG-19 belum |
 | Uji "pengguna nakal" | 10–11 Desember 2026 | Mencari celah dengan sengaja | PU-19 | Selesai |
 | Iterasi 4 | Desember 2026 | Data master, rekap rapor, alur izin | Langkah 1 sampai 6 | Langkah 1, I4-16, I4-21, dan I4-22 selesai. Sisanya ditunda karena lingkup dibekukan (D-21) |
-| Pengujian akhir | 13 | Uji menyeluruh dan perbaikan bug | Tidak ada bug kritis | Belum |
+| Pengujian akhir | 13 | Uji menyeluruh dan perbaikan bug | Tidak ada bug kritis | Selesai. Semua butir uji sudah dijalankan tanpa bug baru, tetapi hasilnya tidak dicatat |
 | Sprint 4 (usulan) | menunggu persetujuan | Aplikasi Android Siswa dan Orang Tua | APK dengan geofencing dan notifikasi | Belum disetujui |
 | Presentasi | 14 | Demo | Aplikasi terpasang di hosting dan berjalan | Belum |
 
-**Fitur yang sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, QR yang berganti setiap 30 detik, absen selesai, izin dan sakit beserta lampiran surat, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas.
+**Fitur yang sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, QR yang berganti setiap 30 detik, absen selesai, izin dan sakit beserta lampiran surat, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas, guru mapel menandai izin yang tidak jelas, waktu absen selesai yang diatur Admin TU.
 
 **Lingkup dibekukan sejak 11 Desember 2026** (D-21). Sampai demo, tim hanya mengerjakan pengujian, hosting, data demo, revisi SRS, dan perbaikan bug. Fitur baru ditunda.
 
@@ -121,7 +121,7 @@ Dipakai untuk uji menyeluruh (T-01). Langkah uji yang lebih rinci ada di `penguj
 | 2 | Siswa membuka halaman Admin | Ditolak |
 | 3 | Guru membuka sesi di luar jadwal mengajarnya | Ditolak |
 | 4 | Siswa memindai QR di dalam radius sekolah | Berhasil, status Hadir |
-| 5 | Siswa memindai QR lebih dari 5 menit setelah sesi dibuka | Status Terlambat |
+| 5 | Siswa memindai QR lebih dari 5 menit setelah jam mulai pelajaran | Status Terlambat |
 | 6 | Siswa memindai QR di luar radius | Ditolak, dengan pesan soal lokasi |
 | 7 | Siswa memindai QR dengan akurasi GPS buruk | Ditolak, diminta coba lagi |
 | 8 | Siswa memindai QR yang sudah kedaluwarsa | Ditolak |
@@ -160,13 +160,15 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 | Kelas pengguna (2.3) | Tambah **Guru BK** (hanya melihat data kehadiran dan menulis catatan tindak lanjut) dan **wali kelas** (guru yang ditetapkan per kelas) |
 | FR-01 Login | Pengguna bisa mengganti password sendiri. Siswa hasil impor wajib mengganti password saat login pertama |
 | FR-02 Data master | Tambah tahun ajaran dan semester, jurusan, kelas dan wali kelas, mata pelajaran, riwayat kelas (pindah kelas, kenaikan kelas, lulus), akun Guru BK, kalender sekolah, dan batas siswa perlu perhatian |
-| FR-10 Keluar area | Dipenuhi lewat **absen selesai**, bukan pemantauan terus-menerus (perlu dikonfirmasi ke dosen) |
+| FR-09 Jam pulang | Jam pulang dicatat **per pelajaran** lewat absen selesai, bukan sekali sehari saat pulang sekolah |
+| FR-10 Keluar area | Sudah diganti menjadi **absen masuk dan absen pulang** (D-23). Di aplikasi, absen pulang bernama absen selesai |
 | FR-11 Izin dan sakit | Dikonfirmasi wali kelas, dengan Admin TU sebagai cadangan. Bisa melampirkan surat (wajib untuk sakit 5 hari sekolah atau lebih). Tambah **dispensasi** yang langsung berlaku. Siapa pembuatnya mengikuti D-01 di `3-keputusan.md` |
 | FR-13 Daftar hadir | Guru bisa mencatat kehadiran secara manual, dengan alasan, pada hari yang sama, jika QR atau GPS bermasalah |
 | FR-16 Rekap | Kolom Dispensasi, Izin menunggu, dan tanda Manual. Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Hitungan per hari untuk rapor. Kehadiran kegiatan dipisah |
 | FR-18 Audit log | Absen manual, pembatalannya, konfirmasi izin, dispensasi, dan perubahan pengaturan tercatat |
 | Kebutuhan baru (usulan FR-19) | Kalender sekolah: sesi pelajaran tidak bisa dibuka di hari libur. Kegiatan bisa punya sesi absensi sendiri, dengan lokasi opsional |
 | Kebutuhan baru (usulan FR-20) | Guru BK melihat daftar siswa yang alpa atau terlambat melebihi batas, dan mencatat tindak lanjut |
+| NFR-04 Backup berkala | Backup memakai `npm run db:backup`. Supaya berkala, perintah ini dijadwalkan di hosting (T-04) |
 | NFR-08 Berbasis web | Diubah hanya jika Sprint 4 (aplikasi Android) disetujui |
 | Class diagram (3.4) | Tambahan tabel dan kolom ada di `5-database.md` bagian 2 |
 | Teknologi (jika SRS menyebut Next.js atau Prisma) | Ganti menjadi SvelteKit dan Drizzle. Database tetap PostgreSQL (D-16) |

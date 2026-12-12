@@ -57,7 +57,7 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-19 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` (PU-01 sampai PU-17, PU-19), `2-pekerjaan.md` (PU-18) |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `arsip/iterasi-4-langkah-2-6.md` (I4-13 sampai I4-22). Yang ditunda tercatat di `2-pekerjaan.md` bagian 4 |
-| D-01 sampai D-22 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-26 | Keputusan tim | `3-keputusan.md` |
 | MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `arsip/migrasi-sveltekit.md`, MG-19 di `2-pekerjaan.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |
@@ -76,8 +76,8 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 |---|---|
 | Sesi | Satu kali guru membuka absen untuk satu pelajaran pada satu hari. Setiap sesi punya QR sendiri |
 | Absen masuk | Siswa memindai QR di layar guru saat pelajaran dimulai |
-| Absen selesai | Siswa memindai QR yang sama menjelang akhir pelajaran (mulai 2/3 pelajaran), untuk menunjukkan ia masih di sekolah. Menggantikan pemantauan lokasi terus-menerus, yang tidak bisa dilakukan aplikasi web |
-| Terlambat | Absen masuk lebih dari 5 menit setelah sesi dibuka |
+| Absen selesai | Siswa memindai QR yang sama menjelang akhir pelajaran (awalnya mulai 67% pelajaran, diatur Admin TU di Pengaturan), untuk menunjukkan ia masih di sekolah. Di SRS disebut absen pulang (D-23). Menggantikan pemantauan lokasi terus-menerus, yang tidak bisa dilakukan aplikasi web |
+| Terlambat | Absen masuk lebih dari 5 menit setelah jam mulai pelajaran (D-24) |
 | Alpa (Tanpa Keterangan) | Tidak absen di sesi yang sudah berakhir, tanpa izin, sakit, atau dispensasi. Alpa tidak dicatat saat itu juga, tetapi dihitung saat laporan dibuat |
 | Izin | Tidak masuk karena keperluan pribadi atau keluarga, dengan pemberitahuan |
 | Sakit | Tidak masuk karena sakit |

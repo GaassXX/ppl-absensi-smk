@@ -59,6 +59,7 @@ Menu ada di samping kiri dan dikelompokkan menjadi tiga: **Kehadiran**, **Data S
 - [ ] Melihat semua dispensasi beserta nama pembuatnya (2.10.3)
 - [ ] Membuat dispensasi: pilih kelas → **Tampilkan siswa**, centang siswa, isi tanggal dan kegiatan → **Simpan dispensasi** (3.3.4)
 - [ ] **Batalkan** dispensasi
+- [ ] Kotak **Aturan dispensasi** di atas form (3.3.6)
 
 **Laporan**
 - [ ] Pilih kelas dan periode → **Tampilkan**, muncul rekap per siswa dan baris Total (2.11.1, 2.11.2)
@@ -151,6 +152,7 @@ Menu ada di samping kiri dan dikelompokkan menjadi tiga: **Kehadiran**, **Data S
 
 - [ ] **Siswa perlu perhatian**: batas alpa, batas terlambat, dan periode hari → **Simpan pengaturan** (2.12.1)
 - [ ] **Jam pelajaran**: lama 1 jam pelajaran → **Simpan jam pelajaran** (2.12.2)
+- [ ] **Absen selesai**: dibuka setelah sekian persen pelajaran dan ditutup sekian menit setelah selesai → **Simpan aturan absen selesai** (2.12.6)
 - [ ] **Lampiran surat izin dan surat dokter**: batas hari sakit yang wajib surat dokter, dan masa simpan lampiran → **Simpan aturan lampiran** (2.12.3)
 - [ ] **Penyimpanan lampiran**: melihat jumlah dan ukuran lampiran, lalu **Bersihkan sekarang** (2.12.4, 2.12.5)
 
@@ -184,6 +186,8 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [ ] QR berganti sendiri setiap 30 detik, dengan hitung mundur di bawahnya, dan peringatan jika internet putus (3.2.11, 3.2.13)
 - [ ] Badge **Lokasi perlu dicek** dan kotak peringatan untuk absen dengan GPS yang tidak wajar (3.2.12)
 - [ ] Badge **Sakit disetujui** untuk siswa yang sakitnya sudah disetujui tetapi tetap scan QR (3.2.14)
+- [ ] Sesi dibuka sebelum jam pelajaran: siswa yang langsung scan tetap Hadir (3.2.15)
+- [ ] Guru mapel: alasan dan lampiran izin siswa, lalu **Izin tidak jelas?** → **Kirim ke wali kelas** (3.2.16)
 
 **Riwayat Sesi**
 - [ ] Melihat semua sesi yang pernah dibuka, lalu membuka daftar hadirnya (3.2.7, 3.2.9)
@@ -198,11 +202,13 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [ ] Melihat pengajuan izin dan sakit dari kelas wali saja (3.4.5)
 - [ ] **Setujui** atau **Tolak** (3.4.3)
 - [ ] Membuka lampiran surat (3.4.7, 3.4.8)
+- [ ] Catatan "izin tidak jelas" dari guru mapel tampil di pengajuannya (3.4.9)
 
 **Dispensasi** (wali kelas)
 - [ ] Centang siswa kelas wali, isi tanggal dan kegiatan → **Simpan dispensasi** (3.3.1, 3.3.2)
 - [ ] **Batalkan** dispensasi buatan sendiri (3.3.3)
 - [ ] Melihat dispensasi kelas wali yang dibuat Admin TU, tanpa tombol batalkan (3.3.4, 3.3.5)
+- [ ] Kotak **Aturan dispensasi** di atas form (3.3.6)
 
 ---
 

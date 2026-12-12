@@ -64,10 +64,10 @@ Password semua akun: **`password123`**
 | Aturan | Isinya |
 |---|---|
 | Kapan guru bisa membuka sesi | Mulai 15 menit sebelum jam pelajaran sampai jam selesai |
-| Terlambat | Absen masuk **lebih dari 5 menit setelah sesi pertama kali dibuka**, dihitung sampai detik. Contoh: sesi dibuka 07:00:20, absen 07:05:20 = Hadir, absen 07:05:21 = Terlambat. Patokannya **bukan** jam pelajaran dan bukan jam absen selesai. Menekan **Buka sesi lagi** juga tidak mengubahnya. Jam batasnya tertulis di halaman sesi guru ("Tepat waktu sampai ...") dan di beranda siswa |
+| Terlambat | Absen masuk **lebih dari 5 menit setelah jam mulai pelajaran** (D-24). Contoh: pelajaran 07:00, absen 07:05:00 = Hadir, absen 07:05:01 = Terlambat. Guru yang membuka sesi lebih awal tidak mengubahnya: siswa yang absen sebelum 07:00 tetap Hadir. Jika guru baru membuka sesi **setelah** pelajaran dimulai, patokannya jam sesi pertama kali dibuka, dihitung sampai detik (sesi dibuka 07:20:20, absen 07:25:21 = Terlambat). Menekan **Buka sesi lagi** tidak mengubahnya. Jam batasnya tertulis di halaman sesi guru ("Tepat waktu sampai ...") dan di beranda siswa |
 | Akurasi GPS | Maksimal 50 meter |
 | Radius sekolah | Sesuai lokasi aktif (awalnya 100 meter) |
-| Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
+| Absen selesai | Awalnya dibuka setelah 67% jam pelajaran, ditutup 10 menit setelah pelajaran berakhir. Kedua angka bisa diubah Admin TU di **Pengaturan** (D-26) |
 | Izin dan sakit | Paling lama 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya, dan paling cepat 30 hari sebelumnya |
 | Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Kunci ini tidak berlaku di browser yang pernah berhasil login dengan akun itu, supaya orang lain tidak bisa sengaja mengunci pemilik akun. Salah password di browser pemilik dihitung terpisah. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
 | Keluar dan ganti password | **Keluar** hanya mengeluarkan browser itu. Ganti password mengeluarkan akun yang sama di browser lain. Browser yang dipakai untuk mengganti password tetap login |
@@ -273,6 +273,7 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.12.3 | Bagian **Lampiran surat izin dan surat dokter**: ubah **Surat dokter wajib jika sakit** menjadi `6` → **Simpan aturan lampiran**. Kembalikan ke `5` setelah uji | Tersimpan. Teks bantuan di form izin siswa ikut menyebut 6 hari sekolah | |
 | 2.12.4 | Bagian **Penyimpanan lampiran** setelah siswa mengirim beberapa lampiran | Tampil jumlah dan total ukuran lampiran, serta waktu pembersihan terakhir | |
 | 2.12.5 | Klik **Bersihkan sekarang** → **Ya, lanjutkan** | "Pembersihan selesai: ... lampiran dihapus karena masa simpan berakhir." Lampiran izin semester ini **tidak** ikut terhapus | |
+| 2.12.6 | Bagian **Absen selesai**: isi **Dibuka setelah** `50` dan **Ditutup setelah selesai** `5` → **Simpan aturan absen selesai**. Guru membuka sesi baru. Kembalikan ke `67` dan `10` setelah uji | "Aturan absen selesai disimpan." Contoh di bawahnya menjadi "Pelajaran 90 menit: absen selesai dibuka di menit ke-45". Di halaman sesi guru, jam absen selesai untuk pelajaran 60 menit dimulai 30 menit setelah jam mulai, dan berakhir 5 menit setelah pelajaran selesai | |
 
 ### 2.13 Tahun Ajaran dan Semester
 
@@ -340,7 +341,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 3.2.1 | Klik **Buka sesi absensi** | QR besar tampil, semua siswa kelas berstatus "Belum absen". Di atas jam absen masuk ada kotak **Tepat waktu (Hadir) sampai ...**, yaitu 5 menit setelah jam sesi dibuka | |
+| 3.2.1 | Klik **Buka sesi absensi** | QR besar tampil, semua siswa kelas berstatus "Belum absen". Di atas jam absen masuk ada kotak **Tepat waktu (Hadir) sampai ...**, yaitu 5 menit setelah jam mulai pelajaran (atau setelah sesi dibuka, jika dibuka setelah pelajaran dimulai) | |
 | 3.2.2 | Biarkan terbuka, siswa absen dari browser lain | Daftar dan ringkasan berubah sendiri dalam ±10 detik | |
 | 3.2.3 | Klik **Absen manual** pada siswa, pilih status, isi alasan → **Simpan** | Siswa tercatat dengan badge **Manual** beserta alasannya. Tanpa alasan ditolak | |
 | 3.2.4 | Klik **Batalkan manual** | Siswa kembali "Belum absen" | |
@@ -354,6 +355,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.2.12 | Siswa absen dengan GPS buatan tepat di titik sekolah (latitude `-6.17511`, longitude `106.865039`) | Absen diterima. Di layar guru, barisnya punya badge **Lokasi perlu dicek** dengan alasan "Tepat di titik pusat lokasi absen", dan di atas tabel ada kotak "Lokasi absen 1 siswa perlu dicek". Siswa yang absen dengan koordinat wajar tidak ditandai | |
 | 3.2.13 | Matikan internet laptop guru saat sesi terbuka, tunggu sekitar 40 detik | QR memudar dan muncul "QR belum diperbarui dan tidak bisa dipakai. Periksa koneksi internet perangkat ini." Setelah internet nyala, QR kembali normal dalam 10 detik | |
 | 3.2.14 | Siswa yang sakitnya sudah disetujui wali kelas untuk hari ini tetap scan QR | Absen diterima. Di layar guru, barisnya Hadir/Terlambat dengan badge **Sakit disetujui** dan keterangan "Hari ini tercatat sakit, tetapi siswa absen sendiri..." | |
+| 3.2.15 | Buka sesi 10 menit **sebelum** jam pelajaran. Siswa langsung scan | Siswa tercatat **Hadir**. Penjelasan di bawah QR menyebut "5 menit setelah pelajaran dimulai pukul ..." | |
+| 3.2.16 | Login `guru2`, buka sesi Basis Data di XI RPL 1 pada hari ada siswa yang izinnya masih menunggu (berlampiran) | Baris siswa itu menampilkan alasan izin dan lampirannya, yang bisa dibuka. Tombol **Izin tidak jelas?** → tulis alasannya → **Kirim ke wali kelas**: catatan tampil di baris itu, dengan tombol **Ubah catatan** dan **Batalkan catatan**. Wali kelas (`guru1`) membuka sesinya sendiri: tidak ada tombol itu, tetapi ada petunjuk ke menu **Izin** | |
 
 ### 3.3 Dispensasi
 
@@ -364,6 +367,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.3.3 | Klik **Batalkan** pada dispensasi buatan sendiri | Dispensasi terhapus | |
 | 3.3.4 | Login `admin`, buat dispensasi untuk siswa XI RPL 1. Lalu login `guru1` (wali kelas XI RPL 1) → **Dispensasi** | Di bagian **Dispensasi siswa kelas XI RPL 1** tampil dispensasi itu dengan "Dibuat oleh Admin TU", tanpa tombol **Batalkan** | |
 | 3.3.5 | Login `guru2` (wali kelas XI RPL 2), buka alamat `/guru/dispensasi?kelas=XI RPL 1`. Lalu login guru yang bukan wali kelas | `guru2`: XI RPL 1 tidak ada di pilihan kelas dan form tidak tampil. Guru bukan wali kelas: menu **Dispensasi** tidak ada, dan alamatnya menampilkan "Dispensasi dibuat oleh wali kelas siswa atau Admin TU" | |
+| 3.3.6 | Buka menu **Dispensasi** (wali kelas atau Admin TU) | Di atas form ada kotak **Aturan dispensasi**: untuk kegiatan resmi sekolah, siapa yang membuat, langsung berlaku dan dihitung hadir, batas tanggal (60 hari sebelum, 7 hari sesudah, paling lama 186 hari), dan cara membatalkan | |
 
 ### 3.4 Wali Kelas
 
@@ -376,7 +380,8 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.4.4 | Login sebagai guru yang **bukan** wali kelas | Menu **Kelas Saya** dan **Izin** tidak ada | |
 | 3.4.5 | Login `guru1`, buka menu **Izin** | Pengajuan dari kelas XI RPL 2 (kelas `guru2`) tidak terlihat | |
 | 3.4.7 | Menu **Izin**, pengajuan yang berlampiran foto → klik gambar kecilnya | Foto tampil besar di halaman yang sama, dengan tombol **Tutup** dan **Buka di tab baru**. Lampiran PDF dibuka di tab baru | |
-| 3.4.8 | Login `guru2`, buka alamat lampiran milik siswa kelas `guru1` (salin alamat dari 3.4.7, bentuknya `/lampiran/<angka>`) | "Halaman tidak ditemukan" | |
+| 3.4.8 | Admin TU menonaktifkan jadwal `guru2` di XI RPL 1. Login `guru2`, buka alamat lampiran milik siswa XI RPL 1 (salin alamat dari 3.4.7, bentuknya `/lampiran/<angka>`). Setelah itu aktifkan lagi jadwalnya | "Halaman tidak ditemukan", karena `guru2` bukan wali kelasnya dan tidak mengajar kelas itu. Saat jadwalnya aktif dan tanggal izin ada di semester jadwal itu, lampirannya terbuka (D-25) | |
+| 3.4.9 | Setelah 3.2.16, login `guru1` → **Izin** | Pengajuan itu menampilkan "Guru mapel Siti Rahmawati menandai tidak jelas: ...". Tombol **Setujui** dan **Tolak** tetap ada | |
 
 ---
 
@@ -400,10 +405,10 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 4.2.1 | Scan QR dari dalam radius, dalam 5 menit sejak sesi dibuka | "Absen masuk berhasil", status **Hadir** | |
-| 4.2.2 | Scan lebih dari 5 menit setelah sesi dibuka (siswa lain) | Status **Terlambat**, beserta "Batas tepat waktu sesi ini pukul ..." | |
-| 4.2.3 | Scan lagi sebelum 2/3 pelajaran | "Belum waktunya absen selesai ... mulai pukul ..." | |
-| 4.2.4 | Scan setelah 2/3 pelajaran → **Ya, absen selesai** | Jam selesai tercatat | |
+| 4.2.1 | Scan QR dari dalam radius, sebelum batas tepat waktu (5 menit setelah jam mulai pelajaran) | "Absen masuk berhasil", status **Hadir** | |
+| 4.2.2 | Scan setelah batas tepat waktu (siswa lain) | Status **Terlambat**, beserta "Batas tepat waktu sesi ini pukul ..." | |
+| 4.2.3 | Scan lagi sebelum absen selesai dibuka (awalnya 67% pelajaran) | "Belum waktunya absen selesai ... mulai pukul ..." | |
+| 4.2.4 | Scan setelah absen selesai dibuka → **Ya, absen selesai** | Jam selesai tercatat | |
 | 4.2.5 | Scan dari luar radius | Ditolak, disebutkan jaraknya. Ada tombol **Coba lagi** | |
 | 4.2.6 | Scan dengan akurasi GPS buruk (di DevTools, isi accuracy 200) | Ditolak "Sinyal GPS kurang akurat" | |
 | 4.2.7 | Tolak izin lokasi di browser | Muncul petunjuk cara mengizinkan lokasi | |

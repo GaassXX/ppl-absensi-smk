@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Sejak 11 Desember 2026 isinya hanya hal yang mengubah lingkup, butuh biaya atau pihak luar (dosen, sekolah, hosting), atau berisiko. Hal teknis dan tampilan langsung diputuskan pembuat perubahannya, lalu dicatat di bagian 3 (D-22). Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-22). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-26). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -14,8 +14,6 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 | D-13 | Aplikasi di-hosting di mana untuk demo dan pemakaian? | Belum dipilih | Pilihan mudah: Vercel + database terkelola (Neon/Supabase). Pilihan mandiri: VPS dengan Docker. Wajib HTTPS, karena kamera dan GPS tidak jalan tanpanya. Lampiran izin disimpan di folder server (D-05), jadi hosting perlu penyimpanan permanen, atau modul lampiran diganti ke penyimpanan awan | T-04 |
 | D-14 | Apakah tambahan struktur database dicatat sebagai revisi SRS? | Database sudah berbeda dari class diagram SRS (lihat `5-database.md` bagian 2) | Ya, bersama usulan revisi SRS di `1-rencana.md` bagian 6 | MD-11 |
 | D-15 | Apakah aplikasi mobile (Sprint 4) dikerjakan? | Masih usulan, perlu persetujuan tim dan dosen karena mengubah lingkup (NFR-08: berbasis web) | Lihat 1.1 | Sprint 4 |
-
-Keputusan yang **sudah berjalan** tetapi masih perlu **dikonfirmasi ke dosen**: absen selesai menggantikan pemantauan keluar area (bagian 3, keputusan 4 November 2026). Ini mengubah cara memenuhi FR-10 di SRS.
 
 ### 1.1 Usulan Sprint 4: aplikasi Android untuk siswa dan orang tua
 
@@ -35,7 +33,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 
 | No | Pertanyaan | Nilai sementara di sistem | Diubah di |
 |---|---|---|---|
-| 1 | Jam masuk dan batas terlambat resmi berapa? Ada toleransi? | Terlambat jika absen lebih dari 5 menit setelah sesi dibuka | Pengaturan → Aturan sekolah (I4-13). Sekarang masih di file environment `LATE_AFTER_MINUTES` |
+| 1 | Jam masuk dan batas terlambat resmi berapa? Ada toleransi? | Terlambat jika absen lebih dari 5 menit setelah jam mulai pelajaran (D-24). Wawancara guru 11 Desember 2026 juga menyebut 5 menit | Pengaturan → Aturan sekolah (I4-13). Sekarang masih di file environment `LATE_AFTER_MINUTES` |
 | 2 | Berapa kali alpa atau terlambat sebelum siswa diserahkan ke BK atau orang tua dipanggil? Pakai sistem poin? | Alpa 3 kali atau terlambat 5 kali dalam 30 hari | Pengaturan (sudah ada) |
 | 3 | Sakit berapa hari yang wajib surat dokter? Berapa lama surat izin boleh disusulkan? | Surat dokter wajib untuk sakit 5 hari sekolah atau lebih. Izin boleh diajukan sampai 7 hari setelah tanggalnya | Aturan sekolah (I4-16, I4-13) |
 | 4 | Siapa yang menerima surat izin: wali kelas, guru piket, atau TU? Lewat WhatsApp? | Wali kelas, dengan Admin TU sebagai cadangan. Pilihan "izin dari siswa perlu dikonfirmasi orang tua" mati | Aturan sekolah (I4-18) |
@@ -54,7 +52,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 |---|---|---|
 | Aplikasi berbasis web untuk semua peran, tanpa aplikasi mobile | Awal proyek | Sesuai NFR-08. Aplikasi mobile diusulkan ulang di D-15 |
 | Satu codebase Next.js (TypeScript) dengan PostgreSQL dan Prisma | Awal proyek | Diganti SvelteKit dan Drizzle (D-16). PostgreSQL tetap |
-| **Absen selesai menggantikan pemantauan keluar area.** Siswa memindai QR yang sama mulai 2/3 durasi pelajaran sampai 10 menit setelah pelajaran berakhir, dengan validasi GPS. Yang tidak absen selesai tetap dihitung hadir, dengan tanda "Tidak absen selesai". Absen masuk ditutup saat pelajaran berakhir | 4 November 2026 | Aplikasi web tidak bisa membaca lokasi saat layar terkunci. Mengirim lokasi tiap menit juga boros baterai dan menghasilkan banyak tanda palsu. **Perlu dikonfirmasi ke dosen**, karena mengubah cara memenuhi FR-10 |
+| **Absen selesai menggantikan pemantauan keluar area.** Siswa memindai QR yang sama mulai 2/3 durasi pelajaran sampai 10 menit setelah pelajaran berakhir, dengan validasi GPS. Yang tidak absen selesai tetap dihitung hadir, dengan tanda "Tidak absen selesai". Absen masuk ditutup saat pelajaran berakhir | 4 November 2026 | Aplikasi web tidak bisa membaca lokasi saat layar terkunci. Mengirim lokasi tiap menit juga boros baterai dan menghasilkan banyak tanda palsu. FR-10 di SRS sudah diganti mengikuti keputusan ini (D-23) |
 | QR berlaku sampai 10 menit setelah pelajaran selesai. Guru bisa menutup sesi lebih awal | 4 November 2026 | |
 | Akurasi GPS maksimal 50 meter | 4 November 2026 | Diatur lewat `MAX_GPS_ACCURACY_M` |
 
@@ -149,5 +147,21 @@ Rincian temuannya ada di `arsip/perbaikan-hasil-uji.md` bagian 5 (PU-19).
 | D-22 | **Keputusan teknis dan tampilan diambil langsung oleh pembuat perubahan**, lalu dicatat di bagian ini. Yang dibahas tim hanya hal yang mengubah lingkup, butuh biaya atau pihak luar, atau berisiko | Supaya pekerjaan tidak tertahan menunggu rapat untuk hal kecil. Keputusannya tetap bisa diubah jika tim tidak setuju |
 | D-09 | Tahun ajaran dan semester yang berjalan ditentukan otomatis dari tanggal hari ini. Saat libur antarsemester, dipakai semester terakhir yang sudah dimulai | Sudah berjalan sejak iterasi 4. Admin tidak perlu "mengaktifkan" apa pun |
 | D-11 | Izin siswa yang pindah kelas dikonfirmasi wali kelas dari kelas siswa hari ini | Sudah berjalan. Izin yang masih menunggu ikut pindah ke wali kelas baru, tidak tertahan di wali kelas lama |
-| D-12 | "Buka sesi lagi" dan perubahan jadwal **tidak** menggeser batas terlambat. Batasnya tetap 5 menit setelah sesi pertama kali dibuka | Sudah berjalan. Jika batasnya ikut bergeser, siswa yang datang terlambat bisa tercatat tepat waktu hanya karena guru menutup lalu membuka sesi lagi |
+| D-12 | "Buka sesi lagi" dan perubahan jadwal **tidak** menggeser batas terlambat. Batasnya tetap 5 menit setelah sesi pertama kali dibuka. Sejak 13 Desember 2026 patokannya jam mulai pelajaran (D-24); jam sesi pertama kali dibuka hanya dipakai jika guru membukanya setelah pelajaran dimulai | Sudah berjalan. Jika batasnya ikut bergeser, siswa yang datang terlambat bisa tercatat tepat waktu hanya karena guru menutup lalu membuka sesi lagi |
 | D-20 | **Angka di dashboard Admin TU hanya menghitung sesi pelajaran**, sama dengan laporan. Sesi kegiatan tetap tampil di tabel sesi hari ini dengan tanda "Kegiatan", dan jumlahnya ditulis terpisah | Ditemukan di uji 7 Desember 2026: dashboard sempat menjumlahkan sesi kegiatan, sehingga angkanya berbeda dengan laporan. Diterapkan 11 Desember 2026 (`src/lib/server/attendance/dashboard.ts`) |
+
+### 3.8 Pencocokan dengan SRS (13 Desember 2026)
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-23 | **FR-10 di SRS diganti menjadi absen masuk dan absen pulang.** Pemantauan keluar area terus-menerus tidak lagi menjadi kebutuhan. Absen pulang di SRS sama dengan *absen selesai* di aplikasi: siswa memindai QR lagi menjelang akhir setiap pelajaran (bagian 3.1) | Diganti sendiri oleh tim di dokumen SRS saat pencocokan T-05. Nama di aplikasi tetap "absen selesai", karena dilakukan per pelajaran, bukan sekali saat pulang sekolah |
+
+### 3.9 Aturan absen dan izin (13 Desember 2026)
+
+Dari permintaan pemilik repo setelah pengujian akhir. Absen harian wali kelas dan catatan PKL dari permintaan yang sama ditunda (`2-pekerjaan.md` bagian 4).
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-24 | **Batas terlambat dihitung dari jam mulai pelajaran**, yaitu jam mulai + 5 menit. Jika guru baru membuka sesi setelah pelajaran dimulai, patokannya jam sesi pertama kali dibuka | Sebelumnya patokannya selalu jam sesi dibuka. Guru yang membuka sesi 15 menit lebih awal membuat siswa tercatat Terlambat sebelum pelajaran dimulai. Patokan jam sesi dibuka tetap dipakai saat guru terlambat membuka, karena siswa tidak bisa absen sebelum ada QR. Diterapkan di `lateBase` (`src/lib/attendance/rules.ts`) |
+| D-25 | **Guru mapel bisa melihat alasan dan lampiran izin siswa yang diajarnya, dan menandai izin yang tidak jelas.** Wali kelas tetap yang menyetujui atau menolak, dengan catatan guru mapel sebagai bahan pertimbangan | Permintaannya: guru mapel atau wali kelas boleh tidak menerima izin yang tidak jelas. Guru mapel tidak diberi hak menolak sendiri, karena izin berlaku untuk seharian (semua pelajaran), dan dua guru bisa memutuskan berbeda. Catatan hanya bisa ditulis selama izin masih menunggu. Tabel `leave_concerns` |
+| D-26 | **Waktu absen selesai diatur Admin TU di menu Pengaturan**: dibuka setelah sekian persen pelajaran (awalnya 67%), ditutup sekian menit setelah pelajaran selesai (awalnya 10) | Sebelumnya hanya bisa diubah di file pengaturan server. Hitungannya mengikuti panjang setiap pelajaran, jadi pelajaran 45 menit dan 90 menit otomatis berbeda. Angka berbeda per mapel tidak dibuat, karena hitungan persen sudah menyesuaikan panjang pelajaran |

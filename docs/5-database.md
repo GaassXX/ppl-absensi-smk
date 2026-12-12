@@ -13,7 +13,7 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 | Akun dan orang | Akun login, sesi login per perangkat, lalu profil Admin TU, guru, Guru BK, orang tua, dan siswa | `users`, `login_sessions`, `admins`, `teachers`, `counselors`, `parents`, `students` |
 | Data sekolah | Tahun ajaran, semester, jurusan, kelas, riwayat kelas siswa, mata pelajaran, jadwal, lokasi sekolah, kalender, pengaturan | `academic_years`, `semesters`, `majors`, `classes`, `class_enrollments`, `subjects`, `schedules`, `school_locations`, `school_events`, `school_event_classes`, `app_settings` |
 | Kehadiran | Sesi yang dibuka guru (berisi QR), catatan hadir per siswa, dan lokasi saat absen masuk dan absen selesai | `attendance_sessions`, `attendance`, `attendance_events` |
-| Izin | Pengajuan izin dan sakit, dispensasi, dan lampiran surat | `leave_requests`, `leave_attachments` |
+| Izin | Pengajuan izin dan sakit, dispensasi, lampiran surat, dan catatan "izin tidak jelas" dari guru mapel | `leave_requests`, `leave_attachments`, `leave_concerns` |
 | Pemantauan | Catatan tindak lanjut Guru BK, dan catatan siapa melakukan apa (audit log) | `counseling_notes`, `audit_logs` |
 
 **Hal yang perlu diketahui:**
@@ -85,6 +85,12 @@ Nama migrasi di bawah adalah migrasi Prisma lama. Sejak pindah ke Drizzle (D-16)
 |---|---|---|
 | Tabel `leave_attachments` | Lampiran surat izin dan surat dokter. Filenya di folder server, tabel ini hanya menyimpan nama file acak dan keterangannya | DB-16, D-05, I4-16 |
 
+**Dari permintaan 13 Desember 2026** (migrasi `drizzle/20261212173234_catatan_izin_guru`):
+
+| Perubahan | Alasan | Dasar |
+|---|---|---|
+| Tabel `leave_concerns` | Guru mapel menandai izin atau sakit yang masih menunggu sebagai "tidak jelas", untuk dipertimbangkan wali kelas | D-25 |
+
 ## 3. Kekurangan Desain yang Ditemukan
 
 Ditinjau 2 Desember 2026. Kode memakai awalan `DB`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati.
@@ -148,6 +154,8 @@ erDiagram
   STUDENTS ||--o{ LEAVE_REQUESTS : "untuk siswa"
   USERS ||--o{ LEAVE_REQUESTS : "membuat dan mengonfirmasi"
   LEAVE_REQUESTS ||--o| LEAVE_ATTACHMENTS : "lampiran"
+  LEAVE_REQUESTS ||--o{ LEAVE_CONCERNS : "catatan guru mapel"
+  TEACHERS ||--o{ LEAVE_CONCERNS : "menulis"
   USERS ||--o{ AUDIT_LOGS : "melakukan"
   STUDENTS ||--o{ COUNSELING_NOTES : "dicatat"
   COUNSELORS ||--o{ COUNSELING_NOTES : "menulis"
@@ -475,8 +483,8 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
-| key | varchar(50) | PK | `attention`, `lesson`, `attachment`, dan `attachment_cleanup` |
-| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). `attachment`: `{ "sickNoteMinDays": 5, "keepSemesters": 1 }`, batas hari sekolah sakit yang wajib surat dokter dan masa simpan lampiran (I4-16). `attachment_cleanup`: waktu dan hasil pembersihan lampiran terakhir, diisi aplikasi. Nilai default dipakai jika belum diatur |
+| key | varchar(50) | PK | `attention`, `lesson`, `checkout`, `attachment`, dan `attachment_cleanup` |
+| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). `checkout`: `{ "afterPercent": 67, "graceMinutes": 10 }`, jendela absen selesai (aturan 7a). `attachment`: `{ "sickNoteMinDays": 5, "keepSemesters": 1 }`, batas hari sekolah sakit yang wajib surat dokter dan masa simpan lampiran (I4-16). `attachment_cleanup`: waktu dan hasil pembersihan lampiran terakhir, diisi aplikasi. Nilai default dipakai jika belum diatur |
 | updated_at | timestamp | NN | |
 
 ### 6.24 `leave_attachments`
@@ -502,6 +510,17 @@ Sesi login per perangkat. Token login di cookie hanya berlaku selama barisnya ma
 | user_id | integer | FK → users.id (cascade), NN | |
 | created_at | timestamp | NN, default now | Waktu login |
 | expires_at | timestamp | NN | 8 jam setelah login, sama dengan token. Baris kedaluwarsa dihapus saat pemiliknya login lagi |
+
+### 6.26 `leave_concerns`
+Catatan "izin tidak jelas" dari guru mapel (D-25). Guru yang mengajar kelas siswa pada tanggal izin bisa menulisnya selama izin atau sakit masih menunggu. Keputusan tetap di wali kelas, yang melihat catatan ini di menu **Izin**.
+
+| Kolom | Tipe | Constraint | Keterangan |
+|---|---|---|---|
+| id | integer | PK | |
+| leave_request_id | integer | FK → leave_requests.id (cascade), NN | Pengajuan dibatalkan = catatannya ikut terhapus |
+| teacher_id | integer | FK → teachers.id, NN | Guru mapel yang menulis |
+| note | text | NN | Apa yang tidak jelas, 5 sampai 300 karakter |
+| created_at | timestamp | NN, default now | Diperbarui saat guru mengubah catatannya |
 
 ## 7. Index
 
@@ -529,6 +548,7 @@ Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
 | attendance_events | index (`attendance_id`, `recorded_at`) | Riwayat lokasi per absensi |
 | leave_requests | index (`student_id`, `date_from`) | |
 | leave_attachments | UQ `leave_request_id`, UQ `file_name` | Satu lampiran per pengajuan |
+| leave_concerns | UQ (`leave_request_id`, `teacher_id`) | Satu catatan per guru per pengajuan |
 | audit_logs | index (`user_id`, `created_at`) | Penelusuran aktivitas |
 | login_sessions | index `user_id` | Mengeluarkan semua perangkat milik satu akun |
 
@@ -538,7 +558,7 @@ Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan di
 
 1. **Satu akun satu peran.** `users.role` menentukan tabel profil mana yang terisi. Setiap tabel profil punya `user_id` unik, dan aplikasi memastikan perannya sesuai.
 2. **Waktu selalu dari server.** `check_in_at`, `check_out_at`, dan `recorded_at` diisi server, tidak pernah diterima dari browser (NFR-03).
-3. **Status terlambat.** `status = TERLAMBAT` jika `check_in_at - attendance_sessions.opened_at` lebih dari 5 menit (`LATE_AFTER_MINUTES`), selain itu `HADIR` (FR-08). Membuka sesi lagi atau mengubah jadwal tidak menggeser `opened_at` (D-12).
+3. **Status terlambat.** `status = TERLAMBAT` jika `check_in_at` lebih dari 5 menit (`LATE_AFTER_MINUTES`) setelah jam mulai pelajaran, selain itu `HADIR` (FR-08). Jika guru baru membuka sesi setelah pelajaran dimulai, patokannya `attendance_sessions.opened_at` (D-24). Membuka sesi lagi tidak menggeser `opened_at` (D-12).
 4. **Pemeriksaan lokasi di server.** Jarak dihitung dengan rumus Haversine terhadap lokasi aktif. Hasilnya disimpan di `attendance_events` (`distance_m`, `inside_radius`). Absensi dengan `inside_radius = false` ditolak dan tidak membuat baris `attendance`. Percobaan yang ditolak dicatat di `audit_logs` dengan aksi `ATTENDANCE_REJECTED` (kode alasan, jarak, dan akurasi), **tanpa** koordinat asli siswa.
 
    4a. **Sesi absensi.** Satu sesi per jadwal (atau kegiatan) per `session_date`, dijaga unique di database. Sesi bisa dibuka mulai 15 menit sebelum jam mulai (`OPEN_SESSION_EARLY_MINUTES`). Sesi pelajaran hanya bisa dibuka untuk jadwal aktif, pada tanggal di dalam semester jadwal itu. Jika sesi hari itu sudah ada, misalnya guru menutup lalu membuka lagi atau menekan tombol dua kali, sesi dan QR yang sama dipakai kembali, dan dibuka lagi jika sudah ditutup.
@@ -546,7 +566,7 @@ Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan di
 6. **Hapus berantai hanya untuk data turunan.** Menghapus `attendance` boleh ikut menghapus `attendance_events` miliknya, tetapi tidak sebaliknya.
 7. **Izin, sakit, dispensasi, dan alpa (MD-02).** Pengajuan berstatus `APPROVED` dibaca saat menyusun rekap, tidak membuat baris `attendance`. **Alpa** = siswa peserta sesi pelajaran (aturan 10) yang **sudah berakhir** (ditutup atau lewat `expires_at`), tanpa baris `attendance`, dan tanpa izin, sakit, atau dispensasi `APPROVED` pada tanggal sesi. Dihitung saat laporan dibuat, sehingga hari libur dan hari tanpa pelajaran otomatis tidak menghasilkan alpa. Kelemahannya: jika guru lupa membuka sesi, tidak ada alpa untuk pelajaran itu. Persentase kehadiran = (Hadir + Terlambat + Dispensasi) / jumlah sesi yang sudah berakhir.
 
-   7a. **Absen selesai (FR-09, FR-10).** Pemantauan lokasi berkala tidak dipakai. Sebagai gantinya siswa melakukan absen selesai (`check_out_at`, kejadian `CHECK_OUT` dengan pemeriksaan radius) mulai 2/3 durasi pelajaran (`CHECKOUT_AFTER_PERCENT`, dihitung dari jam mulai jadwal) sampai `CHECKOUT_GRACE_MINUTES` (10) menit setelah pelajaran berakhir. Absen masuk ditutup saat pelajaran berakhir. `attendance_sessions.expires_at` = jam selesai + 10 menit. Siswa yang hadir tetapi `check_out_at` kosong setelah sesi berakhir ditampilkan "Tidak absen selesai" di laporan, tanpa mengubah status Hadir atau Terlambat. Kolom `monitoring_status` dan nilai `HEARTBEAT` sudah dihapus di iterasi 4 (D-08).
+   7a. **Absen selesai (FR-09, FR-10).** Pemantauan lokasi berkala tidak dipakai. Sebagai gantinya siswa melakukan absen selesai (`check_out_at`, kejadian `CHECK_OUT` dengan pemeriksaan radius) mulai sekian persen durasi pelajaran (awalnya 67%, dihitung dari jam mulai jadwal) sampai sekian menit (awalnya 10) setelah pelajaran berakhir. Kedua angka diatur Admin TU di menu **Pengaturan** (`app_settings.checkout`). Absen masuk ditutup saat pelajaran berakhir. `attendance_sessions.expires_at` = jam selesai + tambahan menit yang berlaku saat sesi dibuka. Siswa yang hadir tetapi `check_out_at` kosong setelah sesi berakhir ditampilkan "Tidak absen selesai" di laporan, tanpa mengubah status Hadir atau Terlambat. Kolom `monitoring_status` dan nilai `HEARTBEAT` sudah dihapus di iterasi 4 (D-08).
 
    7b. **Absen manual (MD-01).** Hanya guru pemilik sesi atau Admin TU, hanya pada tanggal yang sama dengan sesi (selama aktif maupun setelah ditutup), untuk siswa peserta yang belum punya baris `attendance`. Menyimpan `method = MANUAL`, `manual_reason`, status pilihan guru, dan `check_in_at` = waktu server saat ditandai. Absen manual tidak punya absen selesai, jadi tidak ditandai "Tidak absen selesai". Pembatalan (hanya untuk baris `MANUAL`) menghapus baris itu. Keduanya dicatat di `audit_logs`.
 

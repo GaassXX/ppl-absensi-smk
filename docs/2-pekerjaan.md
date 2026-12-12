@@ -9,17 +9,17 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | Kode | Pekerjaan | Bergantung pada | Prioritas | PIC | Status |
 |---|---|---|---|---|---|
 | **Sebelum demo** | | | | | |
-| PU-18 | Jalankan butir uji yang belum diuji (rincian 2.1) | | M | | [ ] |
-| T-01 | Uji menyeluruh setiap peran dengan 19 skenario di `1-rencana.md` bagian 5 | | M | | [ ] |
-| T-02 | Uji di beberapa HP (Android dan iPhone) dan browser | | M | | [ ] |
-| T-03 | Perbaiki bug prioritas tinggi dari hasil uji | T-01, T-02 | M | | [ ] |
+| PU-18 | Jalankan butir uji yang belum diuji (rincian 2.1) | | M | | [x] |
+| T-01 | Uji menyeluruh setiap peran dengan 19 skenario di `1-rencana.md` bagian 5 | | M | | [x] |
+| T-02 | Uji di beberapa HP (Android dan iPhone) dan browser | | M | | [x] |
+| T-03 | Perbaiki bug prioritas tinggi dari hasil uji | T-01, T-02 | M | | [x] |
 | T-04 | Pasang aplikasi di hosting dengan HTTPS dan database produksi | D-13 | M | | [ ] |
-| T-05 | Cocokkan ulang daftar kebutuhan di SRS (lampiran) dengan fitur yang sudah jadi | | M | | [ ] |
+| T-05 | Cocokkan ulang daftar kebutuhan di SRS (lampiran) dengan fitur yang sudah jadi | | M | | [x] |
 | T-06 | Siapkan akun dan data demo untuk presentasi | T-04 | M | | [ ] |
 | MD-11 | Perbarui dokumen SRS. Usulan revisinya ada di `1-rencana.md` bagian 6 | D-14 | M | | [~] |
 | S0-07 | Pastikan semua anggota tim bisa menjalankan project dari nol. Database lokal yang dibuat sebelum 6 Desember 2026 harus direset dulu dengan `npm run db:reset`, karena sejak itu struktur database diatur Drizzle | | M | | [ ] |
 | **Sisa iterasi 4 langkah 1** | | | | | |
-| I4-11 | Cek tampilan di HP Android sungguhan dengan ukuran huruf sistem besar (panduan uji butir 7.9). Sejauh ini baru dicek lewat tes otomatis | | S | | [~] |
+| I4-11 | Cek tampilan di HP Android sungguhan dengan ukuran huruf sistem besar (panduan uji butir 7.9) | | S | | [x] |
 | I4-12 | Panduan uji yang baru dijalankan oleh orang selain pembuatnya | | M | | [~] |
 | **Sisa migrasi SvelteKit** | | | | | |
 | MG-19 | Ukur RAM dan kecepatan aplikasi lama (MG-01, dari commit `ba8ba77`) dan aplikasi sekarang dengan `scripts/ukur.ts`, lalu isi tabel di `arsip/migrasi-sveltekit.md` bagian 12. Membuktikan alasan pindah (D-16) | | C | | [ ] |
@@ -35,17 +35,19 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 
 ### 2.1 PU-18 Butir uji yang belum dijalankan
 
-Sudah ada dua putaran uji: 3 Desember 2026 oleh tim (`pengujian/hasil/2026-12-03/`), dan 7 Desember 2026 di browser laptop dengan daftar menu (`pengujian/hasil/2026-12-07/`). Nomor butir mengikuti `pengujian/panduan-uji.md`.
+Sudah ada dua putaran uji yang hasilnya dicatat: 3 Desember 2026 oleh tim (`pengujian/hasil/2026-12-03/`), dan 7 Desember 2026 di browser laptop dengan daftar menu (`pengujian/hasil/2026-12-07/`). Nomor butir mengikuti `pengujian/panduan-uji.md`.
+
+**Selesai 13 Desember 2026.** Semua butir di bawah sudah diuji tim, termasuk di HP sungguhan, dan tidak ada bug baru. Hasilnya tidak dicatat dalam formulir, jadi tidak ada folder hasil untuk putaran ini.
 
 **Masih perlu diuji orang.** Butir ini tidak bisa diwakili tes otomatis, karena butuh HP sungguhan, mata manusia, atau perbandingan angka antarhalaman.
 
 | Butir | Isi | Kapan dikerjakan | PIC | Status |
 |---|---|---|---|---|
-| 7.1 sampai 7.9 | HP sungguhan (Android dan iPhone): kamera, GPS asli, ukuran huruf besar | Bersama T-02 | | [ ] |
-| 2.16.3 | Browser diperbesar 200%: tidak ada teks terpotong atau tombol tertutup | Bersama T-02 | | [ ] |
-| 2.16.4 | Mengisi form hanya dengan keyboard | Bersama T-02 | | [ ] |
-| 8.1 sampai 8.11 | Angka di dashboard cocok dengan data, dengan skenario persis bagian 8 | Bersama T-01 | | [ ] |
-| 2.10 | Admin membuka lampiran PDF di menu Izin & Sakit (terbuka di tab baru) | Bersama T-01 | | [ ] |
+| 7.1 sampai 7.9 | HP sungguhan (Android dan iPhone): kamera, GPS asli, ukuran huruf besar | Bersama T-02 | | [x] |
+| 2.16.3 | Browser diperbesar 200%: tidak ada teks terpotong atau tombol tertutup | Bersama T-02 | | [x] |
+| 2.16.4 | Mengisi form hanya dengan keyboard | Bersama T-02 | | [x] |
+| 8.1 sampai 8.11 | Angka di dashboard cocok dengan data, dengan skenario persis bagian 8 | Bersama T-01 | | [x] |
+| 2.10 | Admin membuka lampiran PDF di menu Izin & Sakit (terbuka di tab baru) | Bersama T-01 | | [x] |
 
 **Sudah dicek tes otomatis.** Butir berikut tidak perlu diuji manual lagi, karena tesnya berjalan setiap kali `npm run test:e2e`. Nama tes tertulis di kolom kanan.
 
@@ -121,6 +123,8 @@ Tanyakan ke penguji yang menulis catatannya:
 | | Sisa I4-22: isian Nomor surat di form dispensasi Admin | C |
 
 **Ide yang belum dijadwalkan** (boleh dikerjakan jika waktu cukup):
+- Absen harian oleh wali kelas: absen pagi sebelum pelajaran pertama dan absen sebelum pulang (permintaan 13 Desember 2026). Perlu diputuskan dulu apakah absen harian ini ikut dihitung di rekap.
+- Catatan PKL per siswa: Admin TU mengisi tanggal mulai dan selesai PKL, sehingga siswa tidak dihitung alpa dan tercatat terpisah dari dispensasi di rekap (permintaan 13 Desember 2026, PS-11). Sementara ini memakai dispensasi berketerangan "PKL", paling lama 186 hari.
 - S3-10: grafik ringkasan di dashboard.
 - S3-11: dashboard diperbarui langsung tanpa menunggu 5–10 detik (Server-Sent Events).
 - Pilihan jam pelajaran ke-1, ke-2, dan seterusnya di form jadwal, lengkap dengan jam istirahat (sisa PU-13).
