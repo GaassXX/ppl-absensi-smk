@@ -47,8 +47,10 @@
     <CardContent class="text-sm text-muted-foreground">
       <p class="rounded-lg bg-warning/10 px-3 py-2" data-testid="on-time-hint">
         Anda absen masuk pukul <span class="tabular-nums">{note.checkIn}</span>, lewat dari batas tepat waktu
-        <strong class="tabular-nums">{note.until}</strong> ({note.lateAfterMinutes} menit setelah sesi dibuka pukul
-        <span class="tabular-nums">{note.openedAt}</span>).
+        <strong class="tabular-nums">{note.until}</strong> ({note.lateAfterMinutes} menit setelah {note.lateFromOpened
+          ? "sesi dibuka"
+          : "pelajaran dimulai"} pukul
+        <span class="tabular-nums">{note.lateFrom}</span>).
       </p>
     </CardContent>
   {/if}

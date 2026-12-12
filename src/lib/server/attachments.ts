@@ -26,7 +26,7 @@ import type { CurrentUser } from "./auth.js";
 import { schoolDaysByClass } from "./attendance/report.js";
 import { config } from "./config.js";
 import { db } from "./db.js";
-import { isHomeroomOf } from "./homeroom.js";
+import { isHomeroomOf, teachesClass } from "./homeroom.js";
 import { logger } from "./logger.js";
 import { getStudentClassOn } from "./queries/academic.js";
 import { leaveAttachments, leaveRequests } from "./schema.js";
@@ -168,7 +168,7 @@ export async function attachmentFileOf(leaveRequestId: number) {
 
 /**
  * Siapa yang boleh membuka lampiran milik siswa ini: siswa itu sendiri, orang tuanya, wali kelasnya (kelas hari ini
- * atau kelas pada tanggal izin), Admin TU, dan Guru BK.
+ * atau kelas pada tanggal izin), guru yang mengajar kelasnya pada tanggal izin, Admin TU, dan Guru BK.
  */
 export async function canViewAttachment(user: CurrentUser, studentId: number, leaveDate: string) {
   if (user.role === "ADMIN" || user.role === "COUNSELOR") return true;
@@ -186,6 +186,9 @@ export async function canViewAttachment(user: CurrentUser, studentId: number, le
       const cls = await getStudentClassOn(studentId, date);
       if (cls && (await isHomeroomOf(user.id, cls.id))) return true;
     }
+    // Guru mapel yang mengajar kelas siswa pada tanggal izin, supaya bisa memastikan izinnya jelas (D-25).
+    const cls = await getStudentClassOn(studentId, leaveDate);
+    if (cls && (await teachesClass(user.id, cls.id, leaveDate))) return true;
   }
   return false;
 }

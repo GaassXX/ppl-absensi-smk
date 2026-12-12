@@ -43,3 +43,14 @@ export const dispensationSchema = z
 /** Cukup untuk satu periode PKL (sekitar 6 bulan). */
 export const DISPENSATION_MAX_DAYS = 186;
 export const DISPENSATION_MAX_AHEAD_DAYS = 60;
+
+/** D-25: catatan "izin tidak jelas" dari guru mapel untuk wali kelas. */
+export const leaveConcernSchema = z.object({
+  leaveId: z.coerce.number({ error: "Pengajuan tidak ditemukan." }).int().positive("Pengajuan tidak ditemukan."),
+  note: z
+    .string({ error: "Tuliskan apa yang tidak jelas." })
+    .overwrite(removeInvisible)
+    .trim()
+    .min(5, "Tuliskan apa yang tidak jelas, minimal 5 karakter.")
+    .max(300, "Catatan maksimal 300 karakter."),
+});

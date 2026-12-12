@@ -5,11 +5,16 @@
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  /** Contoh jendela absen selesai dengan aturan yang tersimpan, sama dengan hitungan di server (dibulatkan ke bawah). */
+  const checkoutExamples = $derived(
+    [45, 90].map((minutes) => ({ minutes, opensAt: Math.floor((minutes * data.checkout.afterPercent) / 100) })),
+  );
 </script>
 
 <PageHeader
   title="Pengaturan"
-  description="Pengaturan laporan untuk Guru BK dan wali kelas, jam pelajaran untuk form jadwal, dan lampiran surat izin."
+  description="Pengaturan laporan untuk Guru BK dan wali kelas, jam pelajaran dan absen selesai, serta lampiran surat izin."
 />
 <ActionForm action="?/attention" submitLabel="Simpan pengaturan">
   <FormSection title="Siswa perlu perhatian">
@@ -75,11 +80,54 @@
   </FormSection>
 </ActionForm>
 
+<ActionForm action="?/checkout" submitLabel="Simpan aturan absen selesai" class="mt-8 flex max-w-xl flex-col gap-5">
+  <FormSection title="Absen selesai">
+    <p class="text-sm text-muted-foreground">
+      Siswa memindai QR lagi menjelang akhir setiap pelajaran untuk menunjukkan ia masih di sekolah. Waktunya dihitung dari
+      panjang pelajaran masing-masing, jadi pelajaran yang lebih panjang otomatis dibuka lebih lambat.
+    </p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <TextField
+        name="afterPercent"
+        label="Dibuka setelah (% pelajaran)"
+        type="number"
+        inputmode="numeric"
+        min={50}
+        max={95}
+        defaultValue={data.checkout.afterPercent}
+        hint="Antara 50 dan 95. Umumnya 67 (dua pertiga pelajaran)."
+        required
+      />
+      <TextField
+        name="graceMinutes"
+        label="Ditutup setelah selesai (menit)"
+        type="number"
+        inputmode="numeric"
+        min={0}
+        max={30}
+        defaultValue={data.checkout.graceMinutes}
+        hint="Antara 0 dan 30. Isi 0 jika harus selesai tepat saat pelajaran berakhir."
+        required
+      />
+    </div>
+    <ul class="list-disc pl-5 text-sm text-muted-foreground" data-testid="checkout-examples">
+      {#each checkoutExamples as e (e.minutes)}
+        <li>
+          Pelajaran {e.minutes} menit: absen selesai dibuka di menit ke-{e.opensAt}, ditutup {data.checkout.graceMinutes} menit setelah
+          pelajaran selesai.
+        </li>
+      {/each}
+    </ul>
+    <p class="text-sm text-muted-foreground">Contoh di atas memakai aturan yang sudah disimpan.</p>
+  </FormSection>
+</ActionForm>
+
 <ActionForm action="?/attachment" submitLabel="Simpan aturan lampiran" class="mt-8 flex max-w-xl flex-col gap-5">
   <FormSection title="Lampiran surat izin dan surat dokter">
     <p class="text-sm text-muted-foreground">
       Siswa bisa melampirkan foto atau PDF surat saat mengajukan izin atau sakit. Lampiran hanya bisa dibuka siswa itu, orang
-      tuanya, wali kelasnya, Guru BK, dan Admin TU. Perubahan hanya berlaku untuk pengajuan berikutnya.
+      tuanya, wali kelasnya, guru yang mengajar di kelasnya, Guru BK, dan Admin TU. Perubahan hanya berlaku untuk pengajuan
+      berikutnya.
     </p>
     <TextField
       name="sickNoteMinDays"

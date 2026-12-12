@@ -99,8 +99,8 @@
         Minta siswa scan QR ini langsung dari layar, lewat menu <strong>Absen</strong>, untuk absen masuk (sampai {data.times
           .end}). Foto QR tidak bisa dipakai setelah QR berganti. Siswa yang absen masuk setelah pukul
         <strong>{data.onTimeUntil}</strong>
-        ({data.lateAfterMinutes} menit setelah sesi dibuka pukul
-        {data.openedAt}) tercatat Terlambat. Tampilkan QR lagi mulai pukul <strong>{data.times.checkoutOpensAt}</strong> untuk
+        ({data.lateAfterMinutes} menit setelah {data.lateFromOpened ? "sesi dibuka" : "pelajaran dimulai"} pukul
+        {data.lateFrom}) tercatat Terlambat. Tampilkan QR lagi mulai pukul <strong>{data.times.checkoutOpensAt}</strong> untuk
         <strong>absen selesai</strong> (sampai {data.times.checkoutClosesAt}).
       </p>
       <ConfirmActionButton

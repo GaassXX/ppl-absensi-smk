@@ -9,6 +9,7 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { DispensationRow } from "#lib/server/dispensation.js";
   import { selectClassName } from "#lib/styles.js";
+  import { DISPENSATION_MAX_AHEAD_DAYS, DISPENSATION_MAX_DAYS, LEAVE_MAX_BACKDATE_DAYS } from "#lib/validation/leave.js";
 
   let {
     basePath,
@@ -102,6 +103,30 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
+  <!-- Permintaan 13 Desember 2026: aturan dispensasi harus jelas, jadi ditulis di halaman ini, bukan hanya di dokumen.
+       Angkanya sama dengan pemeriksaan di #lib/server/dispensation.ts. -->
+  <section class="surface flex flex-col gap-2 p-4" aria-labelledby="dispensation-rules" data-testid="dispensation-rules">
+    <h2 id="dispensation-rules" class="font-semibold">Aturan dispensasi</h2>
+    <ul class="flex list-disc flex-col gap-1 pl-5 text-sm">
+      <li>
+        Untuk siswa yang mengikuti <strong>kegiatan resmi sekolah</strong>, misalnya lomba, OSIS, paskibra, atau PKL. Siapkan
+        surat tugas atau surat dispensasi dari sekolah sebagai bukti.
+      </li>
+      <li>
+        Dibuat oleh <strong>wali kelas</strong> untuk siswa kelasnya, atau oleh <strong>Admin TU</strong> untuk siswa kelas mana pun.
+      </li>
+      <li>
+        <strong>Langsung berlaku</strong> tanpa persetujuan lagi. Siswa <strong>dihitung hadir</strong>, dan tercatat di kolom
+        Dispensasi pada laporan.
+      </li>
+      <li>
+        Boleh dibuat paling cepat {DISPENSATION_MAX_AHEAD_DAYS} hari sebelum kegiatan, dan paling lambat {LEAVE_MAX_BACKDATE_DAYS} hari
+        setelah tanggal kegiatan. Satu dispensasi paling lama {DISPENSATION_MAX_DAYS} hari.
+      </li>
+      <li>Siswa yang sudah punya izin, sakit, atau dispensasi pada tanggal itu dilewati.</li>
+      <li>Salah input? Pembuatnya atau Admin TU bisa membatalkan dari daftar di bawah.</li>
+    </ul>
+  </section>
   {#if notHomeroomMessage}
     <p role="status" class="surface p-4 text-sm" data-testid="not-homeroom">{notHomeroomMessage}</p>
   {:else}

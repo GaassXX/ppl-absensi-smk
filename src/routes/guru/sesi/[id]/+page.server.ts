@@ -14,12 +14,13 @@ import { logAudit } from "#lib/server/audit.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { requireTeacher } from "#lib/server/homeroom.js";
+import { cancelLeaveConcern, saveLeaveConcern } from "#lib/server/leave-concern.js";
 import { requireId } from "#lib/server/params.js";
 import { attendanceSessions } from "#lib/server/schema.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-  const user = requireRole(locals, "TEACHER");
+  const { user, teacherId, homeroomClasses } = await requireTeacher(locals);
   const id = requireId(params.id);
   const session = await db.query.attendanceSessions.findFirst({
     where: { id },
@@ -28,7 +29,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   // Guru hanya bisa melihat sesinya sendiri.
   if (!session || session.teacher.userId !== user.id) error(404, "Halaman tidak ditemukan");
 
-  const data = await getSessionPageData(session);
+  const data = await getSessionPageData(session, {
+    teacherId,
+    homeroomClassIds: homeroomClasses.map((c) => c.id),
+  });
   // Isi QR: alamat halaman absen siswa beserta kode yang berganti setiap 30 detik (I4-21), sehingga bisa dipindai juga
   // dengan aplikasi kamera HP. Gambarnya dibuat di server (data URL), sama seperti di aplikasi lama. Halaman memuat
   // ulang data tepat saat QR berganti (`qr.msLeft`).
@@ -67,4 +71,15 @@ export const actions: Actions = {
     recordManualAttendance(requireRole(locals, "TEACHER"), requireId(params.id), await request.formData()),
 
   cancelManual: async ({ locals, request }) => cancelManualAttendance(requireRole(locals, "TEACHER"), await request.formData()),
+
+  /** D-25: guru mapel menandai izin yang tidak jelas, untuk diputuskan wali kelas. */
+  concern: async ({ locals, request }) => {
+    const { user, teacherId } = await requireTeacher(locals);
+    return saveLeaveConcern(user, teacherId, await request.formData());
+  },
+
+  cancelConcern: async ({ locals, request }) => {
+    const { user, teacherId } = await requireTeacher(locals);
+    return cancelLeaveConcern(user, teacherId, await request.formData());
+  },
 };

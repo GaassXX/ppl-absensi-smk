@@ -1,7 +1,7 @@
 // Guru dan wali kelas (MD-03 sampai MD-05), dari src/lib/homeroom.ts. Pemanggil wajib sudah memanggil requireRole.
 // `isHomeroomOfStudent` di file lama tidak dipindah karena tidak dipakai halaman mana pun.
 import { redirect } from "@sveltejs/kit";
-import { compareClasses } from "#lib/academic.js";
+import { compareClasses, dbDate } from "#lib/academic.js";
 import { requireRole } from "./auth.js";
 import { db } from "./db.js";
 import { getCurrentAcademicYear } from "./queries/academic.js";
@@ -49,4 +49,22 @@ export async function getHomeroomTeacher(classId: number) {
 export async function isHomeroomOf(userId: number, classId: number) {
   const teacher = await getHomeroomTeacher(classId);
   return !!teacher && teacher.userId === userId;
+}
+
+/**
+ * Apakah pengguna (guru) mengajar di kelas tersebut: punya jadwal aktif untuk kelas itu di semester yang memuat
+ * `date` ("YYYY-MM-DD"). Dipakai supaya guru mapel bisa melihat lampiran izin dan menandai izin yang tidak jelas.
+ */
+export async function teachesClass(userId: number, classId: number, date: string) {
+  const day = dbDate(date);
+  const schedule = await db.query.schedules.findFirst({
+    where: {
+      classId,
+      isActive: true,
+      teacher: { userId },
+      semester: { startDate: { lte: day }, endDate: { gte: day } },
+    },
+    columns: { id: true },
+  });
+  return !!schedule;
 }

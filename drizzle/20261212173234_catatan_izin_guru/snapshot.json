@@ -1,0 +1,271 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3f4e18f8-1e1f-4a55-8518-db39cad2d81a",
+  "prevIds": [
+    "926a61c8-d110-4e1e-88b9-2ead75bde6d8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_concerns"
+      ],
+      "writes": [
+        "s|tbl|public.leave_concerns",
+        "n|tbl|public.leave_concerns",
+        "e|tbl|public.leave_concerns",
+        "n|rel|public.leave_concerns",
+        "n|type|public.leave_concerns",
+        "n|rel|public.leave_concerns_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "leave_concerns",
+        "leave_concerns_leave_request_id_teacher_id_key"
+      ],
+      "writes": [
+        "s|idx|public.leave_concerns_leave_request_id_teacher_id_key",
+        "n|idx|public.leave_concerns_leave_request_id_teacher_id_key",
+        "e|idx|public.leave_concerns_leave_request_id_teacher_id_key",
+        "n|rel|public.leave_concerns_leave_request_id_teacher_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.leave_concerns",
+        "n|sch|public",
+        "n|col|public.leave_concerns.leave_request_id",
+        "n|col|public.leave_concerns.teacher_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_concerns"
+      ],
+      "writes": [
+        "s|fk|public.leave_concerns.leave_concerns_leave_request_id_fkey",
+        "n|fk|public.leave_concerns.leave_concerns_leave_request_id_fkey",
+        "e|fk|public.leave_concerns.leave_concerns_leave_request_id_fkey",
+        "n|con|public.leave_concerns.leave_concerns_leave_request_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.leave_concerns",
+        "n|sch|public",
+        "n|tbl|public.leave_requests",
+        "n|sch|public",
+        "n|col|public.leave_concerns.leave_request_id",
+        "n|col|public.leave_requests.id",
+        "e|uniqueness|public.leave_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "leave_concerns"
+      ],
+      "writes": [
+        "s|fk|public.leave_concerns.leave_concerns_teacher_id_fkey",
+        "n|fk|public.leave_concerns.leave_concerns_teacher_id_fkey",
+        "e|fk|public.leave_concerns.leave_concerns_teacher_id_fkey",
+        "n|con|public.leave_concerns.leave_concerns_teacher_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.leave_concerns",
+        "n|sch|public",
+        "n|tbl|public.teachers",
+        "n|sch|public",
+        "n|col|public.leave_concerns.teacher_id",
+        "n|col|public.teachers.id",
+        "e|uniqueness|public.teachers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "leave_concerns",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "leave_request_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "teacher_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "created_at",
+        "type": "timestamp(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "CURRENT_TIMESTAMP",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "leave_concerns_leave_request_id_teacher_id_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "leave_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "teacher_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "leave_concerns_leave_request_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "leave_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "leave_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "leave_concerns_teacher_id_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "teacher_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "teachers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "leave_concerns",
+        "name": "leave_concerns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -73,16 +73,23 @@ export async function getLeaveQueue(classIds: number[] | null, status: LeaveStat
         reviewer: { columns: { username: true }, with: USER_NAME_WITH },
         // I4-16: lampiran surat, dilihat wali kelas sebelum mengonfirmasi.
         attachment: { columns: { id: true, mimeType: true, deletedAt: true } },
+        // D-25: catatan "izin tidak jelas" dari guru mapel, bahan pertimbangan wali kelas.
+        concerns: {
+          columns: { teacherId: true, note: true },
+          with: { teacher: { columns: { name: true } } },
+          orderBy: { createdAt: "asc" },
+        },
       },
     }),
     countPendingLeaves(classIds),
   ]);
-  const leaves = rows.map(({ student: { enrollments, ...student }, reviewer, ...leave }) => {
+  const leaves = rows.map(({ student: { enrollments, ...student }, reviewer, concerns, ...leave }) => {
     const cls = enrollments[0]?.class;
     return {
       ...leave,
       student: { ...student, className: cls?.name ?? null, homeroomName: cls?.homeroomTeacher?.name ?? null },
       reviewerName: reviewer ? userDisplayName(reviewer) : null,
+      concerns: concerns.map((c) => ({ teacherId: c.teacherId, teacherName: c.teacher.name, note: c.note })),
       // Diformat di server dengan zona waktu sekolah; #lib/server/config.js tidak bisa dipakai di browser.
       createdText: formatDate(leave.createdAt, config.timezone, { weekday: undefined, month: "short", year: undefined }),
     };

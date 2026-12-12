@@ -53,3 +53,25 @@ export type AttachmentSettings = z.infer<typeof attachmentSettingsSchema>;
 
 /** Surat dokter wajib untuk sakit 5 hari sekolah atau lebih (keputusan 3 Desember 2026). */
 export const DEFAULT_ATTACHMENT_SETTINGS: AttachmentSettings = { sickNoteMinDays: 5, keepSemesters: 1 };
+
+/**
+ * Permintaan 13 Desember 2026: jendela absen selesai (absen pulang per pelajaran) diatur Admin TU, bukan file
+ * environment. Dihitung dari panjang setiap pelajaran, jadi pelajaran yang lebih panjang otomatis dibuka lebih lambat.
+ */
+export const checkoutSchema = z.object({
+  afterPercent: z.coerce
+    .number({ error: "Bagian pelajaran harus berupa angka." })
+    .int("Bagian pelajaran harus bilangan bulat.")
+    .min(50, "Absen selesai paling cepat dibuka setelah 50% pelajaran.")
+    .max(95, "Absen selesai paling lambat dibuka setelah 95% pelajaran."),
+  graceMinutes: z.coerce
+    .number({ error: "Tambahan waktu harus berupa angka." })
+    .int("Tambahan waktu harus bilangan bulat.")
+    .min(0, "Tambahan waktu minimal 0 menit.")
+    .max(30, "Tambahan waktu maksimal 30 menit."),
+});
+
+export type CheckoutSettings = z.infer<typeof checkoutSchema>;
+
+/** Dibuka setelah 2/3 pelajaran, ditutup 10 menit setelah pelajaran selesai (keputusan 4 November 2026). */
+export const DEFAULT_CHECKOUT: CheckoutSettings = { afterPercent: 67, graceMinutes: 10 };

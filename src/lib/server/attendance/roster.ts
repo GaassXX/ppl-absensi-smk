@@ -17,6 +17,7 @@ export type RosterRow = {
   nis: string;
   name: string;
   className: string;
+  classId: number | null;
   status: RosterStatus;
   attendanceId: number | null;
   checkInAt: Date | null;
@@ -33,6 +34,20 @@ export type RosterRow = {
    * Siswa tetap dihitung hadir; guru hanya diberi tahu supaya bisa memastikan siswanya ada di kelas.
    */
   approvedLeave: LeaveType | null;
+  /**
+   * Izin/sakit/dispensasi yang berlaku di tanggal sesi untuk siswa yang tidak absen (D-25): alasan, lampiran, dan
+   * catatan "izin tidak jelas" dari guru mapel, supaya guru tahu kenapa siswanya tidak hadir.
+   */
+  leave: RosterLeave | null;
+};
+
+export type RosterLeave = {
+  id: number;
+  type: LeaveType;
+  status: "APPROVED" | "PENDING";
+  reason: string;
+  attachment: { id: number; mimeType: string; deletedAt: Date | null } | null;
+  concerns: { teacherId: number; teacherName: string; note: string }[];
 };
 
 export async function getSessionRoster(
@@ -48,7 +63,7 @@ export async function getSessionRoster(
     orderBy: { name: "asc" },
     columns: { id: true, nis: true, name: true },
     with: {
-      enrollments: { where: enrolledOn(date), columns: {}, with: { class: { columns: { name: true } } }, limit: 1 },
+      enrollments: { where: enrolledOn(date), columns: {}, with: { class: { columns: { id: true, name: true } } }, limit: 1 },
       attendances: {
         where: { sessionId: session.id },
         columns: { id: true, status: true, checkInAt: true, checkOutAt: true, method: true, manualReason: true },
@@ -56,13 +71,25 @@ export async function getSessionRoster(
       },
       leaveRequests: {
         where: { status: { in: ["APPROVED", "PENDING"] }, dateFrom: { lte: sessionDate }, dateTo: { gte: sessionDate } },
-        columns: { type: true, status: true },
+        columns: { id: true, type: true, status: true, reason: true },
+        with: {
+          attachment: { columns: { id: true, mimeType: true, deletedAt: true } },
+          concerns: {
+            columns: { teacherId: true, note: true },
+            with: { teacher: { columns: { name: true } } },
+            orderBy: { createdAt: "asc" },
+          },
+        },
       },
     },
   });
 
   const students = found
-    .map(({ enrollments, ...s }) => ({ ...s, className: enrollments[0]?.class.name ?? "-" }))
+    .map(({ enrollments, ...s }) => ({
+      ...s,
+      className: enrollments[0]?.class.name ?? "-",
+      classId: enrollments[0]?.class.id ?? null,
+    }))
     .sort((a, b) => compareClassNames(a.className, b.className) || a.name.localeCompare(b.name, "id"));
 
   const flags = locationFlags(students.map((s) => ({ id: s.id, locations: s.attendances[0]?.events ?? [] })));
@@ -76,6 +103,7 @@ export async function getSessionRoster(
       nis: s.nis,
       name: s.name,
       className: s.className,
+      classId: s.classId,
       status,
       attendanceId: attendance?.id ?? null,
       checkInAt: attendance?.checkInAt ?? null,
@@ -85,6 +113,17 @@ export async function getSessionRoster(
       manualReason: attendance?.method === "MANUAL" ? attendance.manualReason : null,
       locationFlags: flags.get(s.id) ?? [],
       approvedLeave: attendance && leave?.status === "APPROVED" ? leave.type : null,
+      leave:
+        !attendance && leave
+          ? {
+              id: leave.id,
+              type: leave.type,
+              status: leave.status === "APPROVED" ? "APPROVED" : "PENDING",
+              reason: leave.reason,
+              attachment: leave.attachment ?? null,
+              concerns: leave.concerns.map((c) => ({ teacherId: c.teacherId, teacherName: c.teacher.name, note: c.note })),
+            }
+          : null,
     };
   });
 

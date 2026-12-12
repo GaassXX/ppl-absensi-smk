@@ -3,12 +3,15 @@ import { z } from "zod";
 import {
   attachmentSettingsSchema,
   attentionSchema,
+  checkoutSchema,
   DEFAULT_ATTACHMENT_SETTINGS,
   DEFAULT_ATTENTION,
+  DEFAULT_CHECKOUT,
   DEFAULT_LESSON,
   lessonSchema,
   type AttachmentSettings,
   type AttentionSettings,
+  type CheckoutSettings,
   type LessonSettings,
 } from "#lib/validation/settings.js";
 import type { JsonValue } from "./schema.js";
@@ -18,6 +21,7 @@ import { appSettings } from "./schema.js";
 const ATTENTION_KEY = "attention";
 const LESSON_KEY = "lesson";
 const ATTACHMENT_KEY = "attachment";
+const CHECKOUT_KEY = "checkout";
 const ATTACHMENT_CLEANUP_KEY = "attachment_cleanup";
 
 async function readSetting(key: string) {
@@ -56,6 +60,14 @@ export async function getAttachmentSettings(): Promise<AttachmentSettings> {
 }
 
 export const saveAttachmentSettings = (value: AttachmentSettings) => saveSetting(ATTACHMENT_KEY, value);
+
+/** Jendela absen selesai per pelajaran. Nilai yang rusak atau belum diatur memakai default. */
+export async function getCheckoutSettings(): Promise<CheckoutSettings> {
+  const parsed = checkoutSchema.safeParse(await readSetting(CHECKOUT_KEY));
+  return parsed.success ? parsed.data : DEFAULT_CHECKOUT;
+}
+
+export const saveCheckoutSettings = (value: CheckoutSettings) => saveSetting(CHECKOUT_KEY, value);
 
 const cleanupStatusSchema = z.object({ at: z.string(), expired: z.number(), orphans: z.number() });
 

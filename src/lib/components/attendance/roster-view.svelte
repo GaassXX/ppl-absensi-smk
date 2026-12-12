@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ringkasan dan tabel daftar hadir satu sesi (FR-13), dari roster-view.tsx. Dipakai guru dan Admin TU.
   // Halaman yang memakainya menyediakan action `manual` dan `cancelManual` (#lib/server/attendance/manual.ts).
+  import { resolve } from "$app/paths";
   import MapPinOff from "@lucide/svelte/icons/map-pin-off";
   import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
   import { ConfirmActionButton } from "#lib/components/form/index.js";
@@ -9,6 +10,8 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
   import type { SessionPageData } from "#lib/server/attendance/session-page.js";
   import AttendanceBadge from "./attendance-badge.svelte";
+  import LeaveAttachment from "./leave-attachment.svelte";
+  import LeaveConcernForm from "./leave-concern-form.svelte";
   import ManualAttendanceForm from "./manual-attendance-form.svelte";
 
   let {
@@ -123,6 +126,33 @@
                   Hari ini tercatat {LEAVE_TYPE_LABEL[r.approvedLeave].toLowerCase()}, tetapi siswa absen sendiri. Ia dihitung
                   hadir di pelajaran ini. Pastikan ia benar-benar ada di kelas.
                 </p>
+              {/if}
+              {#if r.leave}
+                <!-- D-25: alasan izin, lampiran, dan catatan guru mapel, supaya guru tahu kenapa siswanya tidak hadir. -->
+                <div
+                  class="mt-1 flex max-w-72 flex-col gap-1 text-sm whitespace-normal max-md:ml-auto max-md:items-end"
+                  data-testid="roster-leave"
+                >
+                  <p class="text-muted-foreground">
+                    {r.leave.type === "DISPENSASI" ? "Kegiatan" : "Alasan"}: {r.leave.reason}
+                  </p>
+                  <LeaveAttachment attachment={r.leave.attachment} />
+                  {#each r.leave.concerns as c (c.teacherId)}
+                    <p class="rounded-md bg-warning/10 px-2 py-1" data-testid="leave-concern">
+                      Ditandai tidak jelas oleh <strong>{c.teacherName}</strong>: {c.note}
+                    </p>
+                  {/each}
+                  {#if r.concern?.kind === "homeroom" && r.leave.status === "PENDING"}
+                    <p class="text-muted-foreground">
+                      Anda wali kelasnya. Setujui atau tolak di menu
+                      <a href={resolve("/guru/izin")} class="font-medium text-primary underline-offset-4 hover:underline">
+                        Izin
+                      </a>.
+                    </p>
+                  {:else if r.concern?.kind === "teacher"}
+                    <LeaveConcernForm leaveId={r.leave.id} studentName={r.name} myNote={r.concern.myNote} />
+                  {/if}
+                </div>
               {/if}
               {#each r.locationFlags as flag (flag)}
                 <p class="mt-1 max-w-64 text-sm whitespace-normal text-muted-foreground">{flag}</p>

@@ -86,6 +86,11 @@
             <div class="flex flex-col gap-2">
               <span>{l.reason}</span>
               <LeaveAttachment attachment={l.attachment} />
+              {#each l.concerns as c (c.teacherId)}
+                <p class="rounded-md bg-warning/10 px-2 py-1 text-sm" data-testid="leave-concern">
+                  Guru mapel <strong>{c.teacherName}</strong> menandai tidak jelas: {c.note}
+                </p>
+              {/each}
             </div>
           </TableCell>
           <TableCell class="max-md:order-2 max-md:pt-1">

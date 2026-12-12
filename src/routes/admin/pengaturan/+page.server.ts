@@ -1,5 +1,6 @@
 // MD-08 dan PU-13: pengaturan laporan dan jam pelajaran (MG-10), dari src/app/admin/pengaturan/.
 // I4-16: aturan lampiran surat izin (wajib surat dokter dan masa simpan) beserta pembersihannya.
+// 13 Desember 2026: jendela absen selesai per pelajaran, sebelumnya di file environment.
 import { fail } from "@sveltejs/kit";
 import { invalidForm, type FormState } from "#lib/forms.js";
 import { cleanupAttachments, getAttachmentStats } from "#lib/server/attachments.js";
@@ -10,20 +11,23 @@ import {
   getAttachmentCleanupStatus,
   getAttachmentSettings,
   getAttentionSettings,
+  getCheckoutSettings,
   getLessonSettings,
   saveAttachmentSettings,
   saveAttentionSettings,
+  saveCheckoutSettings,
   saveLessonSettings,
 } from "#lib/server/settings.js";
 import { formatDate, formatTime } from "#lib/time.js";
-import { attachmentSettingsSchema, attentionSchema, lessonSchema } from "#lib/validation/settings.js";
+import { attachmentSettingsSchema, attentionSchema, checkoutSchema, lessonSchema } from "#lib/validation/settings.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
   requireRole(locals, "ADMIN");
-  const [attention, lesson, attachment, stats, cleanup] = await Promise.all([
+  const [attention, lesson, checkout, attachment, stats, cleanup] = await Promise.all([
     getAttentionSettings(),
     getLessonSettings(),
+    getCheckoutSettings(),
     getAttachmentSettings(),
     getAttachmentStats(),
     getAttachmentCleanupStatus(),
@@ -33,6 +37,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     attention,
     lesson,
+    checkout,
     attachment,
     attachmentStats: stats,
     lastCleanup:
@@ -79,6 +84,27 @@ export const actions: Actions = {
       detail: { key: "lesson", before, after: parsed.data },
     });
     return { success: true, message: "Lama jam pelajaran disimpan." } satisfies FormState;
+  },
+
+  /** Jendela absen selesai: dibuka setelah sekian persen pelajaran, ditutup sekian menit setelah pelajaran selesai. */
+  checkout: async ({ request, locals }) => {
+    const admin = requireRole(locals, "ADMIN");
+    const formData = await request.formData();
+    const parsed = checkoutSchema.safeParse({
+      afterPercent: formData.get("afterPercent"),
+      graceMinutes: formData.get("graceMinutes"),
+    });
+    if (!parsed.success) return fail(400, invalidForm(parsed.error, formData));
+
+    const before = await getCheckoutSettings();
+    await saveCheckoutSettings(parsed.data);
+    await logAudit({
+      userId: admin.id,
+      action: "SETTINGS_UPDATE",
+      entity: "app_settings",
+      detail: { key: "checkout", before, after: parsed.data },
+    });
+    return { success: true, message: "Aturan absen selesai disimpan." } satisfies FormState;
   },
 
   /** I4-16: batas hari sakit yang wajib surat dokter, dan masa simpan lampiran. */

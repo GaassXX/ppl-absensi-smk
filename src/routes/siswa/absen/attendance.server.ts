@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { isoDate } from "#lib/academic.js";
 import { checkLocation } from "#lib/attendance/geo.js";
-import { attendancePhase, attendanceStatus, isSessionOpen, onTimeDeadline } from "#lib/attendance/rules.js";
+import { attendancePhase, attendanceStatus, isSessionOpen } from "#lib/attendance/rules.js";
 import { SESSION_SOURCE_WITH, classLabel, includesClass, sessionClasses, sessionTitle } from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
 import { checkCheckoutConfirm, checkQrCode, checkoutConfirmCode, parseQrCode } from "#lib/server/attendance/qr-code.js";
@@ -21,6 +21,7 @@ import type { CurrentUser } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { isUniqueViolation } from "#lib/server/db-errors.js";
 import { getStudentClassOn } from "#lib/server/queries/academic.js";
+import { getCheckoutSettings } from "#lib/server/settings.js";
 import { attendance, attendanceEvents } from "#lib/server/schema.js";
 import { formatTime } from "#lib/time.js";
 
@@ -174,7 +175,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
   // 4. Tahap absen: masuk hanya sampai jam selesai; selesai hanya setelah 2/3 pelajaran
   const tz = config.timezone;
   const subject = `${sessionTitle(session)} (${classLabel(classes)})`;
-  const times = lessonTimes(session);
+  const times = lessonTimes(session, await getCheckoutSettings());
   const checkoutOpensAt = formatTime(times.opensAt, tz);
   const findExisting = () => db.query.attendance.findFirst({ where: { sessionId: session.id, studentId: student.id } });
   const existing = await findExisting();
@@ -265,7 +266,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
 
   // 7. Simpan absen masuk dan tentukan status Hadir/Terlambat. Prisma membuat baris absen dan catatan lokasinya
   //    dengan satu `create` bersarang; di Drizzle keduanya ditulis dalam satu transaksi.
-  const status = attendanceStatus(session.openedAt, now, config.lateAfterMinutes);
+  const status = attendanceStatus(times.lateFrom, now, config.lateAfterMinutes);
   try {
     const created = await db.transaction(async (tx) => {
       const [row] = await tx
@@ -299,7 +300,7 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
     throw error;
   }
 
-  const onTimeUntil = formatTime(onTimeDeadline(session.openedAt, config.lateAfterMinutes), tz, { seconds: true });
+  const onTimeUntil = formatTime(times.onTimeUntil, tz, { seconds: true });
   // Jam absen ditampilkan sampai detik jika Terlambat, agar bisa dibandingkan dengan batasnya.
   const time = formatTime(now, tz, { seconds: status === "TERLAMBAT" });
   return { kind: "checked_in", status, time, subject, checkoutOpensAt, onTimeUntil };

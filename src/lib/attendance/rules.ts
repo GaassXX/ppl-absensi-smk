@@ -2,16 +2,25 @@
 import type { AttendanceStatus } from "#lib/enums.js";
 
 /**
- * Batas absen masuk tepat waktu: `lateAfterMinutes` setelah sesi dibuka. Absen masuk sampai
- * saat ini (termasuk tepat pada saat ini) tercatat Hadir, setelahnya Terlambat.
+ * Patokan batas terlambat (D-24): jam mulai pelajaran. Jika guru baru membuka sesi setelah pelajaran dimulai,
+ * patokannya jam sesi pertama kali dibuka, karena siswa tidak bisa absen sebelum itu. Guru yang membuka sesi lebih
+ * awal tidak membuat siswa terlambat sebelum pelajaran dimulai.
  */
-export function onTimeDeadline(openedAt: Date, lateAfterMinutes: number) {
-  return new Date(openedAt.getTime() + lateAfterMinutes * 60_000);
+export function lateBase(lessonStart: Date, openedAt: Date) {
+  return openedAt > lessonStart ? openedAt : lessonStart;
 }
 
-/** FR-08: Terlambat jika check-in lebih dari `lateAfterMinutes` setelah sesi dibuka. */
-export function attendanceStatus(openedAt: Date, checkInAt: Date, lateAfterMinutes: number): AttendanceStatus {
-  return checkInAt > onTimeDeadline(openedAt, lateAfterMinutes) ? "TERLAMBAT" : "HADIR";
+/**
+ * Batas absen masuk tepat waktu: `lateAfterMinutes` setelah patokan (`lateBase`). Absen masuk sampai
+ * saat ini (termasuk tepat pada saat ini) tercatat Hadir, setelahnya Terlambat.
+ */
+export function onTimeDeadline(base: Date, lateAfterMinutes: number) {
+  return new Date(base.getTime() + lateAfterMinutes * 60_000);
+}
+
+/** FR-08: Terlambat jika check-in lebih dari `lateAfterMinutes` setelah patokan (`lateBase`). */
+export function attendanceStatus(base: Date, checkInAt: Date, lateAfterMinutes: number): AttendanceStatus {
+  return checkInAt > onTimeDeadline(base, lateAfterMinutes) ? "TERLAMBAT" : "HADIR";
 }
 
 export type SessionWindow = { ok: true } | { ok: false; reason: "WRONG_DAY" | "TOO_EARLY" | "ENDED"; opensAtMinutes?: number };

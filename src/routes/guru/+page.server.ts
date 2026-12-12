@@ -20,6 +20,7 @@ import { requireTeacher } from "#lib/server/homeroom.js";
 import { enrollmentCoversSql, getCurrentSemester } from "#lib/server/queries/academic.js";
 import { attendanceSessions, classEnrollments, leaveRequests } from "#lib/server/schema.js";
 import { schoolNow } from "#lib/server/school-time.js";
+import { getCheckoutSettings } from "#lib/server/settings.js";
 import { formatDate, hhmmToMinutes, zonedToUtc } from "#lib/time.js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -196,9 +197,13 @@ const WINDOW_MESSAGE = {
   ENDED: "Jam pelajaran ini sudah selesai.",
 } as const;
 
-/** QR berlaku sampai jam selesai ditambah waktu absen selesai (keputusan tim). Absen masuk tetap hanya sampai jam selesai. */
-function expiresAt(date: string, end: string) {
-  return new Date(zonedToUtc(date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000);
+/**
+ * QR berlaku sampai jam selesai ditambah tambahan waktu absen selesai di Pengaturan. Absen masuk tetap hanya sampai
+ * jam selesai.
+ */
+async function expiresAt(date: string, end: string) {
+  const { graceMinutes } = await getCheckoutSettings();
+  return new Date(zonedToUtc(date, end, config.timezone).getTime() + graceMinutes * 60_000);
 }
 
 export const actions: Actions = {
@@ -282,7 +287,7 @@ export const actions: Actions = {
             qrToken: randomBytes(32).toString("base64url"),
             sessionDate,
             openedAt: now.now,
-            expiresAt: expiresAt(now.date, end),
+            expiresAt: await expiresAt(now.date, end),
           })
           .returning({ id: attendanceSessions.id });
         sessionId = session.id;
@@ -365,7 +370,7 @@ export const actions: Actions = {
             qrToken: randomBytes(32).toString("base64url"),
             sessionDate,
             openedAt: now.now,
-            expiresAt: expiresAt(now.date, end),
+            expiresAt: await expiresAt(now.date, end),
           })
           .returning({ id: attendanceSessions.id });
         sessionId = session.id;

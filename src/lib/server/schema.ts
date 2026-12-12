@@ -694,6 +694,41 @@ export const leaveAttachments = pgTable(
   ],
 );
 
+/**
+ * Permintaan 13 Desember 2026: guru mapel yang mengajar kelas siswa menandai izin/sakit yang masih menunggu sebagai
+ * "tidak jelas", beserta alasannya. Keputusan tetap di wali kelas (D-25); catatan ini tampil di halaman konfirmasi.
+ * Satu guru satu catatan per pengajuan; mengirim lagi mengganti catatannya.
+ */
+export const leaveConcerns = pgTable(
+  "leave_concerns",
+  {
+    id: serial().primaryKey(),
+    leaveRequestId: integer("leave_request_id").notNull(),
+    teacherId: integer("teacher_id").notNull(),
+    note: text().notNull(),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.leaveRequestId],
+      foreignColumns: [leaveRequests.id],
+      name: "leave_concerns_leave_request_id_fkey",
+    })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    foreignKey({ columns: [table.teacherId], foreignColumns: [teachers.id], name: "leave_concerns_teacher_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("restrict"),
+    uniqueIndex("leave_concerns_leave_request_id_teacher_id_key").using(
+      "btree",
+      table.leaveRequestId.asc().nullsLast(),
+      table.teacherId.asc().nullsLast(),
+    ),
+  ],
+);
+
 /** Catatan tindak lanjut Guru BK per siswa. Hanya terlihat oleh BK dan wali kelas siswa. */
 export const counselingNotes = pgTable(
   "counseling_notes",
