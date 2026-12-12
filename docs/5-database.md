@@ -97,6 +97,13 @@ Lalu migrasi `drizzle/20261212181206_pkl`:
 |---|---|---|
 | Nilai `PKL` di `LeaveType` | Admin TU mencatat siswa yang sedang PKL beserta tanggal dan tempatnya. Tempat PKL disimpan di `reason` | D-27 |
 
+Lalu migrasi `drizzle/20261212183326_absen_harian`:
+
+| Perubahan | Alasan | Dasar |
+|---|---|---|
+| Kolom `attendance_sessions.class_id`, `start_time`, `end_time` | Absen harian wali kelas: satu sesi per kelas per hari, dengan jam masuk dan jam pulang yang disalin dari Pengaturan saat sesi dibuka | D-28 |
+| `attendance_sessions_source_check` menjadi tepat satu dari `schedule_id`, `event_id`, `class_id` | Sesi harian bukan sesi pelajaran dan bukan sesi kegiatan | D-28 |
+
 ## 3. Kekurangan Desain yang Ditemukan
 
 Ditinjau 2 Desember 2026. Kode memakai awalan `DB`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati.
@@ -359,6 +366,8 @@ Sesi absensi yang dibuka guru, berisi token QR.
 | teacher_id | integer | FK → teachers.id, NN | Guru pengajar, atau guru penanggung jawab untuk sesi kegiatan |
 | schedule_id | integer | FK → schedules.id, nullable | Terisi untuk sesi pelajaran (KBM) |
 | event_id | integer | FK → school_events.id, nullable | Terisi untuk sesi kegiatan (MD-09) |
+| class_id | integer | FK → classes.id, nullable | Terisi untuk absen harian wali kelas (D-28) |
+| start_time, end_time | time | nullable | Jam masuk dan jam pulang absen harian saat sesi dibuka. Hanya terisi untuk absen harian |
 | qr_token | varchar | UQ, NN | Token acak (minimal 32 byte, base64url) |
 | session_date | date | NN | Tanggal lokal sekolah saat sesi dibuka. Dasar semua query per tanggal |
 | opened_at | timestamp | NN, default now | Dipakai sebagai acuan batas terlambat |
@@ -366,8 +375,9 @@ Sesi absensi yang dibuka guru, berisi token QR.
 | status | SessionStatus | NN, default `ACTIVE` | |
 
 Constraint tambahan:
-- CHECK `attendance_sessions_source_check`: tepat satu dari `schedule_id` dan `event_id` yang terisi.
-- UQ (`schedule_id`, `session_date`) dan UQ (`event_id`, `session_date`): satu sesi per jadwal atau kegiatan per tanggal. Jika tombol buka sesi ditekan dua kali, permintaan kedua memakai sesi yang sudah dibuat.
+- CHECK `attendance_sessions_source_check`: tepat satu dari `schedule_id`, `event_id`, dan `class_id` yang terisi.
+- CHECK `attendance_sessions_daily_hours_check`: absen harian wajib punya `start_time` dan `end_time`, dengan jam pulang setelah jam masuk.
+- UQ (`schedule_id`, `session_date`), UQ (`event_id`, `session_date`), dan UQ (`class_id`, `session_date`): satu sesi per jadwal, kegiatan, atau kelas (absen harian) per tanggal. Jika tombol buka sesi ditekan dua kali, permintaan kedua memakai sesi yang sudah dibuat.
 
 ### 6.15 `attendance`
 Satu baris per siswa per sesi.
@@ -489,8 +499,8 @@ Pengaturan yang diubah Admin TU dari aplikasi.
 
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
-| key | varchar(50) | PK | `attention`, `lesson`, `checkout`, `attachment`, dan `attachment_cleanup` |
-| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). `checkout`: `{ "afterPercent": 67, "graceMinutes": 10 }`, jendela absen selesai (aturan 7a). `attachment`: `{ "sickNoteMinDays": 5, "keepSemesters": 1 }`, batas hari sekolah sakit yang wajib surat dokter dan masa simpan lampiran (I4-16). `attachment_cleanup`: waktu dan hasil pembersihan lampiran terakhir, diisi aplikasi. Nilai default dipakai jika belum diatur |
+| key | varchar(50) | PK | `attention`, `lesson`, `checkout`, `daily`, `attachment`, dan `attachment_cleanup` |
+| value | jsonb | NN | `attention`: `{ "alpaMin": 3, "lateMin": 5, "periodDays": 30 }`. `lesson`: `{ "lessonMinutes": 45 }`, lama 1 JP untuk tombol durasi di form jadwal (PU-13). `checkout`: `{ "afterPercent": 67, "graceMinutes": 10 }`, jendela absen selesai (aturan 7a). `daily`: `{ "startTime": "07:00", "endTime": "15:30", "checkoutMinutes": 15 }`, jam masuk, jam pulang, dan berapa menit sebelum jam pulang absen pulang dibuka (aturan 7g). `attachment`: `{ "sickNoteMinDays": 5, "keepSemesters": 1 }`, batas hari sekolah sakit yang wajib surat dokter dan masa simpan lampiran (I4-16). `attachment_cleanup`: waktu dan hasil pembersihan lampiran terakhir, diisi aplikasi. Nilai default dipakai jika belum diatur |
 | updated_at | timestamp | NN | |
 
 ### 6.24 `leave_attachments`
@@ -545,7 +555,7 @@ Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
 | schedules | index (`semester_id`, `day`), (`teacher_id`, `day`), (`class_id`, `day`) | Jadwal hari ini per guru dan per kelas |
 | school_locations | unique index parsial `WHERE is_active` | Hanya satu lokasi aktif |
 | attendance_sessions | UQ `qr_token`, index (`status`, `expires_at`) | Validasi token QR saat scan |
-| attendance_sessions | UQ (`schedule_id`, `session_date`), UQ (`event_id`, `session_date`), index `session_date` | Satu sesi per hari dan query per tanggal |
+| attendance_sessions | UQ (`schedule_id`, `session_date`), UQ (`event_id`, `session_date`), UQ (`class_id`, `session_date`), index `session_date` | Satu sesi per hari dan query per tanggal |
 | school_events | index (`date_from`, `date_to`) | Kegiatan/libur pada tanggal tertentu |
 | school_event_classes | PK (`event_id`, `class_id`), index `class_id` | Libur/kegiatan sebuah kelas |
 | counseling_notes | index (`student_id`, `date`) | Catatan BK per siswa |
@@ -583,6 +593,8 @@ Nomor aturan tidak berurutan sempurna (ada 4a dan 7a sampai 7f) karena aturan di
    7e. **Kalender dan sesi kegiatan (MD-07, MD-09).** Pada tanggal `LIBUR` yang mencakup kelas sebuah jadwal, guru tidak bisa membuka sesi pelajaran jadwal itu. Kegiatan dengan `teacher_id` bisa dibuka guru tersebut sebagai sesi kegiatan (`event_id` terisi), satu sesi per kegiatan per hari, dengan jam dari `school_events` (termasuk waktu absen selesai) dan lokasi kegiatan jika diisi. Peserta = siswa yang pada tanggal itu terdaftar di kelas yang dipilih di `school_event_classes`, atau di kelas mana pun jika tidak ada kelas yang dipilih. Sesi kegiatan **tidak** masuk rekap pelajaran, dan ditampilkan terpisah di riwayat siswa dan halaman kegiatan. Kegiatan yang sudah punya sesi tidak bisa dihapus.
 
    7f. **Guru BK (MD-08, MD-10).** Peran `COUNSELOR` hanya membaca data kehadiran semua kelas dan menulis `counseling_notes`. "Siswa perlu perhatian" = alpa ≥ `alpaMin` atau terlambat ≥ `lateMin` dalam `periodDays` hari terakhir (`app_settings.attention`).
+
+   7g. **Absen harian wali kelas (D-28).** Wali kelas (`classes.homeroom_teacher_id`) membuka satu sesi per kelas per hari (`attendance_sessions.class_id`), mulai 15 menit sebelum jam masuk sampai jam pulang, di hari sekolah yang bukan libur kelas itu. Admin TU bisa membukanya sebagai cadangan; `teacher_id` tetap wali kelas. `start_time` dan `end_time` disalin dari `app_settings.daily`. Absen pagi = absen masuk: Terlambat jika lebih dari 5 menit setelah `start_time`, atau setelah `opened_at` jika sesi dibuka terlambat (sama dengan aturan 3). Absen pulang = absen selesai: dibuka `checkoutMinutes` sebelum `end_time` dan ditutup `graceMinutes` (`app_settings.checkout`) setelahnya. Pesertanya siswa kelas itu (aturan 10). Rekap harian dihitung terpisah dengan aturan 7 yang sama (alpa harian = tidak absen pagi tanpa izin, sakit, dispensasi, atau PKL), dan tidak memengaruhi rekap per pelajaran maupun angka rapor.
 8. **Penyimpanan data lokasi.** Koordinat hanya disimpan saat absen masuk dan absen selesai, sebagai bukti absensi. Percobaan absen yang ditolak hanya mencatat jarak dan akurasi di `audit_logs`, tanpa koordinat. Masa simpan koordinat direncanakan di I4-20.
 9. **Tahun ajaran dan semester berjalan (D-09).** Yang rentangnya memuat hari ini. Saat libur di antara dua rentang, dipakai yang terakhir sudah dimulai. Admin tidak perlu "mengaktifkan" tahun ajaran baru.
 10. **Peserta sesi dan kelas siswa (I4-09).** Peserta sesi pelajaran adalah siswa yang punya `class_enrollments` di kelas jadwal itu dengan rentang yang memuat `session_date`. Status siswa dan akun login tidak ikut menentukan. Rekap sebuah periode menghitung setiap siswa terhadap sesi kelas tempat ia terdaftar pada tanggal sesi. Jadi siswa yang pindah kelas muncul di rekap kedua kelas, masing-masing hanya untuk tanggal ia terdaftar di sana.

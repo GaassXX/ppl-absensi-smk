@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Sejak 11 Desember 2026 isinya hanya hal yang mengubah lingkup, butuh biaya atau pihak luar (dosen, sekolah, hosting), atau berisiko. Hal teknis dan tampilan langsung diputuskan pembuat perubahannya, lalu dicatat di bagian 3 (D-22). Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-27). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-28). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -42,6 +42,7 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | 7 | Ada syarat kehadiran minimal untuk naik kelas? Berapa persen? | Kosong, tidak ada siswa yang ditandai. Angka 80–90% yang sering beredar bukan aturan nasional | Aturan sekolah (I4-14) |
 | 8 | Apakah ada guru piket? Apa tugasnya terkait absensi? | Belum ada peran guru piket | Di luar lingkup iterasi 4 |
 | 9 | Bagaimana absensi PKL dicatat sekarang? | Admin TU mencatat tanggal dan tempat PKL di menu PKL. Absen di tempat PKL tidak ada | D-27 |
+| D-28 | **Absen harian wali kelas.** Setiap hari wali kelas membuka satu sesi untuk kelasnya dari Beranda: **absen pagi** (memakai absen masuk) dan **absen pulang** (memakai absen selesai). QR yang berganti, GPS, absen manual, dan daftar hadir sama dengan sesi pelajaran. **Jam masuk dan jam pulang diatur Admin TU di Pengaturan**, sama untuk semua kelas (awalnya 07:00 dan 15:30). Terlambat jika absen pagi lebih dari 5 menit setelah jam masuk (atau setelah sesi dibuka jika wali kelas terlambat membuka, seperti D-24). Absen pulang dibuka sekian menit sebelum jam pulang (awalnya 15) dan ditutup seperti absen selesai. **Admin TU bisa membuka absen harian sebagai cadangan** di menu Absen Harian dan menampilkan QR-nya; sesinya tetap tercatat milik wali kelas. **Rekap harian terpisah** dari rekap per pelajaran: tab Harian di Laporan dan Kelas Saya, ikut di Excel, dan bagian tersendiri di riwayat siswa | Rekap per pelajaran tidak berubah, jadi angka rapor (I4-14) tetap dari pelajaran. Jam masuk dan jam pulang disalin ke sesi saat dibuka, supaya perubahan pengaturan tidak mengubah sesi yang sudah berjalan. Kelas tanpa wali kelas tidak bisa dibuka absen hariannya sampai wali kelas diatur. Pemeriksaan "hadir pagi tetapi tidak ada di pelajaran tertentu" belum dibuat (`2-pekerjaan.md` bagian 4) |
 | 10 | Apakah sekolah sudah meminta persetujuan orang tua untuk pemakaian data siswa di aplikasi? | Belum ada | Persetujuan lewat akun Orang Tua, atau dicatat Admin jika lewat kertas (I4-20) |
 
 ## 3. Sudah Berlaku
@@ -158,7 +159,7 @@ Rincian temuannya ada di `arsip/perbaikan-hasil-uji.md` bagian 5 (PU-19).
 
 ### 3.9 Aturan absen dan izin (13 Desember 2026)
 
-Dari permintaan pemilik repo setelah pengujian akhir. Absen harian wali kelas dari permintaan yang sama ditunda (`2-pekerjaan.md` bagian 4).
+Dari permintaan pemilik repo setelah pengujian akhir. Absen harian wali kelas dari permintaan yang sama dikerjakan paling akhir (D-28).
 
 | Kode | Keputusan | Catatan |
 |---|---|---|

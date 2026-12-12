@@ -67,7 +67,13 @@ Menu ada di samping kiri dan dikelompokkan menjadi tiga: **Kehadiran**, **Data S
 - [ ] **Ubah tanggal selesai** dan **Hapus** catatan PKL (2.10.6)
 - [ ] Siswa PKL melihat statusnya di beranda dan tidak bisa mengajukan izin di tanggal PKL (2.10.7)
 
+**Absen Harian**
+- [ ] Semua kelas dengan status absen harian hari ini dan nama wali kelasnya (2.10.8)
+- [ ] **Buka** absen harian sebagai cadangan jika wali kelas berhalangan, lalu tampilkan QR (2.10.9)
+
 **Laporan**
+- [ ] Tab **Harian**: rekap absen harian dengan kolom **Tidak absen pulang**, dan Excel-nya (2.11.8)
+- [ ] Riwayat siswa punya bagian absen harian (2.11.9)
 - [ ] Pilih kelas dan periode → **Tampilkan**, muncul rekap per siswa dan baris Total (2.11.1, 2.11.2)
 - [ ] **Unduh Excel**, angkanya sama dengan di layar (2.11.3)
 - [ ] Klik nama siswa untuk melihat riwayat per pelajaran, izin, dan kegiatan sekolah (2.11.4)
@@ -159,6 +165,7 @@ Menu ada di samping kiri dan dikelompokkan menjadi tiga: **Kehadiran**, **Data S
 - [ ] **Siswa perlu perhatian**: batas alpa, batas terlambat, dan periode hari → **Simpan pengaturan** (2.12.1)
 - [ ] **Jam pelajaran**: lama 1 jam pelajaran → **Simpan jam pelajaran** (2.12.2)
 - [ ] **Absen selesai**: dibuka setelah sekian persen pelajaran dan ditutup sekian menit setelah selesai → **Simpan aturan absen selesai** (2.12.6)
+- [ ] **Absen harian**: jam masuk, jam pulang, dan kapan absen pulang dibuka → **Simpan jam absen harian** (2.12.7)
 - [ ] **Lampiran surat izin dan surat dokter**: batas hari sakit yang wajib surat dokter, dan masa simpan lampiran → **Simpan aturan lampiran** (2.12.3)
 - [ ] **Penyimpanan lampiran**: melihat jumlah dan ukuran lampiran, lalu **Bersihkan sekarang** (2.12.4, 2.12.5)
 
@@ -199,8 +206,13 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [ ] Melihat semua sesi yang pernah dibuka, lalu membuka daftar hadirnya (3.2.7, 3.2.9)
 - [ ] Tidak bisa membuka sesi milik guru lain (3.2.8)
 
+**Absen harian** (wali kelas, di Beranda)
+- [ ] **Buka absen harian** untuk kelas wali, lalu tampilkan QR (3.4.10)
+- [ ] Siswa absen pagi (Hadir atau Terlambat) dan absen pulang (3.4.11, 3.4.12)
+
 **Kelas Saya** (wali kelas)
 - [ ] Rekap kehadiran per siswa di kelas wali, dengan pilihan periode → **Tampilkan** (3.4.1)
+- [ ] Tab **Harian** untuk rekap absen harian (2.11.8)
 - [ ] Klik nama siswa untuk melihat riwayatnya, termasuk catatan Guru BK (hanya baca) (3.4.2, 6.5)
 - [ ] Tidak bisa melihat kelas yang bukan kelas walinya (3.4.6)
 
@@ -224,6 +236,7 @@ Menu ada di bagian bawah layar: **Beranda**, **Absen**, **Riwayat**, dan **Izin*
 
 **Beranda**
 - [ ] Nama, kelas, tombol **Scan QR untuk absen**, dan pelajaran hari ini (4.1.1)
+- [ ] Kartu **Absen harian**: status absen pagi, jam absen pulang, dan nama wali kelas (3.4.11)
 - [ ] Status setiap pelajaran: belum absen, Hadir, Terlambat, manual, Sakit, atau Izin menunggu (4.1.2, 4.1.3, 4.1.6 sampai 4.1.9)
 - [ ] Keterangan libur dan kegiatan sekolah hari ini (4.1.4, 4.1.5)
 

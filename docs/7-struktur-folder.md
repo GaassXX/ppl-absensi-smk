@@ -49,7 +49,7 @@ Nama folder sama dengan alamat halaman. Contoh: `src/routes/admin/kelas/` adalah
 |---|---|---|
 | `login/`, `logout/` | Semua | Masuk dan keluar |
 | `akun/` | Semua | Profil Saya: data akun dan ganti password. Dibuka dari nama pengguna di header |
-| `admin/` | Admin TU | Dashboard dan menu data master: `siswa/`, `guru/`, `orang-tua/`, `bk/`, `kelas/`, `mapel/`, `jadwal/`, `tahun-ajaran/`, `kalender/`, `lokasi/`, serta `izin/`, `dispensasi/`, `pkl/`, `sesi/`, `laporan/`, `pengaturan/` |
+| `admin/` | Admin TU | Dashboard dan menu data master: `siswa/`, `guru/`, `orang-tua/`, `bk/`, `kelas/`, `mapel/`, `jadwal/`, `tahun-ajaran/`, `kalender/`, `lokasi/`, serta `harian/` (absen harian), `izin/`, `dispensasi/`, `pkl/`, `sesi/`, `laporan/`, `pengaturan/` |
 | `guru/` | Guru dan wali kelas | Beranda, `sesi/` (membuka sesi dan QR Code), `kelas/` (rekap kelas wali), `izin/`, `dispensasi/` |
 | `siswa/` | Siswa | Beranda, `absen/` (scan QR dan GPS), `izin/`, `riwayat/` |
 | `orang-tua/` | Orang tua | Riwayat kehadiran anak |
@@ -96,7 +96,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `known-device.ts` | Perangkat dikenal: browser yang pernah berhasil login tidak ikut terkunci saat orang lain salah password berkali-kali (D-17) |
 | `access.ts` | Aturan pengalihan halaman: peran mana boleh membuka alamat mana |
 | `account.ts` | Mengaktifkan dan menonaktifkan akun |
-| `attendance/` | Query absensi: membuka sesi, isi QR yang berganti setiap 30 detik (`qr-code.ts`), daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
+| `attendance/` | Query absensi: membuka sesi, isi dan gambar QR yang berganti setiap 30 detik (`qr-code.ts`, `session-qr.ts`), absen harian wali kelas (`daily.ts`, D-28), daftar hadir, absen manual, dashboard, rekap laporan per pelajaran dan harian, riwayat siswa, kalender |
 | `queries/` | Query bersama: tahun ajaran dan kelas, antrean izin, pilihan di form data master, kartu persiapan tahun ajaran |
 | `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `internship.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, catatan PKL (D-27), pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
@@ -113,7 +113,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `form/` | Isian form siap pakai: teks, pilihan, centang, file, lampiran, password, tombol konfirmasi, pesan error. `submissions.svelte.ts` mencatat form mana yang terakhir dikirim, supaya pesan dari form lain di halaman yang sama tidak tertinggal |
 | `data-list/` | Bagian halaman daftar: kotak cari, tombol tambah, tautan ubah, baris kosong, badge status |
 | `layout/` | Kerangka halaman: menu admin (`admin-shell`), tampilan HP (`mobile-shell`), daftar menu per peran (`nav-config.ts`), menu pengguna |
-| `attendance/` | Tampilan absensi: tabel rekap, daftar hadir, form absen manual, tabel izin, badge status, filter periode, riwayat siswa |
+| `attendance/` | Tampilan absensi: tabel rekap, pilihan rekap per pelajaran atau harian (`report-kind-tabs.svelte`), panel QR sesi (`session-qr-panel.svelte`), daftar hadir, form absen manual, tabel izin, badge status, filter periode, riwayat siswa |
 | File lepas | Logo, avatar, judul halaman, pesan berhasil, kartu status akun |
 
 ## 4. File di Folder Utama
@@ -153,7 +153,7 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 | Tampilan sebuah halaman | `src/routes/<alamat>/+page.svelte` |
 | Data yang ditampilkan atau apa yang terjadi saat form disimpan | `src/routes/<alamat>/+page.server.ts` |
 | Menu di samping atau bawah layar | `src/lib/components/layout/nav-config.ts` |
-| Aturan Hadir, Terlambat, dan absen selesai | `src/lib/attendance/rules.ts`. Batas terlambat (5 menit) diatur di `.env`. Waktu absen selesai diatur Admin TU di menu **Pengaturan** |
+| Aturan Hadir, Terlambat, dan absen selesai | `src/lib/attendance/rules.ts`. Batas terlambat (5 menit) diatur di `.env`. Waktu absen selesai, serta jam masuk dan jam pulang absen harian, diatur Admin TU di menu **Pengaturan** |
 | Pemeriksaan jarak GPS, dan kapan lokasi absen ditandai "perlu dicek" | `src/lib/attendance/geo.ts`. Radius sekolah diatur di menu **Lokasi Sekolah** |
 | Lama QR berganti dan batas QR lama masih diterima | `src/lib/server/attendance/qr-code.ts` |
 | Perhitungan rekap dan alpa | `src/lib/attendance/report-rules.ts` dan `src/lib/server/attendance/report.ts` |

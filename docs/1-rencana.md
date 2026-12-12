@@ -32,7 +32,7 @@ Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 k
 | Sprint 4 (usulan) | menunggu persetujuan | Aplikasi Android Siswa dan Orang Tua | APK dengan geofencing dan notifikasi | Belum disetujui |
 | Presentasi | 14 | Demo | Aplikasi terpasang di hosting dan berjalan | Belum |
 
-**Fitur yang sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, QR yang berganti setiap 30 detik, absen selesai, izin dan sakit beserta lampiran surat, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas, guru mapel menandai izin yang tidak jelas, waktu absen selesai yang diatur Admin TU, catatan PKL.
+**Fitur yang sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, QR yang berganti setiap 30 detik, absen selesai, izin dan sakit beserta lampiran surat, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas, guru mapel menandai izin yang tidak jelas, waktu absen selesai yang diatur Admin TU, catatan PKL, absen harian wali kelas (absen pagi dan absen pulang) dengan rekap harian.
 
 **Lingkup dibekukan sejak 11 Desember 2026** (D-21). Sampai demo, tim hanya mengerjakan pengujian, hosting, data demo, revisi SRS, dan perbaikan bug. Fitur baru ditunda.
 

@@ -123,7 +123,7 @@ Tanyakan ke penguji yang menulis catatannya:
 | | Sisa I4-22: isian Nomor surat di form dispensasi Admin | C |
 
 **Ide yang belum dijadwalkan** (boleh dikerjakan jika waktu cukup):
-- Absen harian oleh wali kelas: absen pagi sebelum pelajaran pertama dan absen sebelum pulang (permintaan 13 Desember 2026). Perlu diputuskan dulu apakah absen harian ini ikut dihitung di rekap.
+- Pemeriksaan siswa yang hadir di absen harian pagi tetapi tidak ada di pelajaran tertentu (lanjutan D-28), misalnya daftar untuk wali kelas atau Guru BK.
 - S3-10: grafik ringkasan di dashboard.
 - S3-11: dashboard diperbarui langsung tanpa menunggu 5–10 detik (Server-Sent Events).
 - Pilihan jam pelajaran ke-1, ke-2, dan seterusnya di form jadwal, lengkap dengan jam istirahat (sisa PU-13).

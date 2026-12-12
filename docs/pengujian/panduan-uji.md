@@ -244,7 +244,7 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.9.6 | Di form kalender, klik **Semua kelas XI**, lalu **Semua kelas** | Semua kelas XI tercentang dan ringkasannya menyebut jumlah dan nama kelasnya. Tombolnya berubah menjadi **Lepas kelas XI**. **Semua kelas** melepas semua centang, dan ringkasannya kembali "Berlaku untuk semua kelas" | |
 | 2.9.7 | Centang beberapa kelas, lalu isi **Sampai tanggal** setelah akhir tahun ajaran (setelah 30 Juni) | Ditolak: "... Pisahkan menjadi dua entri." Centang kelas tidak hilang | |
 
-### 2.10 Izin & Sakit, Dispensasi, dan PKL
+### 2.10 Izin & Sakit, Dispensasi, PKL, dan Absen Harian
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
@@ -255,6 +255,8 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.10.5 | Guru membuka sesi XI RPL 1 hari ini. Lihat daftar hadirnya. Setelah sesi berakhir, buka **Laporan** kelas itu | Siswa PKL berstatus **PKL** dengan "Tempat PKL: ...", bukan Tidak hadir, dan tanpa tombol **Izin tidak jelas?**. Ringkasan di atas ada "PKL: N". Di laporan muncul kolom **PKL**. Siswa yang PKL selama periode itu punya Kehadiran **-**, karena sesi PKL tidak dihitung | |
 | 2.10.6 | Di daftar PKL, klik **Ubah tanggal selesai** → isi tanggal lain → **Simpan**. Ulangi dengan tanggal sebelum tanggal mulai. Lalu klik **Hapus** → **Ya, lanjutkan** | Tanggal selesai berubah. Tanggal sebelum tanggal mulai ditolak. Setelah dihapus, siswa itu kembali dihitung seperti biasa (bisa alpa) | |
 | 2.10.7 | Login siswa yang sedang PKL. Lihat beranda, lalu coba ajukan izin untuk hari ini | Beranda: "Hari ini Anda tercatat PKL". Pengajuan izin ditolak: "Pada tanggal tersebut Anda tercatat sedang PKL, jadi tidak perlu mengajukan izin." | |
+| 2.10.8 | **Absen Harian** (hari sekolah, setelah 15 menit sebelum jam masuk) | Tabel semua kelas: status (**Aktif**, **Selesai**, atau **Belum dibuka**), nama wali kelas, kehadiran, dan absen pulang. Di atas tertulis berapa kelas yang sudah membuka absen harian. Kelas tanpa wali kelas: "Atur wali kelas dulu di menu Kelas." | |
+| 2.10.9 | Di baris kelas yang belum dibuka, klik **Buka** → **Ya, lanjutkan** | Pindah ke halaman absen harian kelas itu dengan QR dan daftar hadir. Sesinya tercatat milik wali kelas, jadi wali kelas bisa melanjutkannya dari Beranda | |
 
 ### 2.11 Laporan dan Excel
 
@@ -267,6 +269,8 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.11.5 | Login sebagai guru, buka `/admin/laporan` | Ditolak (dikembalikan ke `/guru`) | |
 | 2.11.6 | Siswa mengajukan izin untuk hari yang ada sesinya, tetapi belum dikonfirmasi. Buka laporan periode itu | Kolom **Menunggu** bertambah 1, **Alpa** tidak. Setelah izin **ditolak**, sesi itu pindah ke Alpa | |
 | 2.11.7 | Siswa sakit 2 hari (disetujui). Guru hanya membuka sesi di hari pertama, padahal kelas itu juga berjadwal di hari kedua | **Sakit** 1 (per sesi), **Hari sakit** 2 (per hari). Hari libur di kalender sekolah tidak ikut dihitung | |
+| 2.11.8 | **Laporan** → klik tab **Harian** → pilih kelas dan periode → **Tampilkan**. Lalu **Unduh Excel** | Rekap absen harian: "N hari absen harian", kolom **Tidak absen pulang**, tanpa kolom Hari izin dan Hari sakit. Tab **Per pelajaran** tetap sama seperti sebelumnya. Excel berjudul "Rekap Absen Harian Siswa" | |
+| 2.11.9 | Dari rekap harian, klik nama siswa | Riwayat siswa punya bagian **Absen harian (pagi dan pulang)**: hadir pagi berapa hari, terlambat berapa kali, dan tidak absen pulang berapa kali | |
 
 ### 2.12 Pengaturan
 
@@ -278,6 +282,7 @@ Menu **Wali Kelas** sudah digabung ke menu **Kelas** (iterasi 4).
 | 2.12.4 | Bagian **Penyimpanan lampiran** setelah siswa mengirim beberapa lampiran | Tampil jumlah dan total ukuran lampiran, serta waktu pembersihan terakhir | |
 | 2.12.5 | Klik **Bersihkan sekarang** → **Ya, lanjutkan** | "Pembersihan selesai: ... lampiran dihapus karena masa simpan berakhir." Lampiran izin semester ini **tidak** ikut terhapus | |
 | 2.12.6 | Bagian **Absen selesai**: isi **Dibuka setelah** `50` dan **Ditutup setelah selesai** `5` → **Simpan aturan absen selesai**. Guru membuka sesi baru. Kembalikan ke `67` dan `10` setelah uji | "Aturan absen selesai disimpan." Contoh di bawahnya menjadi "Pelajaran 90 menit: absen selesai dibuka di menit ke-45". Di halaman sesi guru, jam absen selesai untuk pelajaran 60 menit dimulai 30 menit setelah jam mulai, dan berakhir 5 menit setelah pelajaran selesai | |
+| 2.12.7 | Bagian **Absen harian**: isi **Jam masuk** `07:00`, **Jam pulang** `15:30`, **Absen pulang dibuka** `15` → **Simpan jam absen harian**. Lalu coba jam pulang sebelum jam masuk | "Jam absen harian disimpan." Contoh di bawahnya: dibuka mulai 06:45, terlambat setelah 07:05, absen pulang mulai 15:15. Jam pulang sebelum jam masuk ditolak | |
 
 ### 2.13 Tahun Ajaran dan Semester
 
@@ -319,7 +324,7 @@ Butuh tahun ajaran berikutnya dari 2.13.3. Untuk menguji kelulusan, tambahkan du
 
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
-| 2.16.1 | Lihat menu samping admin | Menu dikelompokkan: **Kehadiran** (Dashboard, Izin & Sakit, Dispensasi, PKL, Laporan), **Data Sekolah** (Tahun Ajaran, Kelas, Mapel, Jadwal, Kalender, Lokasi Sekolah), **Pengguna** (Siswa, Guru, Konselor BK, Orang Tua), lalu **Pengaturan** | |
+| 2.16.1 | Lihat menu samping admin | Menu dikelompokkan: **Kehadiran** (Dashboard, Absen Harian, Izin & Sakit, Dispensasi, PKL, Laporan), **Data Sekolah** (Tahun Ajaran, Kelas, Mapel, Jadwal, Kalender, Lokasi Sekolah), **Pengguna** (Siswa, Guru, Konselor BK, Orang Tua), lalu **Pengaturan** | |
 | 2.16.2 | Simpan data apa pun yang kembali ke halaman lain (tambah kelas, simpan siswa, salin jadwal) | Pesan hijau di halaman tujuan menyebut apa yang terjadi (nama, kelas, tanggal), bukan hanya "Berhasil". Pesan tetap terlihat sampai ditutup dengan tombol ✕ atau pindah halaman | |
 | 2.16.3 | Perbesar browser ke 200% (Ctrl dan +), lalu buka form tambah siswa, form jadwal, dan halaman kenaikan kelas | Tidak ada teks terpotong atau tombol tertutup. Teks di dalam isian sama besar dengan teks biasa | |
 | 2.16.4 | Isi form tambah kelas hanya dengan keyboard (Tab, panah, Enter) | Semua isian bisa dicapai dan dipilih, lalu form terkirim dengan Enter | |
@@ -386,6 +391,9 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.4.7 | Menu **Izin**, pengajuan yang berlampiran foto → klik gambar kecilnya | Foto tampil besar di halaman yang sama, dengan tombol **Tutup** dan **Buka di tab baru**. Lampiran PDF dibuka di tab baru | |
 | 3.4.8 | Admin TU menonaktifkan jadwal `guru2` di XI RPL 1. Login `guru2`, buka alamat lampiran milik siswa XI RPL 1 (salin alamat dari 3.4.7, bentuknya `/lampiran/<angka>`). Setelah itu aktifkan lagi jadwalnya | "Halaman tidak ditemukan", karena `guru2` bukan wali kelasnya dan tidak mengajar kelas itu. Saat jadwalnya aktif dan tanggal izin ada di semester jadwal itu, lampirannya terbuka (D-25) | |
 | 3.4.9 | Setelah 3.2.16, login `guru1` → **Izin** | Pengajuan itu menampilkan "Guru mapel Siti Rahmawati menandai tidak jelas: ...". Tombol **Setujui** dan **Tolak** tetap ada | |
+| 3.4.10 | Login `guru1` (wali kelas XI RPL 1) di hari sekolah → **Beranda** → kartu **Absen harian · XI RPL 1** → **Buka absen harian** | Halaman QR dengan keterangan "absen harian". Kotak **Absen pagi** dan **Absen pulang** menunjukkan jamnya. Kembali ke Beranda: kartu bertanda **Sesi aktif** dan tombol **Tampilkan QR dan daftar hadir** | |
+| 3.4.11 | Siswa XI RPL 1 scan QR absen harian sebelum jam masuk + 5 menit, lalu satu siswa lagi setelahnya | "Absen pagi berhasil" (Hadir) dan "Absen pagi berhasil (Terlambat)". Di daftar hadir kolomnya **Pagi** dan **Pulang** | |
+| 3.4.12 | Siswa scan lagi sebelum absen pulang dibuka, lalu setelah dibuka | Sebelum: "Belum waktunya absen pulang" beserta jamnya. Sesudah: **Ya, absen pulang** → "Absen pulang berhasil" | |
 
 ---
 

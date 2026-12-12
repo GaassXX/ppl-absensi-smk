@@ -57,7 +57,7 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-19 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` (PU-01 sampai PU-17, PU-19), `2-pekerjaan.md` (PU-18) |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `arsip/iterasi-4-langkah-2-6.md` (I4-13 sampai I4-22). Yang ditunda tercatat di `2-pekerjaan.md` bagian 4 |
-| D-01 sampai D-27 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-28 | Keputusan tim | `3-keputusan.md` |
 | MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `arsip/migrasi-sveltekit.md`, MG-19 di `2-pekerjaan.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |
@@ -100,6 +100,7 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 | Riwayat kelas | Catatan kelas siswa dari waktu ke waktu, termasuk pindah kelas dan naik kelas |
 | e-Rapor | Aplikasi rapor dari pemerintah. Wali kelas mengisi jumlah hari sakit, izin, dan tanpa keterangan di sana |
 | Tata tertib | Aturan sekolah. Sebagian besar aturan absensi (batas terlambat, kapan wajib surat dokter) ditetapkan di sini, bukan aturan nasional |
+| Absen harian | Absen sekali sehari per kelas yang dibuka wali kelas: absen pagi saat datang dan absen pulang sebelum pulang. Direkap terpisah dari rekap per pelajaran (D-28) |
 | PKL | Praktik Kerja Lapangan, khas SMK. Siswa bekerja di perusahaan selama beberapa bulan. Admin TU mencatatnya di menu **PKL**; selama PKL siswa tidak dihitung hadir maupun alpa (D-27) |
 
 **Tentang pembuatan aplikasi**
