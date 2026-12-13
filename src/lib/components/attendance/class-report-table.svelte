@@ -300,10 +300,13 @@
           {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
           <TableRow>
             <TableCell class="font-mono">{r.nis}</TableCell>
+            <!-- Tanda "Perlu perhatian" di bawah nama, bukan di sampingnya, supaya kolom Nama tidak melebar dan kolom
+                 Kehadiran tetap terlihat tanpa menggeser tabel. -->
             <TableCell>
-              <a href={studentHref(r.id)} class="inline-flex items-center font-medium underline-offset-4 hover:underline">
-                {r.name}
-              </a>{#if flagged}<Badge variant="destructive" class="ml-2">Perlu perhatian</Badge>{/if}
+              <div class="flex flex-col items-start gap-1">
+                <a href={studentHref(r.id)} class="font-medium underline-offset-4 hover:underline">{r.name}</a>
+                {#if flagged}<Badge variant="destructive">Perlu perhatian</Badge>{/if}
+              </div>
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.HADIR}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.TERLAMBAT}</TableCell>

@@ -545,6 +545,9 @@ test.describe("Guru BK", () => {
     await login(page, "guru2", undefined, "/guru");
     await page.goto(`/guru/kelas?kelas=${encodeURIComponent(BK_CLASS)}&dari=${shiftDate(today, -10)}&sampai=${today}`);
     await expect(page.getByRole("row", { name: /Siswa BK/ })).toContainText("Perlu perhatian");
+    // Tanda "Perlu perhatian" ada di bawah nama, jadi di layar laptop tabel tidak perlu digeser untuk melihat Kehadiran.
+    const scroller = page.getByRole("table").locator("..");
+    expect(await scroller.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.goto(`/guru/kelas/siswa/${bkStudentId}`);
     await expect(page.getByTestId("counseling-notes")).toContainText("Pemanggilan siswa dan orang tua");
     await logout(page);
