@@ -197,3 +197,20 @@ test("H-05 rekap harian terpisah dari rekap per pelajaran", async ({ page }) => 
   await expect(history).toContainText("terlambat 1 kali");
   await expect(history).toContainText("Tidak absen pulang");
 });
+
+test("H-06 Guru BK melihat rekap harian di Rekap Kelas", async ({ page }) => {
+  await login(page, "bk1", undefined, "/bk");
+  await page.goto(`/bk/rekap?kelas=${encodeURIComponent(CLASS)}&dari=${today()}&sampai=${today()}`);
+  await expect(page.getByTestId("report-meta")).toContainText("0 sesi");
+
+  await page.getByRole("navigation", { name: "Jenis rekap" }).getByRole("link", { name: "Harian" }).click();
+  await expect(page).toHaveURL(/jenis=harian/);
+  await expect(page.getByTestId("report-meta")).toContainText("1 hari absen harian");
+  await expect(page.getByRole("columnheader", { name: "Tidak absen pulang" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Siswa Harian 3/ })).toContainText("0%");
+
+  // Ganti periode lewat form: tab Harian tetap terpilih.
+  await page.getByRole("button", { name: "Tampilkan" }).click();
+  await expect(page).toHaveURL(/jenis=harian/);
+  await expect(page.getByTestId("report-meta")).toContainText("1 hari absen harian");
+});
