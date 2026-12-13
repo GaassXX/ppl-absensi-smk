@@ -115,12 +115,19 @@ test("K-02 daftar hadir guru dan rekap: siswa PKL berstatus PKL, tidak alpa, dan
   await page.getByRole("link", { name: "Siswa PKL 1" }).click();
   await expect(page.getByTestId("pkl-note")).toContainText("1 pelajaran berlangsung saat siswa PKL");
   await expect(page.getByText(`Tempat PKL: ${PLACE}`)).toBeVisible();
+  // PKL dicatat tanpa persetujuan, jadi statusnya "Tercatat", bukan "Disetujui".
+  await expect(page.getByText("Tercatat", { exact: true })).toBeVisible();
+  await expect(page.getByText("Disetujui", { exact: true })).toHaveCount(0);
 });
 
 test("K-03 siswa melihat dirinya PKL; Admin TU mengubah tanggal selesai lalu menghapus catatan", async ({ page }) => {
   await login(page, NIS[0], undefined, "/siswa");
   await page.goto("/siswa");
   await expect(page.getByTestId("today-leave")).toContainText("Hari ini Anda tercatat PKL");
+  await page.goto("/siswa/izin");
+  const item = page.getByTestId("leave-item").filter({ hasText: "PKL" });
+  await expect(item).toContainText(`Tempat PKL: ${PLACE}`);
+  await expect(item).toContainText("Tercatat");
   await logout(page);
 
   await loginAdmin(page);
@@ -146,6 +153,10 @@ test("K-03 siswa melihat dirinya PKL; Admin TU mengubah tanggal selesai lalu men
   await row.getByRole("button", { name: "Batal" }).click();
 
   await row.getByRole("button", { name: "Hapus" }).click();
+  // Pertanyaan konfirmasi terbaca utuh: tidak memanjang keluar dari tabel.
+  const question = row.getByText(/Hapus catatan PKL Siswa PKL 1\?/);
+  const [q, table] = [await question.boundingBox(), await page.getByRole("table").boundingBox()];
+  expect(q!.x + q!.width).toBeLessThanOrEqual(table!.x + table!.width);
   await page.getByRole("button", { name: /Ya/ }).click();
   await expect(page.getByTestId("pkl-row")).toHaveCount(1);
 

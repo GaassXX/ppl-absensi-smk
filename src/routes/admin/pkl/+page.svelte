@@ -135,8 +135,9 @@
                 <Badge variant={STATE[p.state].variant} class="ml-1">{STATE[p.state].label}</Badge>
               </TableCell>
               <TableCell class="max-w-xs whitespace-normal max-md:max-w-none">{p.place}</TableCell>
-              <TableCell class="max-md:pt-1">
-                <div class="flex flex-wrap items-start gap-2">
+              <!-- Tombol, form, dan pesannya bersusun ke bawah dengan lebar tetap, supaya pertanyaan konfirmasi Hapus terbaca utuh. -->
+              <TableCell class="w-72 whitespace-normal max-md:w-auto max-md:pt-1">
+                <div class="flex flex-col items-start gap-2">
                   <InternshipEndForm leaveId={p.id} studentName={p.student.name} dateTo={p.dateToIso} />
                   <ConfirmActionButton
                     action="?/cancel"

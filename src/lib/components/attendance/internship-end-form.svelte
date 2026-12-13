@@ -30,7 +30,7 @@
     Ubah tanggal selesai
   </Button>
   {#if outcome.success && outcome.message}
-    <p class="text-sm text-muted-foreground" aria-live="polite">{outcome.message}</p>
+    <p class="text-sm whitespace-normal text-muted-foreground" aria-live="polite">{outcome.message}</p>
   {/if}
 {:else}
   <form

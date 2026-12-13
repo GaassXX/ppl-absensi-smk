@@ -152,7 +152,7 @@
           <li class="surface flex flex-col gap-1 p-3 text-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="font-medium">{LEAVE_TYPE_LABEL[l.type]} · {formatLeaveRange(l.dateFrom, l.dateTo)}</span>
-              <LeaveStatusBadge status={l.status} />
+              <LeaveStatusBadge status={l.status} type={l.type} />
             </div>
             <p class="text-muted-foreground">{l.type === "PKL" ? `Tempat PKL: ${l.reason}` : l.reason}</p>
             <LeaveAttachment attachment={l.attachment} />

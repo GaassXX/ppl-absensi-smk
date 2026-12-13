@@ -47,7 +47,9 @@
   };
 </script>
 
-<form method="POST" {action} use:enhance={submit} class="flex flex-col gap-2">
+<!-- `whitespace-normal`: di sel tabel (yang tidak membungkus teks) pertanyaan konfirmasi tetap turun ke baris berikutnya,
+     tidak memanjang keluar tabel. -->
+<form method="POST" {action} use:enhance={submit} class="flex flex-col gap-2 whitespace-normal">
   {#each Object.entries(fields) as [name, value] (name)}
     <input type="hidden" {name} {value} />
   {/each}
