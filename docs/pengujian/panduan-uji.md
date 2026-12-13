@@ -480,6 +480,7 @@ Agar ada siswa yang muncul, perlu ada siswa dengan minimal 3 alpa dalam 30 hari.
 | 6.4 | Klik **Tandai selesai** | Status catatan menjadi Selesai | |
 | 6.5 | Wali kelas siswa itu membuka riwayatnya dari **Kelas Saya** | Catatan BK terlihat (hanya baca) | |
 | 6.6 | Buka **Rekap Kelas** | Rekap semua kelas, tanpa tombol ubah data | |
+| 6.6a | Di **Rekap Kelas**, pilih kelas yang hari ini membuka absen harian → klik tab **Harian** | Tertulis "N hari absen harian". Ada kolom **Tidak absen pulang**, angkanya sama dengan rekap harian di Laporan admin. Klik **Tampilkan** setelah mengganti tanggal: tab Harian tetap terpilih | |
 | 6.7 | Buka **Catatan BK** | Semua catatan tindak lanjut tampil | |
 | 6.8 | Ketik alamat `/admin`, `/guru`, `/siswa`, `/orang-tua` | Selalu dikembalikan ke `/bk` | |
 

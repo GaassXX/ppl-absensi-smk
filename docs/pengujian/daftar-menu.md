@@ -286,6 +286,7 @@ Menu ada di samping kiri: **Perlu Perhatian**, **Rekap Kelas**, dan **Catatan BK
 
 **Rekap Kelas**
 - [ ] Rekap kehadiran semua kelas dengan pilihan kelas dan periode, tanpa tombol ubah data (6.6)
+- [ ] Tab **Per pelajaran** dan **Harian** (rekap absen harian wali kelas) (6.6a)
 
 **Catatan BK**
 - [ ] Melihat semua catatan tindak lanjut, dengan filter status (6.7)
