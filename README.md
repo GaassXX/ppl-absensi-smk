@@ -119,6 +119,7 @@ PORT=3000 ORIGIN=http://localhost:3000 npm start
 | `npm run test:e2e` | Tes end-to-end Playwright |
 | `npm run db:migrate` | Menjalankan migrasi yang belum dijalankan |
 | `npm run db:seed` | Mengisi data contoh. Aman dijalankan ulang |
+| `npm run db:seed:demo` | Menambah data demo dalam jumlah besar setelah `db:seed`: 12 guru, 10 kelas berisi 24 siswa, jadwal seminggu, riwayat absen 4 minggu, izin, dan catatan BK. Hanya sekali; untuk mengulang, `db:reset` dulu |
 | `npm run db:reset` | Membuat ulang database dari nol. **Semua data hilang** |
 | `npm run db:generate` | Membuat migrasi dari perubahan `schema.ts` |
 | `npm run db:check-schema` | Memastikan skema Drizzle sama dengan database |
