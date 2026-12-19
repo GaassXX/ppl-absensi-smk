@@ -203,7 +203,7 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [ ] Guru mapel: alasan dan lampiran izin siswa, lalu **Izin tidak jelas?** → **Kirim ke wali kelas** (3.2.16)
 
 **Riwayat Sesi**
-- [ ] Melihat semua sesi yang pernah dibuka, lalu membuka daftar hadirnya (3.2.7, 3.2.9)
+- [ ] Melihat semua sesi yang pernah dibuka (10 per halaman, tombol **Lebih baru** dan **Lebih lama**), lalu membuka daftar hadirnya (3.2.7, 3.2.9)
 - [ ] Tidak bisa membuka sesi milik guru lain (3.2.8)
 
 **Absen harian** (wali kelas, di Beranda)
@@ -250,6 +250,7 @@ Menu ada di bagian bawah layar: **Beranda**, **Absen**, **Riwayat**, dan **Izin*
 
 **Riwayat**
 - [ ] Pilih bulan → **Tampilkan**: ringkasan, hitungan per hari untuk rapor, riwayat per pelajaran, dan daftar izin (4.3.1)
+- [ ] Riwayat per pelajaran dikelompokkan per hari, 5 hari per halaman, dengan tombol **Lebih baru** dan **Lebih lama** (4.3.1a)
 
 **Izin**
 - [ ] Mengajukan izin atau sakit: jenis, tanggal, dan alasan (4.3.2, 4.3.3, 4.3.4)
@@ -268,6 +269,7 @@ Hanya ada satu menu: **Beranda**.
 **Beranda**
 - [ ] Tombol pilihan anak, jika punya lebih dari satu anak (5.1)
 - [ ] Pilih periode → **Tampilkan**: ringkasan, hitungan per hari untuk rapor, riwayat per pelajaran, dan daftar izin anak (5.2)
+- [ ] Riwayat per pelajaran 5 hari per halaman, tombol **Lebih baru** dan **Lebih lama** (4.3.1a)
 - [ ] Membuka lampiran izin anak sendiri, tetapi tidak bisa membuka milik anak orang lain (5.5)
 - [ ] Tidak bisa melihat data siswa yang bukan anaknya (5.3)
 - [ ] Orang tua yang belum dihubungkan ke anak melihat pesan untuk menghubungi Admin TU (5.4)

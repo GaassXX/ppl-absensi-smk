@@ -360,7 +360,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.2.6 | Kembali ke beranda → **Buka sesi lagi** | Sesi yang sama aktif lagi, beserta daftar hadirnya | |
 | 3.2.7 | Buka daftar hadir sesi hari kemarin | Tidak ada tombol Absen manual | |
 | 3.2.8 | Login `guru2`, buka alamat sesi milik `guru1` | "Halaman tidak ditemukan" | |
-| 3.2.9 | Menu **Riwayat Sesi** | Daftar sesi yang pernah dibuka | |
+| 3.2.9 | Menu **Riwayat Sesi** | Daftar sesi yang pernah dibuka, terbaru di atas, 10 sesi per halaman dengan tombol **Lebih baru** dan **Lebih lama** (D-31) | |
 | 3.2.10 | Ada siswa yang izinnya masih menunggu untuk hari ini | Barisnya berstatus **Izin menunggu**. Ringkasan punya "Izin menunggu: 1", dan siswa itu **tidak** ikut dihitung di "Belum absen"/"Tidak hadir" | |
 | 3.2.11 | Biarkan layar sesi terbuka, perhatikan tulisan di bawah QR | "QR berganti setiap 30 detik · N detik lagi". Saat hitungan habis, gambar QR berganti sendiri tanpa memuat ulang halaman | |
 | 3.2.12 | Siswa absen dengan GPS buatan tepat di titik sekolah (latitude `-6.17511`, longitude `106.865039`) | Absen diterima. Di layar guru, barisnya punya badge **Lokasi perlu dicek** dengan alasan "Tepat di titik pusat lokasi absen", dan di atas tabel ada kotak "Lokasi absen 1 siswa perlu dicek". Siswa yang absen dengan koordinat wajar tidak ditandai | |
@@ -441,6 +441,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | No | Coba ini | Yang seharusnya terjadi | Hasil |
 |---|---|---|---|
 | 4.3.1 | **Riwayat** → pilih bulan | Ringkasan (Hadir, Terlambat, Izin, Sakit, Dispensasi, Alpa, Kehadiran %), hitungan per hari untuk rapor, riwayat per pelajaran, dan daftar izin. Tampilan dan angkanya sama dengan yang dilihat orang tua untuk periode yang sama | |
+| 4.3.1a | Bulan yang punya lebih dari 5 hari sekolah dengan sesi. Gulir ke bawah riwayat per pelajaran → **Lebih lama**, lalu **Lebih baru** | Riwayat dikelompokkan per hari, terbaru di atas, 5 hari per halaman (D-31). Tertulis "Halaman 1 dari N". Setelah tombol ditekan, layar kembali ke awal daftar. Ringkasan di atas tetap menghitung seluruh bulan. Halaman yang sama berlaku untuk orang tua, wali kelas, Guru BK, dan detail siswa di laporan Admin TU | |
 | 4.3.2 | **Izin** → kirim alasan kurang dari 10 karakter, atau tanggal selesai sebelum tanggal mulai | Ditolak, isian tidak hilang | |
 | 4.3.3 | Kirim pengajuan **Sakit** untuk hari ini | "Pengajuan terkirim dan menunggu konfirmasi wali kelas (nama)" | |
 | 4.3.4 | Kirim pengajuan lain di tanggal yang sama | Ditolak: sudah ada pengajuan lain | |

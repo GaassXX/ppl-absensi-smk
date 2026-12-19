@@ -82,7 +82,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `time.ts`, `schedule-time.ts` | Tanggal, jam, dan zona waktu sekolah |
 | `login-throttle.ts` | Mengunci username sementara setelah salah password berkali-kali. Perangkat yang pernah berhasil login dihitung terpisah (D-17) |
 | `roles.ts`, `enums.ts` | Daftar peran dan pilihan status |
-| `csv.ts`, `forms.ts`, `flash-format.ts`, `params.ts`, `maps.ts`, `styles.ts`, `user-name.ts`, `utils.ts` | Alat bantu kecil: CSV, form, pesan berhasil, membaca alamat, tautan Google Maps, gaya, nama pengguna |
+| `csv.ts`, `forms.ts`, `flash-format.ts`, `pagination.ts`, `params.ts`, `maps.ts`, `styles.ts`, `user-name.ts`, `utils.ts` | Alat bantu kecil: CSV, form, pesan berhasil, pembagian halaman, membaca alamat, tautan Google Maps, gaya, nama pengguna |
 | `*.test.ts` | Unit test, diletakkan di samping file yang diuji |
 
 ### 3.3 `src/lib/server/`
@@ -111,7 +111,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 |---|---|
 | `ui/` | Komponen dasar dari shadcn-svelte: tombol, kartu, isian, label, tabel, badge, peringatan |
 | `form/` | Isian form siap pakai: teks, pilihan, centang, file, lampiran, password, tombol konfirmasi, pesan error. `submissions.svelte.ts` mencatat form mana yang terakhir dikirim, supaya pesan dari form lain di halaman yang sama tidak tertinggal |
-| `data-list/` | Bagian halaman daftar: kotak cari, tombol tambah, tautan ubah, baris kosong, badge status |
+| `data-list/` | Bagian halaman daftar: kotak cari, tombol tambah, tautan ubah, baris kosong, badge status, dan pembagi halaman `paged-list.svelte` (tombol Lebih baru dan Lebih lama, D-31) |
 | `layout/` | Kerangka halaman: menu admin (`admin-shell`), tampilan HP (`mobile-shell`), daftar menu per peran (`nav-config.ts`), menu pengguna |
 | `attendance/` | Tampilan absensi: tabel rekap, pilihan rekap per pelajaran atau harian (`report-kind-tabs.svelte`), panel QR sesi (`session-qr-panel.svelte`), daftar hadir, form absen manual, tabel izin, badge status, filter periode, riwayat siswa |
 | File lepas | Logo, avatar, judul halaman, pesan berhasil, kartu status akun |
