@@ -27,7 +27,6 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 | `scripts/` | Skrip yang dijalankan lewat `bun run`: `seed.ts` (data contoh), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), `tunnel-url.sh` (alamat tunnel aplikasi di Docker), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
 | `static/` | Ikon aplikasi, favicon, dan `manifest.webmanifest` (supaya aplikasi bisa dipasang di layar utama HP) | Saat mengganti ikon atau nama aplikasi di HP |
 | `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, panduan uji, atau aturan kerja programmer (`6-catatan-programmer.md`) |
-| `.github/` | `pull_request_template.md`, daftar periksa yang muncul saat membuat Pull Request | Jarang |
 
 ## 3. Isi `src/`
 
