@@ -17,7 +17,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | T-05 | Cocokkan ulang daftar kebutuhan di SRS (lampiran) dengan fitur yang sudah jadi | | M | | [x] |
 | T-06 | Siapkan akun dan data demo untuk presentasi | T-04 | M | | [ ] |
 | MD-11 | Perbarui dokumen SRS. Usulan revisinya ada di `1-rencana.md` bagian 6 | D-14 | M | | [~] |
-| S0-07 | Pastikan semua anggota tim bisa menjalankan project dari nol. Database lokal yang dibuat sebelum 6 Desember 2026 harus direset dulu dengan `npm run db:reset`, karena sejak itu struktur database diatur Drizzle | | M | | [ ] |
+| S0-07 | Pastikan semua anggota tim bisa menjalankan project dari nol. Database lokal yang dibuat sebelum 6 Desember 2026 harus direset dulu dengan `bun run db:reset`, karena sejak itu struktur database diatur Drizzle | | M | | [ ] |
 | **Sisa iterasi 4 langkah 1** | | | | | |
 | I4-11 | Cek tampilan di HP Android sungguhan dengan ukuran huruf sistem besar (panduan uji butir 7.9) | | S | | [x] |
 | I4-12 | Panduan uji yang baru dijalankan oleh orang selain pembuatnya | | M | | [~] |
@@ -49,7 +49,7 @@ Sudah ada dua putaran uji yang hasilnya dicatat: 3 Desember 2026 oleh tim (`peng
 | 8.1 sampai 8.11 | Angka di dashboard cocok dengan data, dengan skenario persis bagian 8 | Bersama T-01 | | [x] |
 | 2.10 | Admin membuka lampiran PDF di menu Izin & Sakit (terbuka di tab baru) | Bersama T-01 | | [x] |
 
-**Sudah dicek tes otomatis.** Butir berikut tidak perlu diuji manual lagi, karena tesnya berjalan setiap kali `npm run test:e2e`. Nama tes tertulis di kolom kanan.
+**Sudah dicek tes otomatis.** Butir berikut tidak perlu diuji manual lagi, karena tesnya berjalan setiap kali `bun run test:e2e`. Nama tes tertulis di kolom kanan.
 
 | Butir | Isi | Tes otomatis |
 |---|---|---|

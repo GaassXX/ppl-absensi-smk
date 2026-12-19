@@ -21,18 +21,20 @@ Satu panduan untuk mencoba **semua fitur** aplikasi Absensi SMK dari awal sampai
 Jalankan perintah ini di terminal, di folder project:
 
 ```bash
-npm install
-docker compose up -d
-npm run db:migrate
-npm run db:seed
-npm run dev
+bun install
+docker compose up -d db
+bun run db:migrate
+bun run db:seed
+bun run dev
 ```
 
 Lalu buka **http://localhost:5173** di browser.
 
-> **Menguji lampiran izin di versi build (`npm start`)?** Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (contohnya di `.env.example`). Tanpa itu, lampiran di atas 512 KB ditolak dengan halaman error.
+> **Cukup menguji, tidak mengubah kode?** Lebih mudah semuanya di Docker: `bun run docker:up` (atau `docker compose up -d --build` lalu `./scripts/tunnel-url.sh`). Buka alamat `https://....trycloudflare.com` yang dicetak di akhir, di laptop dan di HP. Langkahnya ada di bagian 7.
 
-> **Database lama, dibuat sebelum 6 Desember 2026?** `npm run db:migrate` akan gagal dengan pesan `type "AttendanceMethod" already exists`, karena database itu dibuat aplikasi versi lama. Jalankan `npm run db:reset`. Semua data lama di laptop Anda terhapus, lalu diisi ulang dengan data contoh.
+> **Menguji lampiran izin di versi build (`bun run start`)?** Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (contohnya di `.env.example`). Tanpa itu, lampiran di atas 512 KB ditolak dengan halaman error.
+
+> **Database lama, dibuat sebelum 6 Desember 2026?** `bun run db:migrate` akan gagal dengan pesan `type "AttendanceMethod" already exists`, karena database itu dibuat aplikasi versi lama. Jalankan `bun run db:reset`. Semua data lama di laptop Anda terhapus, lalu diisi ulang dengan data contoh.
 >
 > Data contoh berisi tahun ajaran yang memuat hari ini (1 Juli sampai 30 Juni), jurusan RPL dan TKJ, tujuh kelas (X RPL 1 sampai XII TKJ 1), tujuh mapel, dan tiga jadwal contoh di semester berjalan.
 
@@ -490,13 +492,8 @@ Agar ada siswa yang muncul, perlu ada siswa dengan minimal 3 alpa dalam 30 hari.
 
 Kamera dan GPS di HP hanya bisa dipakai lewat **HTTPS**. Alamat seperti `http://192.168.x.x:3000` tidak akan bisa membuka kamera.
 
-1. Jalankan tunnel: `cloudflared tunnel --url http://localhost:3000`, lalu catat alamat `https://....trycloudflare.com`.
-2. Di terminal lain jalankan aplikasi dengan alamat tunnel itu sebagai `ORIGIN`:
-   ```bash
-   npm run build
-   PORT=3000 ORIGIN=https://....trycloudflare.com npm start
-   ```
-   Tanpa `ORIGIN` yang sama dengan alamat tunnel, semua form ditolak. Cara di Windows ada di `README.md` langkah 6.
+1. Jalankan semuanya dengan Docker: `bun run docker:up`. Tanpa Bun: `docker compose up -d --build`, lalu `./scripts/tunnel-url.sh`. Catat alamat `https://....trycloudflare.com` yang dicetak di akhir. Alamat ini berganti setiap kali tunnel menyala, jadi cek lagi dengan `bun run docker:url` sebelum menguji. Tunnel tidak menyala sendiri setelah komputer restart; jalankan `bun run docker:up` lagi. Selesai menguji, matikan dengan `docker compose stop tunnel`.
+2. Tanpa Docker (cara lama): jalankan `cloudflared tunnel --url http://localhost:3000` dan catat alamatnya. Lalu di terminal lain, `bun run build` dan `PORT=3000 ORIGIN=https://....trycloudflare.com bun run start`. Tanpa `ORIGIN` yang sama dengan alamat tunnel, semua form ditolak.
 3. Login admin lewat alamat tunnel itu (juga di laptop, bukan `localhost`), lalu atur **Lokasi Sekolah** ke tempat Anda menguji (radius 100 m).
 4. Guru membuka sesi di laptop. Siswa membuka alamat yang sama di HP.
 

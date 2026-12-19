@@ -46,7 +46,7 @@ Rincian pekerjaan yang belum selesai ada di `2-pekerjaan.md`. Pekerjaan yang sud
 - Satu fitur, satu branch, misalnya `feat/login`, `feat/scan-qr`, atau `fix/geofence-radius`.
 - Perubahan digabung ke `main` lewat Pull Request, dengan minimal satu orang peninjau.
 - Awalan pesan commit: `feat:` (fitur), `fix:` (perbaikan), `docs:` (dokumen), `chore:` (perawatan), `test:` (tes).
-- Perubahan database dilakukan lewat migrasi Drizzle (`npm run db:generate`) dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
+- Perubahan database dilakukan lewat migrasi Drizzle (`bun run db:generate`) dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
 
 ### 3.2 Ritme Scrum
 
@@ -61,7 +61,7 @@ Berlaku untuk semua pekerjaan. Istilah resminya *Definition of Done*.
 
 1. Kode sudah ditinjau dan digabung ke `main` lewat Pull Request.
 2. Isian dari pengguna diperiksa di server, bukan hanya di browser.
-3. `npm run lint`, `npm run build`, dan seluruh tes lulus.
+3. `bun run lint`, `bun run build`, dan seluruh tes lulus.
 4. Fitur sudah dicoba oleh orang selain pembuatnya. Butir uji ulang di panduan uji sudah dijalankan, dan hasilnya dicatat.
 5. Perbaikan bug punya tes yang gagal sebelum perbaikan dan lulus sesudahnya.
 6. Aturan hitungan yang baru (misalnya peserta sesi, hitungan hari rapor, kunci rekap) punya unit test.
@@ -168,7 +168,7 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 | FR-18 Audit log | Absen manual, pembatalannya, konfirmasi izin, dispensasi, dan perubahan pengaturan tercatat |
 | Kebutuhan baru (usulan FR-19) | Kalender sekolah: sesi pelajaran tidak bisa dibuka di hari libur. Kegiatan bisa punya sesi absensi sendiri, dengan lokasi opsional |
 | Kebutuhan baru (usulan FR-20) | Guru BK melihat daftar siswa yang alpa atau terlambat melebihi batas, dan mencatat tindak lanjut |
-| NFR-04 Backup berkala | Backup memakai `npm run db:backup`. Supaya berkala, perintah ini dijadwalkan di hosting (T-04) |
+| NFR-04 Backup berkala | Backup memakai `bun run db:backup`. Supaya berkala, perintah ini dijadwalkan di hosting (T-04) |
 | NFR-08 Berbasis web | Diubah hanya jika Sprint 4 (aplikasi Android) disetujui |
 | Class diagram (3.4) | Tambahan tabel dan kolom ada di `5-database.md` bagian 2 |
 | Teknologi (jika SRS menyebut Next.js atau Prisma) | Ganti menjadi SvelteKit dan Drizzle. Database tetap PostgreSQL (D-16) |
@@ -177,7 +177,8 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 
 | Lingkungan | Untuk apa | Catatan |
 |---|---|---|
-| Lokal | Pengembangan di laptop | `npm run dev` (alamat http://localhost:5173), database PostgreSQL lewat Docker Compose |
+| Lokal | Pengembangan di laptop | `bun run dev` (alamat http://localhost:5173), database PostgreSQL lewat Docker Compose |
+| Docker | Uji di HP, uji bersama, dan demo dari laptop | `docker compose up -d --build`: database, aplikasi production, dan alamat HTTPS sementara lewat Cloudflare quick tunnel (D-30). Alamatnya berganti setiap kali tunnel menyala |
 | Demo/produksi | Uji di HP dan presentasi | Wajib HTTPS. Pilihan hosting masih menunggu keputusan (D-13) |
 
 Di hosting, pengaturan rahasia (variabel environment) diisi lewat halaman pengaturan hosting. `AUTH_SECRET` harus dibuat baru, berbeda dari milik laptop.

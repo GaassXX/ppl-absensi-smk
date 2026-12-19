@@ -22,9 +22,9 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 | Folder | Isinya | Kapan dibuka |
 |---|---|---|
 | `src/` | Semua kode aplikasi: halaman yang dilihat pengguna, aturan absensi, dan akses database | Saat menambah atau memperbaiki fitur |
-| `drizzle/` | Satu folder per perubahan struktur database, misalnya `20261206170858_lampiran_izin/`. Isinya `migration.sql` (perintah SQL yang dijalankan) dan `snapshot.json` (gambaran struktur sesudahnya) | Dibuat otomatis oleh `npm run db:generate`. Dibaca untuk memeriksa perubahan sebelum commit. Folder yang sudah dijalankan jangan diubah |
+| `drizzle/` | Satu folder per perubahan struktur database, misalnya `20261206170858_lampiran_izin/`. Isinya `migration.sql` (perintah SQL yang dijalankan) dan `snapshot.json` (gambaran struktur sesudahnya) | Dibuat otomatis oleh `bun run db:generate`. Dibaca untuk memeriksa perubahan sebelum commit. Folder yang sudah dijalankan jangan diubah |
 | `e2e/` | Tes end-to-end (Playwright). Satu file per kelompok fitur, bernomor sesuai urutan pembuatan, misalnya `11-attendance.spec.ts` untuk absensi. `mobile.spec.ts` menguji tampilan HP | Saat menambah fitur, tambahkan tesnya di sini |
-| `scripts/` | Skrip yang dijalankan lewat `npm run`: `seed.ts` (data contoh), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
+| `scripts/` | Skrip yang dijalankan lewat `bun run`: `seed.ts` (data contoh), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), `tunnel-url.sh` (alamat tunnel aplikasi di Docker), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
 | `static/` | Ikon aplikasi, favicon, dan `manifest.webmanifest` (supaya aplikasi bisa dipasang di layar utama HP) | Saat mengganti ikon atau nama aplikasi di HP |
 | `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, panduan uji, atau aturan kerja programmer (`6-catatan-programmer.md`) |
 | `.github/` | `pull_request_template.md`, daftar periksa yang muncul saat membuat Pull Request | Jarang |
@@ -122,15 +122,16 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 |---|---|
 | `README.md` | Cara menjalankan aplikasi dan perintah penting |
 | `AGENTS.md` | Aturan untuk asisten AI yang ikut mengerjakan kode |
-| `package.json`, `package-lock.json` | Daftar paket yang dipakai dan perintah `npm run` |
+| `package.json`, `bun.lock` | Daftar paket yang dipakai dan perintah `bun run`. `bun.lock` mencatat versi pasti setiap paket, diperbarui sendiri oleh `bun install` |
 | `.env.example` | Contoh pengaturan rahasia. Disalin menjadi `.env` |
-| `docker-compose.yml` | Menjalankan database PostgreSQL di laptop |
+| `docker-compose.yml` | Menjalankan database, migrasi dan seed, aplikasi, dan Cloudflare quick tunnel. Hanya database: `docker compose up -d db` |
+| `Dockerfile`, `.dockerignore` | Cara membuat image aplikasi (Bun) untuk `docker-compose.yml`, dan file yang tidak ikut ke image |
 | `vite.config.ts` | Pengaturan SvelteKit dan Vite |
 | `drizzle.config.ts` | Pengaturan Drizzle: letak `schema.ts` dan folder `drizzle/` |
 | `playwright.config.ts` | Pengaturan tes E2E |
 | `tsconfig.json`, `eslint.config.js`, `prettier.config.js`, `.prettierignore` | Pengaturan TypeScript, pemeriksa kode, dan perapi format |
 | `components.json` | Pengaturan shadcn-svelte |
-| `.npmrc`, `.gitignore` | Pengaturan npm dan daftar file yang tidak disimpan di git |
+| `.gitignore` | Daftar file yang tidak disimpan di git |
 
 ## 5. Folder yang Tidak Disimpan di Git
 
@@ -138,11 +139,11 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 
 | Folder | Muncul karena | Catatan |
 |---|---|---|
-| `node_modules/` | `npm install` | Paket yang dipakai aplikasi |
-| `.svelte-kit/` | `npm run dev` atau `npm run build` | File sementara SvelteKit |
-| `build/` | `npm run build` | Aplikasi siap jalan untuk `npm start` |
-| `test-results/`, `playwright-report/` | `npm run test:e2e` | Screenshot dan laporan tes |
-| `backups/` | `npm run db:backup` | **Jangan dihapus sembarangan.** Berisi backup database dan lampiran |
+| `node_modules/` | `bun install` | Paket yang dipakai aplikasi |
+| `.svelte-kit/` | `bun run dev` atau `bun run build` | File sementara SvelteKit |
+| `build/` | `bun run build` | Aplikasi siap jalan untuk `bun run start` |
+| `test-results/`, `playwright-report/` | `bun run test:e2e` | Screenshot dan laporan tes |
+| `backups/` | `bun run db:backup` | **Jangan dihapus sembarangan.** Berisi backup database dan lampiran |
 | `uploads/` | Siswa mengunggah lampiran izin | **Jangan dihapus.** Berisi surat izin dan surat dokter (data pribadi siswa) |
 | `.env` | Disalin dari `.env.example` | Berisi rahasia. Jangan dibagikan atau di-commit |
 
@@ -159,6 +160,6 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 | Perhitungan rekap dan alpa | `src/lib/attendance/report-rules.ts` dan `src/lib/server/attendance/report.ts` |
 | Pesan error isian form | `src/lib/validation/` |
 | Batas salah password dan lama kunci login | `.env` (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Aturannya di `src/lib/login-throttle.ts` dan `src/routes/login/+page.server.ts` |
-| Tabel atau kolom database | `src/lib/server/schema.ts`, lalu `npm run db:generate` |
+| Tabel atau kolom database | `src/lib/server/schema.ts`, lalu `bun run db:generate` |
 | Data contoh dan akun seed | `scripts/seed.ts` |
 | Ikon aplikasi di HP | `static/icons/` dan `static/manifest.webmanifest` |

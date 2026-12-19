@@ -222,7 +222,7 @@ const ABSENT_CHANCE: Record<Profile, number> = { rajin: 0.01, biasa: 0.04, perha
 async function main() {
   if (await db.query.users.findFirst({ where: { username: "guru3" } })) {
     console.log(
-      "Data demo sudah ada (akun guru3 ditemukan). Untuk mengulang dari awal: npm run db:reset, lalu npm run db:seed:demo.",
+      "Data demo sudah ada (akun guru3 ditemukan). Untuk mengulang dari awal: bun run db:reset, lalu bun run db:seed:demo.",
     );
     return;
   }
@@ -233,7 +233,7 @@ async function main() {
     where: { startDate: { lte: date(today) }, endDate: { gte: date(today) } },
     with: { academicYear: true },
   });
-  if (!admin || !counselor || !semester) throw new Error("Data dasar belum ada. Jalankan npm run db:seed dulu.");
+  if (!admin || !counselor || !semester) throw new Error("Data dasar belum ada. Jalankan bun run db:seed dulu.");
   const year = semester.academicYear;
   const startYear = Number(year.name.slice(0, 4));
   const passwordHash = await argon2.hash(DEV_PASSWORD);

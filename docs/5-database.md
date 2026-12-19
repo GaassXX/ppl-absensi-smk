@@ -687,7 +687,7 @@ WHERE a.session_id = $1
 
 ## 10. Data Contoh (Seed)
 
-Data contoh diisi dengan `npm run db:seed` (isinya di `scripts/seed.ts`), supaya semua anggota tim punya data uji yang sama.
+Data contoh diisi dengan `bun run db:seed` (isinya di `scripts/seed.ts`), supaya semua anggota tim punya data uji yang sama.
 
 | Data | Jumlah | Catatan |
 |---|---|---|

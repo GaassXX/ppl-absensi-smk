@@ -17,11 +17,16 @@ Rencana, pekerjaan, keputusan, aturan absensi, dan panduan uji ada di folder [`d
 
 ## Teknologi
 
-SvelteKit 3 + Svelte 5 + TypeScript (Node.js, `adapter-node`), Tailwind CSS + shadcn-svelte, PostgreSQL, Drizzle ORM `1.0.0-rc.6`, Zod, `jose` + `argon2` untuk login, `qrcode` dan `html5-qrcode`, `pino`.
+SvelteKit 3 + Svelte 5 + TypeScript (dijalankan dengan Bun, `adapter-node`), Tailwind CSS + shadcn-svelte, PostgreSQL, Drizzle ORM `1.0.0-rc.6`, Zod, `jose` + `argon2` untuk login, `qrcode` dan `html5-qrcode`, `pino`.
 
 ## Cara Menjalankan
 
-Prasyarat: [Node.js](https://nodejs.org/) **22.17 ke atas**, [Docker](https://www.docker.com/) dengan Docker Compose (atau Podman), dan Git.
+Ada dua cara:
+
+- **Semua di Docker**: untuk uji di HP, uji bersama, demo, atau server. Database, aplikasi, dan tunnel HTTPS menyala dengan satu perintah. Cukup Docker dan Git, Bun tidak perlu dipasang.
+- **Development di laptop**: untuk mengubah kode. Prasyarat: [Bun](https://bun.sh/) **1.4 ke atas**, [Docker](https://www.docker.com/) dengan Docker Compose (atau Podman) untuk database, dan Git. [Node.js](https://nodejs.org/) **22.17 ke atas** hanya dibutuhkan untuk tes Playwright (`bun run test:e2e`).
+
+Langkah 1 dan 2 sama untuk keduanya.
 
 ### 1. Clone repository
 
@@ -34,34 +39,52 @@ cd absensi-smk
 
 ```bash
 cp .env.example .env
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+openssl rand -base64 32
 ```
 
-Tempel hasil perintah kedua ke `AUTH_SECRET` di `.env`. Di Linux bisa juga pakai `openssl rand -base64 32`.
+Tempel hasil perintah kedua ke `AUTH_SECRET` di `.env`. Tanpa `openssl` (misalnya di Windows), pakai `bun -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 
 Penjelasan setiap variabel ada di [`.env.example`](.env.example). Jangan commit file `.env`.
 
-### 3. Jalankan database
+### 3a. Semua di Docker
 
 ```bash
-docker compose up -d
+docker compose up -d --build
+./scripts/tunnel-url.sh
 ```
 
-Di Linux dengan Podman (misalnya Fedora): `podman compose up -d`.
+Jika Bun terpasang, keduanya bisa diganti `bun run docker:up`. Build pertama butuh beberapa menit, berikutnya jauh lebih cepat.
+
+Yang terjadi: database menyala, migrasi dan seed dijalankan, aplikasi production menyala dengan Bun, lalu Cloudflare quick tunnel membuat alamat `https://....trycloudflare.com`. Alamat itu dicetak di akhir dan bisa dilihat lagi dengan `bun run docker:url` atau `./scripts/tunnel-url.sh`.
+
+- Buka alamat tunnel itu **di laptop dan di HP**. Aplikasi di Docker tidak bisa dibuka lewat `localhost`, karena alamatnya dibaca dari tunnel untuk isi QR dan pemeriksaan form.
+- Alamat tunnel **berganti** setiap kali tunnel menyala. Cek dengan `bun run docker:url`.
+- Setelah komputer menyala ulang, database dan aplikasi ikut menyala, tetapi tunnel tidak, supaya aplikasi tidak terbuka ke internet tanpa sengaja (akun seed memakai `password123`). Jalankan `bun run docker:up` lagi saat akan menguji. Selesai menguji, matikan dengan `docker compose stop tunnel` atau `bun run docker:down`.
+- Database dan folder `uploads/` sama dengan yang dipakai `bun run dev`.
+- Seed hanya menambah data contoh yang belum ada. Untuk server sungguhan, isi `SEED=0` di `.env`.
+- Setelah kode diubah: `docker compose up -d --build` lagi. Mematikan semua: `docker compose down` (data tetap ada).
+
+Akun yang bisa dipakai ada di tabel langkah 5.
+
+### 3b. Development: jalankan database
+
+```bash
+docker compose up -d db
+```
+
+Di Linux dengan Podman (misalnya Fedora): `podman compose up -d db`.
 
 ### 4. Pasang dependensi
 
 ```bash
-npm install
+bun install
 ```
-
-Peringatan tentang skrip pemasangan `argon2` dan `esbuild` boleh diabaikan.
 
 ### 5. Siapkan database
 
 ```bash
-npm run db:migrate
-npm run db:seed
+bun run db:migrate
+bun run db:seed
 ```
 
 Akun hasil seed, password semua akun `password123` (**hanya untuk development**):
@@ -79,60 +102,60 @@ Akun hasil seed, password semua akun `password123` (**hanya untuk development**)
 **Development**, buka [http://localhost:5173](http://localhost:5173):
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 Jangan jalankan dua dev server sekaligus. Di Linux, RAM dev server bisa dibatasi supaya PC tidak ikut macet:
 
 ```bash
-systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 npm run dev
+systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 bun run dev
 ```
 
-**Production** (uji bersama, uji di HP, demo):
+**Production tanpa Docker** (jika tidak memakai langkah 3a):
 
 Windows (PowerShell):
 
 ```powershell
-npm run build
-$env:PORT="3000"; $env:ORIGIN="http://localhost:3000"; npm start
+bun run build
+$env:PORT="3000"; $env:ORIGIN="http://localhost:3000"; bun run start
 ```
 
 macOS dan Linux:
 
 ```bash
-npm run build
-PORT=3000 ORIGIN=http://localhost:3000 npm start
+bun run build
+PORT=3000 ORIGIN=http://localhost:3000 bun run start
 ```
 
 - `ORIGIN` wajib sama dengan alamat yang dibuka di browser. Tanpa itu semua form ditolak.
-- Kamera, GPS, dan cookie login di HP hanya jalan lewat **HTTPS** atau `localhost`. Untuk uji di HP pakai tunnel HTTPS (Cloudflare Tunnel atau ngrok) dan isi `ORIGIN` dengan alamat tunnel. Langkahnya ada di [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-uji.md) bagian 7.
+- Kamera, GPS, dan cookie login di HP hanya jalan lewat **HTTPS** atau `localhost`. Untuk uji di HP, cara termudah adalah langkah 3a (semua di Docker). Cara manual dengan tunnel sendiri ada di [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-uji.md) bagian 7.
 
 ## Perintah Penting
 
 | Perintah | Fungsi |
 |---|---|
-| `npm run dev` | Server development |
-| `npm run build`, `npm start` | Build dan jalankan production (butuh `ORIGIN`) |
-| `npm run check` | Pemeriksaan tipe (svelte-check) |
-| `npm run lint` / `npm run format` | Memeriksa / merapikan format dan kode |
-| `npm test` | Unit test (`node:test`, file `*.test.ts` di samping kodenya) |
-| `npm run test:e2e` | Tes end-to-end Playwright |
-| `npm run db:migrate` | Menjalankan migrasi yang belum dijalankan |
-| `npm run db:seed` | Mengisi data contoh. Aman dijalankan ulang |
-| `npm run db:seed:demo` | Menambah data demo dalam jumlah besar setelah `db:seed`: 12 guru, 10 kelas berisi 24 siswa, jadwal seminggu, riwayat absen 4 minggu, izin, dan catatan BK. Hanya sekali; untuk mengulang, `db:reset` dulu |
-| `npm run db:reset` | Membuat ulang database dari nol. **Semua data hilang** |
-| `npm run db:generate` | Membuat migrasi dari perubahan `schema.ts` |
-| `npm run db:check-schema` | Memastikan skema Drizzle sama dengan database |
-| `npm run db:backup` | Backup database dan lampiran izin ke `backups/` |
-| `npx drizzle-kit studio` | Melihat isi database |
+| `bun run dev` | Server development |
+| `bun run build`, `bun run start` | Build dan jalankan production (butuh `ORIGIN`) |
+| `bun run check` | Pemeriksaan tipe (svelte-check) |
+| `bun run lint` / `bun run format` | Memeriksa / merapikan format dan kode |
+| `bun run test` | Unit test dengan `bun test` (file `*.test.ts` di samping kodenya). Jangan `bun test` tanpa `src`: file Playwright di `e2e/` ikut terbaca |
+| `bun run test:e2e` | Tes end-to-end Playwright |
+| `bun run db:migrate` | Menjalankan migrasi yang belum dijalankan |
+| `bun run db:seed` | Mengisi data contoh. Aman dijalankan ulang |
+| `bun run db:seed:demo` | Menambah data demo dalam jumlah besar setelah `db:seed`: 12 guru, 10 kelas berisi 24 siswa, jadwal seminggu, riwayat absen 4 minggu, izin, dan catatan BK. Hanya sekali; untuk mengulang, `db:reset` dulu |
+| `bun run db:reset` | Membuat ulang database dari nol. **Semua data hilang** |
+| `bun run db:generate` | Membuat migrasi dari perubahan `schema.ts` |
+| `bun run db:check-schema` | Memastikan skema Drizzle sama dengan database |
+| `bun run db:backup` | Backup database dan lampiran izin ke `backups/` |
+| `bunx drizzle-kit studio` | Melihat isi database |
 
 ## Pengujian
 
 ```bash
-npx playwright install chromium   # sekali saja
-npm run test:e2e                  # sekitar 1-2 menit termasuk build
-npm run test:e2e:ui               # mode interaktif
-npm run test:e2e:report           # laporan hasil terakhir
+bunx playwright install chromium   # sekali saja
+bun run test:e2e                  # sekitar 1-2 menit termasuk build
+bun run test:e2e:ui               # mode interaktif
+bun run test:e2e:report           # laporan hasil terakhir
 ```
 
 Tes E2E memakai database terpisah `absensi_e2e` dan port `3200`, jadi database dan server development tidak tersentuh. Tes absensi dilewati otomatis antara pukul 22:50 dan 00:20 WIB. Jalankan sebelum membuat Pull Request, dan tambahkan tes di `e2e/` untuk fitur baru.
@@ -142,13 +165,13 @@ Uji manual per peran: [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-u
 ## Mengubah Struktur Database
 
 1. Ubah `src/lib/server/schema.ts`.
-2. Buat migrasi: `npm run db:generate -- --name <nama-perubahan>`.
+2. Buat migrasi: `bun run db:generate -- --name <nama-perubahan>`.
 3. Baca `migration.sql` yang dibuat, terutama jika ada kolom atau tabel yang dihapus.
-4. Jalankan: `npm run db:migrate`.
-5. Commit folder migrasi bersama `schema.ts`. Anggota tim menjalankan `npm run db:migrate` setelah pull.
+4. Jalankan: `bun run db:migrate`.
+5. Commit folder migrasi bersama `schema.ts`. Anggota tim menjalankan `bun run db:migrate` setelah pull.
 6. Perbarui [`docs/5-database.md`](docs/5-database.md).
 
-Aturan yang tidak bisa ditulis di skema (misalnya EXCLUDE) ditulis di migrasi kosong: `npm run db:generate -- --custom --name <nama>`. **Migrasi yang sudah dijalankan jangan diubah atau diganti namanya.**
+Aturan yang tidak bisa ditulis di skema (misalnya EXCLUDE) ditulis di migrasi kosong: `bun run db:generate -- --custom --name <nama>`. **Migrasi yang sudah dijalankan jangan diubah atau diganti namanya.**
 
 ## Catatan untuk Programmer
 
@@ -157,7 +180,7 @@ Sebelum menulis kode, baca [`docs/6-catatan-programmer.md`](docs/6-catatan-progr
 ## Backup
 
 ```bash
-npm run db:backup                                 # 14 backup terakhir disimpan
+bun run db:backup                                 # 14 backup terakhir disimpan
 pg_restore --clean --no-owner -d "$DATABASE_URL" backups/absensi-YYYYMMDD-HHMMSS.dump
 tar -xzf backups/lampiran-YYYYMMDD-HHMMSS.tar.gz -C .
 ```
@@ -168,14 +191,16 @@ Skrip backup butuh bash: di Windows jalankan lewat Git Bash atau WSL. Atur `BACK
 
 | Masalah | Solusi |
 |---|---|
-| Port 5432 sudah dipakai | Ubah mapping di `docker-compose.yml` menjadi `"5433:5432"` dan sesuaikan `DATABASE_URL` |
+| Port 5432 sudah dipakai | Isi `DB_PORT=5433` di `.env` dan ubah port di `DATABASE_URL` menjadi 5433, lalu `docker compose up -d db` |
 | `DATABASE_URL belum diisi` | Pastikan `.env` ada di folder utama |
-| `password authentication failed for user "absensi"` | Cek dulu `docker exec -it absensi-db psql -U absensi -d absensi -c "select 1"`. Jika berhasil, port 5432 dijawab PostgreSQL lain (biasanya PostgreSQL yang terpasang di Windows/WSL): matikan PostgreSQL itu, atau pakai port 5433 seperti baris di atas. Jika gagal, volume database dibuat dengan password lain: jalankan `docker compose down -v` (data database terhapus), lalu `docker compose up -d` dan `npm run db:migrate`. Pastikan juga password di `DATABASE_URL` sama dengan `POSTGRES_PASSWORD` |
+| `password authentication failed for user "absensi"` | Cek dulu `docker exec -it absensi-db psql -U absensi -d absensi -c "select 1"`. Jika berhasil, port 5432 dijawab PostgreSQL lain (biasanya PostgreSQL yang terpasang di Windows/WSL): matikan PostgreSQL itu, atau pakai port 5433 seperti baris di atas. Jika gagal, volume database dibuat dengan password lain: jalankan `docker compose down -v` (data database terhapus), lalu `docker compose up -d db` dan `bun run db:migrate`. Pastikan juga password di `DATABASE_URL` sama dengan `POSTGRES_PASSWORD` |
 | "Cross-site POST form submissions are forbidden" | `ORIGIN` kosong atau berbeda dengan alamat di browser, lihat langkah 6 |
 | Kamera atau lokasi tidak muncul di HP | Harus lewat HTTPS atau `localhost`, dan izin kamera/lokasi diizinkan |
-| Upload lampiran atau impor siswa menampilkan halaman error | Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (hanya untuk `npm start`) |
-| `npm run dev` menolak versi Node.js | Pakai Node.js 22.17 ke atas |
-| `db:check-schema` menyebut skema berbeda | Jalankan `npm run db:generate` lalu `npm run db:migrate` |
+| Upload lampiran atau impor siswa menampilkan halaman error | Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (hanya untuk `bun run start`) |
+| `bun: command not found` | Pasang Bun dari [bun.sh](https://bun.sh/), lalu buka terminal baru |
+| `bun run test:e2e` menolak versi Node.js | Playwright masih memakai Node.js: pasang Node.js 22.17 ke atas |
+| Alamat tunnel tidak bisa dibuka | `docker compose ps` untuk melihat container yang mati, lalu `docker compose logs app` atau `docker compose logs tunnel` |
+| `db:check-schema` menyebut skema berbeda | Jalankan `bun run db:generate` lalu `bun run db:migrate` |
 
 ## Tim Pengembang (Kelompok 7)
 
