@@ -210,13 +210,15 @@ test("L-04 file yang bukan foto atau PDF, dan PDF berisi script, ditolak; file t
 });
 
 test("L-05 sakit 5 hari sekolah atau lebih, termasuk perpanjangan, wajib surat dokter", async ({ page }) => {
-  // Senin depan (paling cepat 7 hari lagi), supaya Senin sampai Jumat masih dalam batas 30 hari ke depan.
+  // Senin depan (paling cepat 7 hari lagi), supaya Senin sampai Jumat masih dalam batas 30 hari ke depan. Minggu yang
+  // melewati pergantian semester dilewati: jadwal uji hanya dibuat di semester hari Senin, jadi hari di semester
+  // berikutnya tidak dihitung hari sekolah (misalnya diuji 19 Desember: Senin 28 Desember, Jumat 1 Januari).
   let monday = addDays(jakartaNow().date, 7);
-  while (weekdayOf(monday) !== 1) monday = addDays(monday, 1);
+  while (weekdayOf(monday) !== 1 || (await termOn(monday)).semesterId !== (await termOn(addDays(monday, 4))).semesterId) {
+    monday = addDays(monday, 1);
+  }
   const thursday = addDays(monday, 3);
   const friday = addDays(monday, 4);
-
-  await termOn(monday);
   const classId = await ensureClass(SICK_CLASS, { date: monday });
   await clearClassData(classId);
   await ensureStudent(SICK_NIS, "Lampiran Sakit", classId);
