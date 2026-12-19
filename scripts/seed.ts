@@ -1,4 +1,4 @@
-// `npm run db:seed` (MG-17): data contoh untuk development dan tes E2E, pengganti prisma/seed.ts.
+// `bun run db:seed` (MG-17): data contoh untuk development dan tes E2E, pengganti prisma/seed.ts.
 // Isi dan urutannya sama dengan versi Prisma, jadi di database baru id setiap baris juga sama.
 // Bisa dijalankan ulang: data yang sudah ada tidak diubah, sama dengan `upsert` berisi `update: {}` di Prisma.
 // Password di bawah HANYA untuk development, jangan dipakai di production.

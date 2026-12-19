@@ -2,8 +2,8 @@
 // docs/arsip/migrasi-sveltekit.md bagian 10 dan 12). Hanya untuk Linux dengan systemd.
 //
 // Pemakaian, dari folder utama. Tutup dev server dan aplikasi berat lain dulu, supaya hasilnya bisa dibandingkan.
-//   npx tsx scripts/ukur.ts dev svelte    dev server: waktu siap, 10 halaman pertama kali, puncak RAM
-//   npx tsx scripts/ukur.ts prod svelte   build, lalu 4 pengguna membuka semua halamannya bersamaan
+//   bun scripts/ukur.ts dev svelte    dev server: waktu siap, 10 halaman pertama kali, puncak RAM
+//   bun scripts/ukur.ts prod svelte   build, lalu 4 pengguna membuka semua halamannya bersamaan
 // Opsi: --batas=8G  batas RAM server dan build (bawaan 8G). Swap selalu dimatikan untuk prosesnya.
 //
 // Aplikasi Next.js dihapus di MG-18. Untuk mengukurnya (MG-01), pakai commit ba8ba77, yang masih berisi kedua
@@ -11,7 +11,7 @@
 //
 // Cara kerja:
 // - Server dan build dijalankan di dalam "scope" systemd (`systemd-run --scope`), seperti aturan 7 di dokumen.
-//   Pemakaian RAM seluruh prosesnya (npm, Node.js, worker) dibaca dari cgroup scope itu.
+//   Pemakaian RAM seluruh prosesnya (bun, Node.js, worker) dibaca dari cgroup scope itu.
 // - Dua angka RAM dicatat:
 //   - anon: memori yang benar-benar dipakai program. Angka inilah yang membuat PC kehabisan RAM.
 //   - MemoryPeak: anon ditambah cache file yang dibaca dan ditulis program. Cache bisa dibuang sistem kapan saja,
@@ -41,9 +41,9 @@ const APPS: Record<AppName, { dir: string; caches: string[]; dev: string; build:
   svelte: {
     dir: ".",
     caches: [".svelte-kit", "build", "node_modules/.vite"],
-    dev: `npm run dev -- --port ${PORT} --strictPort`,
-    build: "npm run build",
-    start: "npm start",
+    dev: `bun run dev -- --port ${PORT} --strictPort`,
+    build: "bun run build",
+    start: "bun run start",
     output: "build",
   },
 };
@@ -134,8 +134,8 @@ async function resetDatabase(url: string) {
   await client.query("CREATE DATABASE absensi_ukur");
   await client.end();
   const env = { ...process.env, DATABASE_URL: url };
-  execFileSync("npm", ["run", "db:migrate"], { env, stdio: "ignore" });
-  execFileSync("npm", ["run", "db:seed"], { env, stdio: "ignore" });
+  execFileSync("bun", ["run", "db:migrate"], { env, stdio: "ignore" });
+  execFileSync("bun", ["run", "db:seed"], { env, stdio: "ignore" });
 }
 
 /** Proses di dalam scope systemd, beserta pembaca pemakaian RAM-nya. */
@@ -346,7 +346,7 @@ async function main() {
     );
   }
   if (!["dev", "prod"].includes(mode) || !(app in APPS)) {
-    throw new Error("Pemakaian: npx tsx scripts/ukur.ts <dev|prod> svelte [--batas=8G]");
+    throw new Error("Pemakaian: bun scripts/ukur.ts <dev|prod> svelte [--batas=8G]");
   }
   if (!existsSync("drizzle") || !existsSync("package.json")) throw new Error("Jalankan dari folder utama repo.");
   ensurePortFree();

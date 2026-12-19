@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: {
     // Memakai hasil build production agar perilakunya sama dengan saat deploy.
-    command: "npm run build && npm start",
+    command: "bun run build && bun run start",
     // adapter-node membaca PORT, dan butuh ORIGIN untuk memeriksa asal kiriman form (CSRF).
     // Lampiran (I4-16) disimpan di folder sendiri agar tidak tercampur dengan lampiran development.
     env: {

@@ -1,9 +1,9 @@
-// `npm run db:seed:demo`: data contoh tambahan dalam jumlah besar untuk demo dan uji manual, di atas `npm run db:seed`.
+// `bun run db:seed:demo`: data contoh tambahan dalam jumlah besar untuk demo dan uji manual, di atas `bun run db:seed`.
 // Menambah guru, kelas, siswa, orang tua, jadwal seminggu penuh, riwayat absen (pelajaran dan harian) beberapa minggu
 // terakhir, izin/sakit/dispensasi, dan catatan BK. Hari ini sengaja dibiarkan kosong supaya alur absen bisa dicoba langsung.
 //
 // Tidak dipakai tes E2E: seed dasar tetap kecil supaya hasil tes tidak bergantung pada data ini.
-// Hanya dijalankan sekali. Untuk mengulang dari awal: `npm run db:reset`, lalu `npm run db:seed:demo`.
+// Hanya dijalankan sekali. Untuk mengulang dari awal: `bun run db:reset`, lalu `bun run db:seed:demo`.
 // Password di bawah HANYA untuk development, jangan dipakai di production.
 import { randomBytes } from "node:crypto";
 import argon2 from "argon2";

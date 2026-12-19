@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 
 // Vite hanya memuat variabel berawalan VITE_ dari .env, jadi .env dibaca sendiri di sini. Nilai yang sudah ada di
 // environment tidak ditimpa, sehingga tes E2E tetap bisa mengarahkan DATABASE_URL ke database tes. Saat production
-// (`npm start`), file yang sama dibaca lewat `node --env-file-if-exists=.env`.
+// (`bun run start`), Bun membaca file yang sama dengan sendirinya.
 const envFile = fileURLToPath(new URL(".env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
@@ -23,7 +23,7 @@ export default defineConfig({
     }),
   ],
   server: {
-    // Uji di HP lewat tunnel HTTPS saat `npm run dev` (kamera dan GPS butuh HTTPS).
+    // Uji di HP lewat tunnel HTTPS saat `bun run dev` (kamera dan GPS butuh HTTPS).
     // Titik di depan berarti semua subdomain.
     allowedHosts: [".trycloudflare.com", ".ngrok-free.app", ".ngrok-free.dev"],
   },

@@ -12,10 +12,10 @@ if (!url) throw new Error("DATABASE_URL belum diisi. Salin .env.example menjadi 
 export default defineConfig({
   dialect: "postgresql",
   schema: "./src/lib/server/schema.ts",
-  // Struktur database diatur migrasi di folder ini (npm run db:generate, lalu npm run db:migrate).
+  // Struktur database diatur migrasi di folder ini (bun run db:generate, lalu bun run db:migrate).
   out: "./drizzle",
   dbCredentials: { url },
-  // Catatan migrasi Prisma. Tetap ada di database lama yang ditandai dengan `npm run db:baseline`, sebagai riwayat.
+  // Catatan migrasi Prisma. Tetap ada di database lama yang ditandai dengan `bun run db:baseline`, sebagai riwayat.
   tablesFilter: ["!_prisma_migrations"],
   // Untuk `drizzle-kit pull`: nama properti camelCase seperti di Prisma.
   introspect: { casing: "camel" },

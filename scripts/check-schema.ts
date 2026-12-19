@@ -1,6 +1,6 @@
-// `npm run db:check-schema` (MG-04): memastikan src/lib/server/schema.ts sama dengan struktur database di
-// DATABASE_URL (dari environment atau .env). Jika berbeda, migrasinya belum dibuat (`npm run db:generate`)
-// atau belum dijalankan di database itu (`npm run db:migrate`).
+// `bun run db:check-schema` (MG-04): memastikan src/lib/server/schema.ts sama dengan struktur database di
+// DATABASE_URL (dari environment atau .env). Jika berbeda, migrasinya belum dibuat (`bun run db:generate`)
+// atau belum dijalankan di database itu (`bun run db:migrate`).
 //
 // Caranya menjalankan `drizzle-kit push --explain`, yang hanya menampilkan rencana perubahan tanpa
 // mengubah database (aturan 4 di docs/6-catatan-programmer.md). Skema dianggap sama jika rencananya kosong,
@@ -61,8 +61,8 @@ if (unexpected.length > 0) {
   console.error(`\nSkema Drizzle BERBEDA dengan database: ${unexpected.length} perubahan.`);
   for (const statement of unexpected) console.error(`- ${statement.type} ${objectName(statement)}`);
   console.error(
-    "\nJika schema.ts baru diubah, buat migrasinya: npm run db:generate -- --name <nama-perubahan>." +
-      "\nJika migrasinya sudah ada, jalankan: npm run db:migrate. Rincian SQL-nya: npx drizzle-kit push --explain",
+    "\nJika schema.ts baru diubah, buat migrasinya: bun run db:generate -- --name <nama-perubahan>." +
+      "\nJika migrasinya sudah ada, jalankan: bun run db:migrate. Rincian SQL-nya: bunx drizzle-kit push --explain",
   );
   process.exit(1);
 }

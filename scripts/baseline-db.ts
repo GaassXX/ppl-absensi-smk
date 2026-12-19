@@ -1,13 +1,13 @@
-// `npm run db:baseline` (MG-17): untuk database yang dibuat migrasi Prisma dan isinya tidak boleh hilang,
+// `bun run db:baseline` (MG-17): untuk database yang dibuat migrasi Prisma dan isinya tidak boleh hilang,
 // misalnya database di hosting. Menandai migrasi Drizzle yang setara dengan seluruh migrasi Prisma sebagai
-// sudah dijalankan, tanpa mengubah struktur maupun isi tabel. Sesudahnya `npm run db:migrate` hanya menjalankan
+// sudah dijalankan, tanpa mengubah struktur maupun isi tabel. Sesudahnya `bun run db:migrate` hanya menjalankan
 // migrasi Drizzle yang dibuat setelah peralihan.
 //
 // Kedua migrasi di BASELINE menghasilkan struktur yang sama persis dengan keempat migrasi Prisma (dibuktikan
 // dengan pg_dump --schema-only di MG-17). Database yang belum menjalankan keempatnya, atau yang sudah punya
 // catatan migrasi Drizzle, ditolak. Tabel `_prisma_migrations` dibiarkan sebagai riwayat.
 //
-// Backup dulu sebelum menjalankan ini: `npm run db:backup`.
+// Backup dulu sebelum menjalankan ini: `bun run db:backup`.
 import { fileURLToPath } from "node:url";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { Client } from "pg";
@@ -37,11 +37,11 @@ try {
 
   if (await exists("drizzle.__drizzle_migrations")) {
     const { rows } = await client.query("select count(*)::int as n from drizzle.__drizzle_migrations");
-    if (rows[0].n > 0) refuse("Database ini sudah memakai migrasi Drizzle. Jalankan `npm run db:migrate` saja.");
+    if (rows[0].n > 0) refuse("Database ini sudah memakai migrasi Drizzle. Jalankan `bun run db:migrate` saja.");
   }
 
   if (!(await exists("public._prisma_migrations"))) {
-    refuse("Database ini tidak dibuat dengan migrasi Prisma. Untuk database baru, jalankan `npm run db:migrate`.");
+    refuse("Database ini tidak dibuat dengan migrasi Prisma. Untuk database baru, jalankan `bun run db:migrate`.");
   }
   const { rows: applied } = await client.query<{ migration_name: string }>(
     "select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null",
@@ -75,7 +75,7 @@ try {
   }
   await client.query("commit");
   console.log(`Ditandai sudah dijalankan: ${BASELINE.join(", ")}.`);
-  console.log("Berikutnya jalankan `npm run db:migrate` untuk migrasi Drizzle yang lebih baru, jika ada.");
+  console.log("Berikutnya jalankan `bun run db:migrate` untuk migrasi Drizzle yang lebih baru, jika ada.");
 } catch (error) {
   await client.query("rollback").catch(() => {});
   throw error;

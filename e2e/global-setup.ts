@@ -18,8 +18,8 @@ export default async function globalSetup() {
   await client.end();
 
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
-  execSync("npm run db:migrate", { env, stdio: "ignore" });
-  execSync("npm run db:seed", { env, stdio: "ignore" });
+  execSync("bun run db:migrate", { env, stdio: "ignore" });
+  execSync("bun run db:seed", { env, stdio: "ignore" });
   // Lampiran dari tes sebelumnya tidak punya data lagi setelah database dibuat ulang.
   rmSync(E2E_UPLOAD_DIR, { recursive: true, force: true });
 }
