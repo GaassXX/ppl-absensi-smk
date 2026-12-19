@@ -2,7 +2,9 @@
   // Ringkasan dan riwayat kehadiran satu siswa (student-history.tsx). Dipakai orang tua, admin, wali kelas, dan
   // Guru BK. Datanya dari studentHistoryView (#lib/server/attendance/history.ts): jam dan tanggal sudah berupa teks.
   import { LEAVE_TYPE_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
+  import { PagedList } from "#lib/components/data-list/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
+  import { groupBy } from "#lib/pagination.js";
   import type { HistoryItem, StudentHistoryView } from "#lib/server/attendance/history.js";
   import CalendarEventList from "./calendar-event-list.svelte";
   import LeaveAttachment from "./leave-attachment.svelte";
@@ -10,6 +12,12 @@
   import ReportBadge from "./report-badge.svelte";
 
   let { report }: { report: StudentHistoryView } = $props();
+
+  // D-31: riwayat dibagi per halaman, terbaru di atas. Riwayat per pelajaran dikelompokkan per hari, lima hari
+  // (seminggu sekolah) per halaman. Daftar lain sepuluh baris per halaman.
+  const DAYS_PER_PAGE = 5;
+  const ROWS_PER_PAGE = 10;
+  const lessonDays = $derived(groupBy(report.items, (item) => item.dayKey));
 
   const WARNING_TEXT = "text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning";
 
@@ -34,21 +42,21 @@
     report.leaves.some((l) => l.type === "PKL") ? "Izin, sakit, dispensasi, dan PKL" : "Izin, sakit, dan dispensasi",
   );
 
-  /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". */
+  /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". Tanpa tanggal jika sudah ada judul hari. */
   // D-28: absen harian memakai kata "pagi" dan "pulang".
-  const detail = (item: HistoryItem, daily: boolean) =>
-    `${item.dateText} · ${item.teacherName}${item.checkInText ? ` · ${daily ? "pagi" : "masuk"} ${item.checkInText}` : ""}${
+  const detail = (item: HistoryItem, daily: boolean, withDate: boolean) =>
+    `${withDate ? `${item.dateText} · ` : ""}${item.teacherName}${item.checkInText ? ` · ${daily ? "pagi" : "masuk"} ${item.checkInText}` : ""}${
       item.checkOutText ? ` · ${daily ? "pulang" : "selesai"} ${item.checkOutText}` : ""
     }`;
 </script>
 
-{#snippet sessionList(items: HistoryItem[], daily = false)}
+{#snippet sessionList(items: HistoryItem[], daily = false, withDate = true)}
   <ul class="flex flex-col gap-2">
     {#each items as item (item.sessionId)}
       <li class="surface flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
         <div>
           <p class="font-semibold">{item.subject}</p>
-          <p class="text-muted-foreground">{detail(item, daily)}</p>
+          <p class="text-muted-foreground">{detail(item, daily, withDate)}</p>
           {#if item.manualReason}<p class="text-sm text-muted-foreground">Absen manual: {item.manualReason}</p>{/if}
         </div>
         <div class="flex flex-wrap gap-1">
@@ -113,8 +121,20 @@
     <h2 class="font-semibold">Riwayat per pelajaran</h2>
     {#if report.items.length === 0}
       <p class="text-sm text-muted-foreground">Belum ada sesi absensi pada periode ini.</p>
+    {:else}
+      <PagedList items={lessonDays} size={DAYS_PER_PAGE} label="Halaman riwayat per pelajaran">
+        {#snippet children(days)}
+          <div class="flex flex-col gap-4" data-testid="lesson-history">
+            {#each days as day (day.key)}
+              <div class="flex flex-col gap-2" data-testid="history-day">
+                <h3 class="text-sm font-semibold text-muted-foreground">{day.items[0].dayText}</h3>
+                {@render sessionList(day.items, false, false)}
+              </div>
+            {/each}
+          </div>
+        {/snippet}
+      </PagedList>
     {/if}
-    {@render sessionList(report.items)}
   </section>
 
   {#if report.eventItems.length > 0}
@@ -124,7 +144,9 @@
         Dicatat terpisah dan tidak memengaruhi rekap pelajaran: hadir {report.eventCounts.HADIR + report.eventCounts.TERLAMBAT} dari
         {report.eventCounts.total} sesi kegiatan.
       </p>
-      {@render sessionList(report.eventItems)}
+      <PagedList items={report.eventItems} size={ROWS_PER_PAGE} label="Halaman kehadiran kegiatan sekolah">
+        {#snippet children(items)}{@render sessionList(items)}{/snippet}
+      </PagedList>
     </section>
   {/if}
 
@@ -138,7 +160,9 @@
           ? `, tidak absen pulang ${report.dailyCounts.tidakSelesai} kali`
           : ""}.
       </p>
-      {@render sessionList(report.dailyItems, true)}
+      <PagedList items={report.dailyItems} size={ROWS_PER_PAGE} label="Halaman absen harian">
+        {#snippet children(items)}{@render sessionList(items, true)}{/snippet}
+      </PagedList>
     </section>
   {/if}
 
@@ -147,18 +171,22 @@
   {#if report.leaves.length > 0}
     <section class="flex flex-col gap-2">
       <h2 class="font-semibold">{leaveTitle}</h2>
-      <ul class="flex flex-col gap-2">
-        {#each report.leaves as l (l.id)}
-          <li class="surface flex flex-col gap-1 p-3 text-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="font-medium">{LEAVE_TYPE_LABEL[l.type]} · {formatLeaveRange(l.dateFrom, l.dateTo)}</span>
-              <LeaveStatusBadge status={l.status} type={l.type} />
-            </div>
-            <p class="text-muted-foreground">{l.type === "PKL" ? `Tempat PKL: ${l.reason}` : l.reason}</p>
-            <LeaveAttachment attachment={l.attachment} />
-          </li>
-        {/each}
-      </ul>
+      <PagedList items={report.leaves} size={ROWS_PER_PAGE} label="Halaman izin">
+        {#snippet children(leaves)}
+          <ul class="flex flex-col gap-2">
+            {#each leaves as l (l.id)}
+              <li class="surface flex flex-col gap-1 p-3 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-medium">{LEAVE_TYPE_LABEL[l.type]} · {formatLeaveRange(l.dateFrom, l.dateTo)}</span>
+                  <LeaveStatusBadge status={l.status} type={l.type} />
+                </div>
+                <p class="text-muted-foreground">{l.type === "PKL" ? `Tempat PKL: ${l.reason}` : l.reason}</p>
+                <LeaveAttachment attachment={l.attachment} />
+              </li>
+            {/each}
+          </ul>
+        {/snippet}
+      </PagedList>
     </section>
   {/if}
 </div>

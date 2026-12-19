@@ -5,7 +5,7 @@
 // filter periode diganti), padahal config.ts membaca `process.env` yang tidak ada di browser. Karena itu teks
 // jam dan tanggal disusun di sini, lalu hanya data yang ditampilkan yang dikirim ke halaman.
 import { config } from "#lib/server/config.js";
-import { formatDate, formatTime } from "#lib/time.js";
+import { formatDate, formatTime, zonedParts } from "#lib/time.js";
 import type { StudentReport } from "./report.js";
 
 type Item = StudentReport["items"][number];
@@ -17,6 +17,9 @@ function itemView(item: Item) {
     subject: item.subject,
     status: item.status,
     dateText: formatDate(item.openedAt, tz, { weekday: "short", month: "short" }),
+    // D-31: riwayat per pelajaran dikelompokkan per hari ("Jumat, 18 Desember 2026").
+    dayKey: zonedParts(item.openedAt, tz).date,
+    dayText: formatDate(item.openedAt, tz),
     teacherName: item.teacherName,
     checkInText: item.checkInAt ? formatTime(item.checkInAt, tz) : null,
     checkOutText: item.checkOutAt ? formatTime(item.checkOutAt, tz) : null,
