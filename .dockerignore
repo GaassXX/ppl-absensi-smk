@@ -1,0 +1,17 @@
+# Tidak ikut ke image: hasil build lokal, data, rahasia, dan file uji.
+node_modules
+build
+.svelte-kit
+.git
+.env
+.env.*
+!.env.example
+backups
+uploads
+.e2e-uploads
+test-results
+playwright-report
+docs
+.agents
+.claude
+.windsurf

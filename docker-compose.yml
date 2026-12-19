@@ -1,3 +1,13 @@
+# Semua bagian aplikasi dalam satu perintah: `docker compose up -d --build`, lalu `bun run docker:url` untuk
+# melihat alamat HTTPS-nya. Urutannya: db -> setup (migrasi + seed, lalu selesai) -> app -> tunnel.
+# Untuk development biasa (`bun run dev`) cukup database: `docker compose up -d db`.
+# Nilai dibaca dari .env di folder ini (salin dari .env.example). Penjelasan lengkap di README.md.
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-absensi}:${POSTGRES_PASSWORD:-absensi}@db:5432/${POSTGRES_DB:-absensi}
+  AUTH_SECRET: ${AUTH_SECRET:?Isi AUTH_SECRET di .env, buat dengan openssl rand -base64 32}
+  APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
+
 services:
   db:
     image: postgres:17-alpine
@@ -8,7 +18,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-absensi}
       POSTGRES_DB: ${POSTGRES_DB:-absensi}
     ports:
-      - "5432:5432"
+      # Hanya untuk `bun run dev` dan alat database di laptop. Jika port 5432 sudah dipakai, isi DB_PORT=5433 di .env
+      # dan sesuaikan port di DATABASE_URL.
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,6 +28,78 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Sekali jalan setiap kali dinyalakan: menyiapkan folder lampiran, migrasi database, lalu seed. Seed hanya menambah
+  # data contoh yang belum ada (akun guru1, bk1, admin, dan seterusnya dengan password123). Matikan dengan SEED=0.
+  setup:
+    build:
+      context: .
+      target: tools
+    image: absensi-smk-tools
+    environment:
+      <<: *app-env
+      SEED: ${SEED:-1}
+    volumes:
+      - ./uploads:/app/uploads
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /app/uploads && chown bun:bun /app/uploads &&
+        bun --bun run db:migrate &&
+        if [ "$$SEED" != "0" ]; then bun scripts/seed.ts; fi
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runtime
+    image: absensi-smk
+    container_name: absensi-app
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      # Alamat tunnel berubah setiap kali dinyalakan, jadi ORIGIN tidak diisi. Alamatnya dibaca dari header yang
+      # dikirim cloudflared, dan dipakai juga untuk isi QR serta pemeriksaan CSRF. Akibatnya aplikasi ini hanya bisa
+      # dibuka lewat alamat tunnel, juga di laptop: port 3000 sengaja tidak dibuka ke luar container.
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: host
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-3M}
+      LATE_AFTER_MINUTES: ${LATE_AFTER_MINUTES:-5}
+      MAX_GPS_ACCURACY_M: ${MAX_GPS_ACCURACY_M:-50}
+      OPEN_SESSION_EARLY_MINUTES: ${OPEN_SESSION_EARLY_MINUTES:-15}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+    volumes:
+      # Lampiran surat izin di folder uploads/ yang sama dengan `bun run dev`, jadi ikut `bun run db:backup`.
+      - ./uploads:/app/uploads
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://localhost:3000/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  # Cloudflare quick tunnel: alamat https://....trycloudflare.com tanpa akun, untuk kamera dan GPS di HP.
+  # Alamatnya acak dan berganti setiap kali container ini menyala. Lihat dengan `bun run docker:url`.
+  # Sengaja tidak menyala sendiri setelah komputer restart: selama tunnel menyala, aplikasi bisa dibuka dari internet
+  # (akun seed memakai password123). Nyalakan lagi dengan `bun run docker:up` saat akan menguji.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: absensi-tunnel
+    restart: "no"
+    command: tunnel --no-autoupdate --url http://app:3000
+    depends_on:
+      app:
+        condition: service_healthy
 
 volumes:
   pgdata:

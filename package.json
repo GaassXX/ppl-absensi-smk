@@ -30,7 +30,10 @@
     "db:baseline": "bun scripts/baseline-db.ts",
     "db:generate": "drizzle-kit generate",
     "db:check-schema": "bun scripts/check-schema.ts",
-    "db:backup": "./scripts/backup-db.sh"
+    "db:backup": "./scripts/backup-db.sh",
+    "docker:up": "docker compose up -d --build && ./scripts/tunnel-url.sh",
+    "docker:url": "./scripts/tunnel-url.sh",
+    "docker:down": "docker compose down"
   },
   "dependencies": {
     "argon2": "0.45.2",
