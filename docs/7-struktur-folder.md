@@ -122,8 +122,8 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `README.md` | Cara menjalankan aplikasi dan perintah penting |
 | `AGENTS.md` | Aturan untuk asisten AI yang ikut mengerjakan kode |
 | `package.json`, `bun.lock` | Daftar paket yang dipakai dan perintah `bun run`. `bun.lock` mencatat versi pasti setiap paket, diperbarui sendiri oleh `bun install` |
-| `.env.example` | Contoh pengaturan rahasia. Disalin menjadi `.env` |
-| `docker-compose.yml` | Menjalankan database, migrasi dan seed, aplikasi, dan Cloudflare quick tunnel. Hanya database: `docker compose up -d db` |
+| `.env.example` | Contoh pengaturan untuk `.env`. File `.env` opsional untuk Docker Compose |
+| `docker-compose.yml` | Menjalankan database, menyiapkan kunci login di volume `auth` jika diperlukan, menjalankan migrasi dan seed, aplikasi, dan Cloudflare quick tunnel. Hanya database: `docker compose up -d db` |
 | `Dockerfile`, `.dockerignore` | Cara membuat image aplikasi (Bun) untuk `docker-compose.yml`, dan file yang tidak ikut ke image |
 | `vite.config.ts` | Pengaturan SvelteKit dan Vite |
 | `drizzle.config.ts` | Pengaturan Drizzle: letak `schema.ts` dan folder `drizzle/` |

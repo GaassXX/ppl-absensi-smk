@@ -1,11 +1,11 @@
-# Semua bagian aplikasi dalam satu perintah: `docker compose up -d --build`, lalu `bun run docker:url` untuk
-# melihat alamat HTTPS-nya. Urutannya: db -> setup (migrasi + seed, lalu selesai) -> app -> tunnel.
+# Jalankan dengan `docker compose up -d --build`. Lihat alamat HTTPS di `docker compose logs tunnel`.
+# Urutannya: db -> setup (kunci login, migrasi dan seed) -> app -> tunnel.
 # Untuk development biasa (`bun run dev`) cukup database: `docker compose up -d db`.
-# Nilai dibaca dari .env di folder ini (salin dari .env.example). Penjelasan lengkap di README.md.
+# File .env opsional untuk Docker Compose. Penjelasan lengkap di README.md.
 
 x-app-env: &app-env
   DATABASE_URL: postgresql://${POSTGRES_USER:-absensi}:${POSTGRES_PASSWORD:-absensi}@db:5432/${POSTGRES_DB:-absensi}
-  AUTH_SECRET: ${AUTH_SECRET:?Isi AUTH_SECRET di .env, buat dengan openssl rand -base64 32}
+  AUTH_SECRET: ${AUTH_SECRET:-}
   APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
 
 services:
@@ -41,12 +41,28 @@ services:
       SEED: ${SEED:-1}
     volumes:
       - ./uploads:/app/uploads
+      - auth:/run/absensi
     command:
       - sh
-      - -c
-      - >-
-        mkdir -p /app/uploads && chown bun:bun /app/uploads &&
-        bun --bun run db:migrate &&
+      - -ec
+      - |
+        # Kunci dari .env tetap diutamakan dan tidak disalin ke volume.
+        if [ -z "$$AUTH_SECRET" ]; then
+          key=/run/absensi/auth-secret
+          if [ ! -e "$$key" ]; then
+            (umask 077; bun -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))' > "$$key.tmp")
+            chown bun:bun "$$key.tmp"
+            mv "$$key.tmp" "$$key"
+          fi
+          AUTH_SECRET="$$(cat "$$key")"
+        fi
+        if [ "$${#AUTH_SECRET}" -lt 32 ]; then
+          echo "AUTH_SECRET harus minimal 32 karakter. Kosongkan untuk memakai kunci otomatis." >&2
+          exit 1
+        fi
+        mkdir -p /app/uploads
+        chown bun:bun /app/uploads
+        bun --bun run db:migrate
         if [ "$$SEED" != "0" ]; then bun scripts/seed.ts; fi
     depends_on:
       db:
@@ -75,6 +91,16 @@ services:
     volumes:
       # Lampiran surat izin di folder uploads/ yang sama dengan `bun run dev`, jadi ikut `bun run db:backup`.
       - ./uploads:/app/uploads
+      - auth:/run/absensi:ro
+    command:
+      - sh
+      - -ec
+      - |
+        if [ -z "$$AUTH_SECRET" ]; then
+          AUTH_SECRET="$$(cat /run/absensi/auth-secret)"
+          export AUTH_SECRET
+        fi
+        exec bun build/index.js
     healthcheck:
       test:
         - CMD
@@ -103,3 +129,4 @@ services:
 
 volumes:
   pgdata:
+  auth:

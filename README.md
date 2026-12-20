@@ -26,16 +26,36 @@ Ada dua cara:
 - **Semua di Docker**: untuk uji di HP, uji bersama, demo, atau server. Database, aplikasi, dan tunnel HTTPS menyala dengan satu perintah. Cukup Docker dan Git, Bun tidak perlu dipasang.
 - **Development di laptop**: untuk mengubah kode. Prasyarat: [Bun](https://bun.sh/) **1.4 ke atas**, [Docker](https://www.docker.com/) dengan Docker Compose (atau Podman) untuk database, dan Git. [Node.js](https://nodejs.org/) **22.17 ke atas** hanya dibutuhkan untuk tes Playwright (`bun run test:e2e`).
 
-Langkah 1 dan 2 sama untuk keduanya.
+Setelah clone, pilih langkah 2a untuk Docker atau 2b untuk development.
 
 ### 1. Clone repository
 
 ```bash
-git clone https://github.com/<username>/absensi-smk.git
+git clone https://github.com/LuqmanSyah/ppl-absensi-smk.git absensi-smk
 cd absensi-smk
 ```
 
-### 2. Siapkan `.env`
+### 2a. Semua di Docker
+
+Dari folder proyek, jalankan satu perintah ini. **Tidak perlu membuat `.env`.**
+
+```bash
+docker compose up -d --build
+```
+
+Docker menyiapkan PostgreSQL, kunci login, migrasi dan akun contoh, lalu menjalankan aplikasi dengan Bun. Begitu aplikasi siap, Cloudflare Quick Tunnel otomatis menyala. Build pertama bisa memakan waktu beberapa menit.
+
+Untuk melihat alamat HTTPS, buka log container `absensi-tunnel` di Docker Desktop atau jalankan `docker compose logs tunnel`. Buka alamat **`https://....trycloudflare.com`** terbaru di laptop maupun HP. Jika browser belum menemukan alamat baru, tunggu sekitar satu menit lalu muat ulang. Port aplikasi tidak dibuka di `localhost`. Akun contoh ada di tabel langkah 5.
+
+- **Selama tunnel menyala, aplikasi bisa diakses dari internet.** Gunakan data contoh untuk demo. Setelah selesai, jalankan `docker compose stop tunnel` untuk menutup akses internet atau `docker compose down` untuk mematikan semuanya.
+- Alamat berganti setiap kali tunnel dinyalakan. Setelah komputer restart, database dan aplikasi ikut menyala, tetapi tunnel tetap mati. Jalankan kembali `docker compose up -d --build` saat akan menguji.
+- Di Bash, `./scripts/tunnel-url.sh` menampilkan alamat terbaru. Jika Bun terpasang, `bun run docker:up` menjalankan Compose sekaligus menampilkan alamatnya.
+
+**Pengaturan opsional.** Docker menyimpan kunci login acak di volume `auth` dan data PostgreSQL di `pgdata`. Keduanya tetap ada setelah `docker compose down` atau build ulang. Opsi `down -v` menghapus kedua volume. Database dan folder `uploads/` dipakai bersama dengan development lokal.
+
+Jika `AUTH_SECRET` di environment atau `.env` terisi, Docker memakai kunci itu (minimal 32 karakter). Jika kosong, Docker memakai kunci otomatis. Mengganti kunci membuat pengguna perlu login ulang. Untuk melewati pembuatan akun contoh, isi `SEED=0` di `.env`. Akun yang sudah ada tetap tersimpan.
+
+### 2b. Development di laptop — siapkan `.env`
 
 ```bash
 cp .env.example .env
@@ -46,27 +66,7 @@ Tempel hasil perintah kedua ke `AUTH_SECRET` di `.env`. Tanpa `openssl` (misalny
 
 Penjelasan setiap variabel ada di [`.env.example`](.env.example). Jangan commit file `.env`.
 
-### 3a. Semua di Docker
-
-```bash
-docker compose up -d --build
-./scripts/tunnel-url.sh
-```
-
-Jika Bun terpasang, keduanya bisa diganti `bun run docker:up`. Build pertama butuh beberapa menit, berikutnya jauh lebih cepat.
-
-Yang terjadi: database menyala, migrasi dan seed dijalankan, aplikasi production menyala dengan Bun, lalu Cloudflare quick tunnel membuat alamat `https://....trycloudflare.com`. Alamat itu dicetak di akhir dan bisa dilihat lagi dengan `bun run docker:url` atau `./scripts/tunnel-url.sh`.
-
-- Buka alamat tunnel itu **di laptop dan di HP**. Aplikasi di Docker tidak bisa dibuka lewat `localhost`, karena alamatnya dibaca dari tunnel untuk isi QR dan pemeriksaan form.
-- Alamat tunnel **berganti** setiap kali tunnel menyala. Cek dengan `bun run docker:url`.
-- Setelah komputer menyala ulang, database dan aplikasi ikut menyala, tetapi tunnel tidak, supaya aplikasi tidak terbuka ke internet tanpa sengaja (akun seed memakai `password123`). Jalankan `bun run docker:up` lagi saat akan menguji. Selesai menguji, matikan dengan `docker compose stop tunnel` atau `bun run docker:down`.
-- Database dan folder `uploads/` sama dengan yang dipakai `bun run dev`.
-- Seed hanya menambah data contoh yang belum ada. Untuk server sungguhan, isi `SEED=0` di `.env`.
-- Setelah kode diubah: `docker compose up -d --build` lagi. Mematikan semua: `docker compose down` (data tetap ada).
-
-Akun yang bisa dipakai ada di tabel langkah 5.
-
-### 3b. Development: jalankan database
+### 3. Jalankan database
 
 ```bash
 docker compose up -d db
@@ -111,7 +111,7 @@ Jangan jalankan dua dev server sekaligus. Di Linux, RAM dev server bisa dibatasi
 systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 bun run dev
 ```
 
-**Production tanpa Docker** (jika tidak memakai langkah 3a):
+**Production tanpa Docker** (jika tidak memakai langkah 2a):
 
 Windows (PowerShell):
 
@@ -128,7 +128,7 @@ PORT=3000 ORIGIN=http://localhost:3000 bun run start
 ```
 
 - `ORIGIN` wajib sama dengan alamat yang dibuka di browser. Tanpa itu semua form ditolak.
-- Kamera, GPS, dan cookie login di HP hanya jalan lewat **HTTPS** atau `localhost`. Untuk uji di HP, cara termudah adalah langkah 3a (semua di Docker). Cara manual dengan tunnel sendiri ada di [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-uji.md) bagian 7.
+- Kamera, GPS, dan cookie login di HP hanya jalan lewat **HTTPS** atau `localhost`. Untuk uji di HP, cara termudah adalah langkah 2a (semua di Docker). Cara manual dengan tunnel sendiri ada di [`docs/pengujian/panduan-uji.md`](docs/pengujian/panduan-uji.md) bagian 7.
 
 ## Perintah Penting
 
