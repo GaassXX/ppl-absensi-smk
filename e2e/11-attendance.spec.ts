@@ -79,7 +79,9 @@ test("G-02 guru tidak bisa membuka sesi untuk jadwal yang sudah selesai", async 
       end: "00:10",
     });
   await login(page, "guru1", undefined, "/guru");
-  const card = page.locator("[data-slot=card]", { hasText: "Sudah Selesai" });
+  // Regex, bukan teks biasa: `hasText` berupa teks tidak membedakan huruf besar-kecil, sehingga ikut mencocokkan kartu
+  // jadwal lain yang bertuliskan "Jam pelajaran sudah selesai." (misalnya hari Senin setelah 08:30).
+  const card = page.locator("[data-slot=card]", { hasText: /Sudah Selesai/ });
   await expect(card).toContainText("Jam pelajaran sudah selesai.");
   await expect(card.getByRole("button", { name: /Buka sesi/ })).toHaveCount(0);
 });
