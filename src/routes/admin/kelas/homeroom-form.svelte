@@ -3,7 +3,6 @@
   import type { SubmitFunction } from "$app/forms";
   import { enhance } from "$app/forms";
   import { page } from "$app/state";
-  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { FormState } from "#lib/forms.js";
   import { selectClassName } from "#lib/styles.js";
@@ -56,7 +55,7 @@
         bind:value={selected}
         onchange={() => (outcome = undefined)}
         aria-label="Wali kelas {className}"
-        class={cn(selectClassName, "w-full appearance-none pr-8 text-transparent")}
+        class={cn(selectClassName, "text-transparent")}
       >
         <option value="" class="bg-popover text-popover-foreground">Belum ada wali kelas</option>
         {#each options as o (o.value)}
@@ -65,17 +64,13 @@
       </select>
       <span
         class={cn(
-          "pointer-events-none absolute inset-y-0 right-8 left-3 flex items-center truncate text-sm",
+          "pointer-events-none absolute inset-y-0 right-9 left-3 flex items-center truncate text-sm",
           selected ? "text-foreground" : "text-muted-foreground",
         )}
         aria-hidden="true"
       >
         {selectedName}
       </span>
-      <ChevronDown
-        class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
     </div>
     {#if dirty || pending}
       <Button type="submit" size="sm" disabled={pending}>{pending ? "Menyimpan..." : "Simpan"}</Button>

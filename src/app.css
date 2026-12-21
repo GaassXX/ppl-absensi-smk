@@ -203,6 +203,20 @@
   }
 }
 
+/* Panah <select>. Panah bawaan browser menempel di tepi kanan kotak, jadi diganti gambar panah (bentuknya sama dengan
+   ikon ChevronDown) yang berjarak 0,75rem dari tepi. Warnanya warna --muted-foreground dalam hex, karena gambar latar
+   tidak bisa membaca variabel CSS. Ruang kanan untuk panah (pr-9) ada di selectClassName di src/lib/styles.ts. */
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%235c6472%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  @variant dark {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%239ea5b2%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
+  }
+}
+
 /* Latar titik-titik untuk area bermerek (login, kartu sapaan). */
 @utility bg-dots {
   background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.16) 1px, transparent 0);
